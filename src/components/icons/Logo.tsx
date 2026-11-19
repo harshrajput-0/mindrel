@@ -15,7 +15,7 @@ export function LogoMark({ className, ...props }: React.SVGProps<SVGSVGElement>)
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={cn("h-5 w-5 shrink-0", className)}
+      className={cn("h-[22px] w-[22px] shrink-0", className)}
       {...props}
     >
       <path d="M6 28 L14 10 L20 22 L26 10 L34 28" />
@@ -51,7 +51,7 @@ export function Logo({
     >
       <span
         className={cn(
-          "flex h-5 w-5 shrink-0 items-center justify-center text-sidebar-foreground",
+          "flex h-[22px] w-[22px] shrink-0 items-center justify-center text-sidebar-foreground",
           markClassName
         )}
       >
@@ -60,7 +60,7 @@ export function Logo({
       {!iconOnly && (
         <span
           className={cn(
-            "truncate text-sm font-semibold tracking-tight text-sidebar-foreground",
+            "truncate font-heading text-sm leading-none font-semibold tracking-tight text-sidebar-foreground",
             textClassName
           )}
         >

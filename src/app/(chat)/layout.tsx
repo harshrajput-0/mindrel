@@ -1,12 +1,21 @@
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { SidebarProvider } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/layout/Sidebar"
+
+import { MobileSidebarTrigger } from "@/components/layout/MobileSidebarTrigger"
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider>
+    <SidebarProvider
+      style={
+    {
+      "--sidebar-width": "20rem",
+      "--sidebar-width-mobile": "20rem",
+    } as React.CSSProperties
+  }
+    >
       <AppSidebar />
       <main>
-        <SidebarTrigger />
+        <MobileSidebarTrigger />
         {children}
       </main>
     </SidebarProvider>
