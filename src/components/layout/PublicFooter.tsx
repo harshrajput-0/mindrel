@@ -33,7 +33,7 @@ export function PublicFooter() {
   return (
     <footer className="border-t border-border bg-background my-auto">
       <div className="mx-auto max-w-full px-4 py-10 sm:px-6">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 max-w-7xl mx-auto">
           <div className="col-span-2 sm:col-span-1">
             <Logo />
             <p className="mt-2 max-w-[20ch] text-sm text-muted-foreground">

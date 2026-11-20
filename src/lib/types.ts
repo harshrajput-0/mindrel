@@ -43,3 +43,19 @@ export interface ContactChannel {
 }
 
 export type FormStatus = "idle" | "submitting" | "success" | "error";
+
+export type Density = "comfortable" | "compact";
+
+export interface NotifPrefs {
+  email: boolean;
+  sound: boolean;
+}
+
+export interface SettingsTabDef {
+  id: "general" | "notifications" | "appearance" | "account";
+  label: string;
+}
+
+export interface AvatarUploadError {
+  message: string;
+}

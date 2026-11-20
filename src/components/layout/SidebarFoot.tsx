@@ -12,9 +12,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
+import { useSettings } from "@/hooks/useSettings"
+import { SettingsDialog } from "@/components/settings/SettingsDialog"
 
 export const SidebarFoot = () => {
+  const settings = useSettings()
+
   return (
     <SidebarFooter>
       <SidebarMenu>
@@ -23,11 +27,14 @@ export const SidebarFoot = () => {
             <PopoverTrigger asChild>
               <SidebarMenuButton>
                 <Avatar size="sm">
+                  {settings.avatarUrl && (
+                    <AvatarImage src={settings.avatarUrl} alt={settings.name} />
+                  )}
                   <AvatarFallback>
                     <User2 className="h-4 w-4" />
                   </AvatarFallback>
                 </Avatar>
-                <span className="truncate">Username</span>
+                <span className="truncate">{settings.name}</span>
               </SidebarMenuButton>
             </PopoverTrigger>
 
@@ -36,7 +43,10 @@ export const SidebarFoot = () => {
                 <Sparkles className="h-4 w-4" />
                 Upgrade plan
               </button>
-              <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent">
+              <button
+                onClick={() => settings.setOpen(true)}
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
+              >
                 <Settings className="h-4 w-4" />
                 Settings
               </button>
@@ -49,6 +59,8 @@ export const SidebarFoot = () => {
           </Popover>
         </SidebarMenuItem>
       </SidebarMenu>
+
+      <SettingsDialog settings={settings} />
     </SidebarFooter>
   )
 }

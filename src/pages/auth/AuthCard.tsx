@@ -30,7 +30,7 @@ export function AuthCard({
   children,
 }: AuthCardProps) {
   return (
-    <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-9 sm:max-w-md sm:p-10">
+    <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-9 shadow-sm sm:max-w-md sm:p-10">
       <div className="mb-7 flex flex-col items-center gap-3.5 text-center">
         <LogoMark className="h-6.5 w-6.5 text-foreground" />
         <div>

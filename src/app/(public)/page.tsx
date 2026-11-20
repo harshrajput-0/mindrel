@@ -18,7 +18,7 @@ export default function LandingPage() {
 
       {/* <FeatureGrid features={landingFeatures} /> */}
 
-      <section className="mx-auto max-w-2xl px-6 py-16">
+      <section className="px-6 py-16 ">
         <h2 className="mb-2.5 text-center text-2xl font-semibold tracking-tight">
           Frequently asked questions
         </h2>

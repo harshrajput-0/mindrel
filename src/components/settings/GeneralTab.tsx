@@ -1,0 +1,107 @@
+"use client";
+
+import { useRef, type ChangeEvent } from "react";
+import { User2 } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+interface GeneralTabProps {
+  name: string;
+  onNameChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  avatarUrl: string | null;
+  onAvatarChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onAvatarRemove: () => void;
+  avatarError?: string | null;
+}
+
+export function GeneralTab({
+  name,
+  onNameChange,
+  avatarUrl,
+  onAvatarChange,
+  onAvatarRemove,
+  avatarError,
+}: GeneralTabProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <div className="flex flex-col gap-4 py-4">
+      <div>
+        <Label className="mb-1.5 block text-[12.5px] font-normal text-sub">
+          Avatar
+        </Label>
+        <div className="flex items-center gap-3">
+          <Avatar size="lg">
+            {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
+            <AvatarFallback>
+              <User2 className="h-5 w-5" />
+            </AvatarFallback>
+          </Avatar>
+
+          <div className="flex flex-col gap-1">
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Upload image
+              </Button>
+              {avatarUrl && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={onAvatarRemove}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={onAvatarChange}
+              className="hidden"
+            />
+            {avatarError ? (
+              <p className="text-[12.5px] text-destructive">{avatarError}</p>
+            ) : (
+              <p className="text-[12.5px] text-sub">
+                PNG or JPG, up to 5MB.
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <Label
+          htmlFor="settings-name"
+          className="mb-1.5 block text-[12.5px] font-normal text-sub"
+        >
+          Display name
+        </Label>
+        <Input
+          id="settings-name"
+          value={name}
+          onChange={onNameChange}
+          className="h-auto rounded-lg py-2.5 text-sm"
+        />
+      </div>
+
+      <div>
+        <Label className="mb-1.5 block text-[12.5px] font-normal text-sub">
+          Language
+        </Label>
+        <div className="rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground">
+          English (US)
+        </div>
+      </div>
+    </div>
+  );
+}

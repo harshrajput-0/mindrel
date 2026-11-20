@@ -25,7 +25,7 @@ export function FaqAccordion({ items, defaultOpenId, seeAllHref }: FaqAccordionP
   const { value, onValueChange } = useFaqAccordion(defaultOpenId);
 
   return (
-    <div className="w-full">
+    <div className="max-w-2xl mx-auto">
       {seeAllHref && (
         <p className="mb-6 text-center">
           <Link
