@@ -59,3 +59,18 @@ export interface SettingsTabDef {
 export interface AvatarUploadError {
   message: string;
 }
+
+export interface ChatAttachment {
+  id: string;
+  name: string;
+  type: string;
+  previewUrl?: string; // only set for images
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  attachments?: ChatAttachment[];
+  createdAt: number;
+}

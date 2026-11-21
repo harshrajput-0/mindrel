@@ -1,5 +1,7 @@
-import { MobileSidebarTrigger } from "./MobileSidebarTrigger"
-import { ThemeToggle } from "./ThemeToggle"
+import { MobileSidebarTrigger } from "../layout/MobileSidebarTrigger"
+import { Button } from "../ui/button"
+
+import { Share, File } from "lucide-react"
 
 export function AppHeader({ title }: { title?: string }) {
   return (
@@ -12,7 +14,18 @@ export function AppHeader({ title }: { title?: string }) {
         </h1>
       </div>
 
-      <ThemeToggle />
+
+
+<div className="flex gap-2">
+      <Button variant="outline" size="sm" >
+        <File />
+      </Button>
+
+      <Button variant="outline" size="sm" >
+        <Share /> Share
+      </Button>
+</div>
+
     </header>
   )
 }
