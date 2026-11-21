@@ -1,4 +1,3 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Attachment,
   AttachmentGroup,
@@ -47,17 +46,15 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
     );
   }
 
-  // User messages: right-aligned bubble with an avatar.
+  // User messages: right-aligned bubble, no avatar. The bubble uses a
+  // subtle muted background (barely lighter/darker than the page) instead
+  // of a bold primary color, so it reads as "a message" rather than a button.
   return (
-    <div className="flex flex-row-reverse gap-3">
-      <Avatar size="sm" className="mt-0.5">
-        <AvatarFallback>U</AvatarFallback>
-      </Avatar>
-
+    <div className="flex w-full justify-end">
       <div className="flex max-w-[75%] flex-col items-end gap-2">
         {attachmentsBlock}
         {message.content && (
-          <div className="rounded-2xl bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap text-primary-foreground">
+          <div className="rounded-2xl bg-muted px-3.5 py-2 text-sm whitespace-pre-wrap text-foreground">
             {message.content}
           </div>
         )}

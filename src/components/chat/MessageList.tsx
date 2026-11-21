@@ -18,14 +18,6 @@ export function MessageList({ messages, isResponding }: MessageListProps) {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isResponding]);
 
-  if (messages.length === 0) {
-    return (
-      <div className="flex flex-1 items-center justify-center px-4 text-center text-sm text-muted-foreground">
-        Start the conversation — type a message or attach a file below.
-      </div>
-    );
-  }
-
   return (
     <ScrollArea className="flex-1">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6">

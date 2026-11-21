@@ -24,7 +24,7 @@ export function AppSidebar() {
         <Logo
           textClassName="group-data-[collapsible=icon]:hidden"
           className="
-            transition-opacity duration-150
+            transition-opacity duration-300 ease-in-out
             group-data-[collapsible=icon]:[grid-area:1/1]
             group-data-[collapsible=icon]:pointer-events-none
             group-data-[collapsible=icon]:group-hover/header:opacity-0

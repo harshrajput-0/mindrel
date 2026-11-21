@@ -1,6 +1,6 @@
 "use client";
 
-import { Paperclip, X, Send, File } from "lucide-react";
+import { Paperclip, X, ArrowUp, File } from "lucide-react";
 import { usePromptInput } from "@/hooks/usePromptInput";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,16 +56,18 @@ export function PromptInput({
     </Button>
   );
 
+  const canSend = value.trim().length > 0 || attachments.length > 0;
+
   const sendButton = (
     <Button
       type="button"
-      size="icon-sm"
-      className="shrink-0 rounded-full"
+      size="icon"
       onClick={handleSubmit}
-      disabled={!value.trim() && attachments.length === 0}
+      disabled={!canSend}
       aria-label="Send message"
+      className="shrink-0 rounded-full transition-all duration-200 ease-in-out disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground active:scale-90"
     >
-      <Send />
+      <ArrowUp className="size-4.5" strokeWidth={2.5} />
     </Button>
   );
 
@@ -128,7 +130,7 @@ export function PromptInput({
       {!isExpanded ? (
         // Short message, no attachments: everything on one row, like a
         // normal search bar — attach, text, send, all vertically centered.
-        <div className="flex items-center gap-1 rounded-full border border-input bg-background p-1.5 shadow-sm focus-within:ring-3 focus-within:ring-ring/50">
+        <div className="flex items-center gap-1 rounded-full border border-input bg-muted p-1.5 shadow-sm focus-within:ring-3 focus-within:ring-ring/50">
           {attachButton}
           {textarea}
           {sendButton}
@@ -137,7 +139,7 @@ export function PromptInput({
         // There's an attachment, or the text wrapped to a 2nd line:
         // attachments/text each get their own full-width row on top, and
         // the icon row drops to the bottom with blank space beside them.
-        <div className="flex flex-col gap-2 rounded-3xl border border-input bg-background p-2 shadow-sm focus-within:ring-3 focus-within:ring-ring/50">
+        <div className="flex flex-col gap-2 rounded-3xl border border-input bg-muted p-2 shadow-sm focus-within:ring-3 focus-within:ring-ring/50">
           {attachmentsBlock}
           {textarea}
           <div className="flex items-center justify-between">

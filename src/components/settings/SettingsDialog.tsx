@@ -32,6 +32,11 @@ interface SettingsDialogProps {
   settings: ReturnType<typeof useSettings>;
 }
 
+// Every scrollable panel below (each tab's content, plus the mobile sheet)
+// uses this so the browser's own scrollbar never shows against the dark
+// background — see the "scrollbar-hide" utility in globals.css.
+const scrollableTab = "flex-1 overflow-y-auto scrollbar-hide";
+
 export function SettingsDialog({ settings }: SettingsDialogProps) {
   const isMobile = useIsMobile();
   const {
@@ -61,7 +66,7 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
       onValueChange={(value) => setActiveTab(value as SettingsTabDef["id"])}
       className="min-h-0 flex-1 flex-col"
     >
-      <TabsList className="w-full shrink-0 justify-start overflow-x-auto">
+      <TabsList className="w-full shrink-0 justify-start overflow-x-auto scrollbar-hide">
         {settingsTabs.map((tab) => (
           <TabsTrigger key={tab.id} value={tab.id}>
             {tab.label}
@@ -69,7 +74,7 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
         ))}
       </TabsList>
 
-      <TabsContent value="general" className="flex-1 overflow-y-auto">
+      <TabsContent value="general" className={scrollableTab}>
         <GeneralTab
           name={name}
           onNameChange={updateName}
@@ -80,11 +85,11 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
         />
       </TabsContent>
 
-      <TabsContent value="notifications" className="flex-1 overflow-y-auto">
+      <TabsContent value="notifications" className={scrollableTab}>
         <NotificationsTab notifPrefs={notifPrefs} onToggle={toggleNotif} />
       </TabsContent>
 
-      <TabsContent value="appearance" className="flex-1 overflow-y-auto">
+      <TabsContent value="appearance" className={scrollableTab}>
         <AppearanceTab
           theme={theme}
           onThemeChange={setTheme}
@@ -95,7 +100,7 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
         />
       </TabsContent>
 
-      <TabsContent value="account" className="flex-1 overflow-y-auto">
+      <TabsContent value="account" className={scrollableTab}>
         <AccountTab />
       </TabsContent>
     </Tabs>
@@ -106,7 +111,7 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="bottom"
-          className="inset-0 h-screen w-screen max-w-none overflow-y-auto rounded-none border-0 p-0 data-[side=bottom]:inset-0 data-[side=bottom]:h-screen data-[side=bottom]:border-t-0"
+          className="scrollbar-hide inset-0 h-screen w-screen max-w-none overflow-y-auto rounded-none border-0 p-0 data-[side=bottom]:inset-0 data-[side=bottom]:h-screen data-[side=bottom]:border-t-0"
         >
           <SheetHeader className="border-b border-border">
             <SheetTitle>Settings</SheetTitle>

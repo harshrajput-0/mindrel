@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus, ChevronDown, Pin, MessageSquare } from "lucide-react"
+import { Plus, ChevronRight } from "lucide-react"
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -29,21 +29,24 @@ const recentChats = [
 
 function ChatGroup({
   label,
-  icon: Icon,
   chats,
 }: {
   label: string
-  icon: React.ElementType
   chats: { id: string; title: string }[]
 }) {
   return (
-    <Collapsible defaultOpen className="group/collapsible">
+    // Hidden entirely when the sidebar is collapsed to icon-only — chat
+    // rows have no icon of their own, so there's nothing sensible to show
+    // for them in that state (same as ChatGPT's collapsed sidebar).
+    <Collapsible
+      defaultOpen
+      className="group/collapsible group-data-[collapsible=icon]:hidden"
+    >
       <SidebarGroup>
         <SidebarGroupLabel asChild>
           <CollapsibleTrigger>
-            <Icon className="mr-1 h-4 w-4" />
             {label}
-            <ChevronDown className="ml-auto h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180" />
+            <ChevronRight className="h-4 w-4 ml-1 transition-transform group-data-[state=open]/collapsible:rotate-90" />
           </CollapsibleTrigger>
         </SidebarGroupLabel>
 
@@ -78,15 +81,15 @@ export const SidebarOptions = () => {
             <SidebarMenuButton asChild>
               <a href="#">
                 <Plus />
-                <span>New Chat</span>
+                <span className="group-data-[collapsible=icon]:hidden">New Chat</span>
               </a>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroup>
 
-      <ChatGroup label="Pinned" icon={Pin} chats={pinnedChats} />
-      <ChatGroup label="Recent Chats" icon={MessageSquare} chats={recentChats} />
+      <ChatGroup label="Pinned" chats={pinnedChats} />
+      <ChatGroup label="Recent Chats" chats={recentChats} />
     </>
   )
 }

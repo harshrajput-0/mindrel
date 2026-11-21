@@ -34,7 +34,9 @@ export const SidebarFoot = () => {
                     <User2 className="h-4 w-4" />
                   </AvatarFallback>
                 </Avatar>
-                <span className="truncate">{settings.name}</span>
+                <span className="truncate group-data-[collapsible=icon]:hidden">
+                  {settings.name}
+                </span>
               </SidebarMenuButton>
             </PopoverTrigger>
 
