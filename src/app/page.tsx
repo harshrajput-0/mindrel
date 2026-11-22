@@ -2,8 +2,14 @@ import { getQueryClient, trpc } from '@/trpc/server';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { Client } from './client';
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 
 const page = async() => {
+// Disable static prerendering because React Query prefetching uses
+// non-deterministic timestamps that Cache Components disallow.
+    await connection();
+
+
     const queryClient = getQueryClient();
     void queryClient.prefetchQuery(trpc.create.queryOptions({ text: "Try Prefecting" }));
 
