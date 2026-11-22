@@ -1,6 +1,6 @@
-import { PageHero } from "@/pages/landing/Hero";
-import { FeatureGrid } from "@/pages/landing/FeatureGrid";
-import { FaqAccordion } from "@/pages/landing/FaqAccordion";
+import { PageHero } from "@/components/landing/Hero";
+import { FeatureGrid } from "@/components/landing/FeatureGrid";
+import { FaqAccordion } from "@/components/landing/FaqAccordion";
 // import { FaqAccordion } from "@/components/faq-accordion";
 import { landingFeatures, landingHero, landingFaqPreview } from "@/lib/data/landing";
 

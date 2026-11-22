@@ -1,6 +1,6 @@
-import { PageHero } from "@/pages/landing/Hero";
-import { ContactInfo } from "@/pages/contact/ContactInfo";
-import { ContactForm } from "@/pages/contact/ContactForm";
+import { PageHero } from "@/components/landing/Hero";
+import { ContactInfo } from "@/components/contact/ContactInfo";
+import { ContactForm } from "@/components/contact/ContactForm";
 import { contactHero, contactChannels } from "@/lib/data/contact";
 
 export default function ContactPage() {

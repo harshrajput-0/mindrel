@@ -1,6 +1,6 @@
-import { PageHero } from "@/pages/landing/Hero";
-import { FaqCtaCard } from "@/pages/faq/FaqCtaCard";
-import { FaqAccordion } from "@/pages/landing/FaqAccordion";
+import { PageHero } from "@/components/landing/Hero";
+import { FaqCtaCard } from "@/components/faq/FaqCtaCard";
+import { FaqAccordion } from "@/components/landing/FaqAccordion";
 import { faqHero, faqItems, faqCta } from "@/lib/data/faq";
 
 export default function FaqPage() {

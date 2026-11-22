@@ -1,7 +1,7 @@
-import { DeveloperHero } from "@/pages/developer/DeveloperHero";
-import { ProseSection } from "@/pages/developer/ProseSection";
-import { InfoCardGrid } from "@/pages/about/InfoCardGrid";
-import { CtaBanner } from "@/pages/about/Banner";
+import { DeveloperHero } from "@/components/developer/DeveloperHero";
+import { ProseSection } from "@/components/developer/ProseSection";
+import { InfoCardGrid } from "@/components/about/InfoCardGrid";
+import { CtaBanner } from "@/components/about/Banner";
 import {
   developerHero,
   developerWhy,

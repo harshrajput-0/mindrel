@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleIcon } from "@/components/icons/BrandIcons";
-import { AuthCard, AuthDivider } from "@/pages/auth/AuthCard";
-import { PasswordField } from "@/pages/auth/PasswordField";
+import { AuthCard, AuthDivider } from "@/components/auth/AuthCard";
+import { PasswordField } from "@/components/auth/PasswordField";
 import { useRegisterForm, type RegisterFormValues } from "@/hooks/useRegisterForm";
 import { registerCopy, oauthLabel } from "@/lib/data/auth";
 
