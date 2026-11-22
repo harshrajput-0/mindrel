@@ -1,4 +1,6 @@
-import { MoreVertical, Pencil, Trash2, Plus } from "lucide-react"
+import { MoreVertical, 
+  // Pencil, Trash2, Plus 
+} from "lucide-react"
 import {
   Popover,
   PopoverContent,
@@ -11,16 +13,16 @@ function ItemMenuContent() {
   return (
     <PopoverContent align="end" className="w-40 p-1">
       <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-foreground hover:bg-accent hover:text-accent-foreground">
-        <Pencil className="h-4 w-4" />
+        {/* <Pencil className="h-4 w-4" /> */}
         Rename
       </button>
       <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-foreground hover:bg-accent hover:text-accent-foreground">
-        <Plus className="h-4 w-4" />
-        Add page
+        {/* <Plus className="h-4 w-4" /> */}
+        Rename
       </button>
       <div className="my-1 h-px bg-border" />
       <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-destructive hover:bg-accent">
-        <Trash2 className="h-4 w-4" />
+        {/* <Trash2 className="h-4 w-4" /> */}
         Delete
       </button>
     </PopoverContent>
