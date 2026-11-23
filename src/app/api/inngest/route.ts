@@ -1,10 +1,13 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/inngest/client";
+import { helloWorld, onboardUser } from "@/inngest/functions";
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [],
+  functions: [helloWorld, onboardUser],
 });
+
+
 
 // import { serve } from "inngest/next";
 // import { inngest } from "@/inngest/client";
