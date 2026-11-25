@@ -1,10 +1,20 @@
 import { z } from "zod";
 import { baseProcedure, createTRPCRouter } from "../init";
 import { inngest } from "@/inngest/client";
+import { TRPCError } from "@trpc/server";
 
-// Default model per provider, confirmed working via docs/testing-ai-providers.md.
-// Kept separate from src/inngest/ai-providers.ts since this path intentionally
-// bypasses Inngest for instant feedback in the frontend tester.
+// Disables provider testing in production to prevent public quota abuse.
+function assertNotProduction() {
+  if (process.env.NODE_ENV === "production") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "AI provider testing is disabled in production",
+    });
+  }
+}
+
+// Default tested models; separate to bypass Inngest for instant feedback.
+// Reverify working models with docs/testing-ai-providers.md.
 const TEST_DEFAULT_MODEL = {
   groq: "openai/gpt-oss-120b",
   openrouter: "meta-llama/llama-3.3-70b-instruct",
@@ -24,6 +34,7 @@ export const appRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ input }) => {
+      assertNotProduction(); // PRODUCTION CHECK
       const { provider, prompt } = input;
       const model = input.model?.trim() || TEST_DEFAULT_MODEL[provider];
 
@@ -68,7 +79,9 @@ export const appRouter = createTRPCRouter({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data?.error?.message ?? `${provider} error ${res.status}`);
+        throw new Error(
+          data?.error?.message ?? `${provider} error ${res.status}`,
+        );
       }
       return { model, text: data.choices?.[0]?.message?.content ?? "" };
     }),
@@ -85,6 +98,7 @@ export const appRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ input }) => {
+      assertNotProduction(); // PRODUCTION CHECK
       await inngest.send({
         name: "ai/prompt.run",
         data: {
