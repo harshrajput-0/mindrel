@@ -64,3 +64,65 @@ CMD ["npm", "start"]`,
 
   return { sandboxId: sbx.sandboxId, url };
 }
+
+
+
+
+
+
+
+
+
+
+
+
+async function connect(sandboxId: string) {
+  return Sandbox.connect(sandboxId, { apiKey: process.env.E2B_API_KEY })
+}
+
+export const createNextjsDockerSandboxSteps = {
+  async create() {
+    const sbx = await Sandbox.create("nextjs-docker", {
+      apiKey: process.env.E2B_API_KEY,
+      timeoutMs: 5 * 60_000,
+      network: { allowPublicTraffic: true },
+    })
+    return { sandboxId: sbx.sandboxId }
+  },
+
+  async scaffold(sandboxId: string) {
+    const sbx = await connect(sandboxId)
+    await sbx.commands.run(
+      "npx --yes create-next-app@latest app --ts --eslint --app --no-tailwind --use-npm --import-alias '@/*'",
+      { timeoutMs: 120_000 },
+    )
+  },
+
+  async buildImage(sandboxId: string) {
+    const sbx = await connect(sandboxId)
+    await sbx.files.write(
+      "/home/user/app/Dockerfile",
+      `FROM node:20-alpine
+WORKDIR /app
+COPY . .
+RUN npm install
+RUN npm run build
+EXPOSE 3000
+CMD ["npm", "start"]`,
+    )
+    await sbx.commands.run("sudo docker build -t nextjs-app /home/user/app", {
+      timeoutMs: 180_000,
+    })
+  },
+
+  async runContainer(sandboxId: string) {
+    const sbx = await connect(sandboxId)
+    await sbx.commands.run("sudo docker run -d -p 3000:3000 nextjs-app")
+  },
+
+  async getPreviewUrl(sandboxId: string) {
+    const sbx = await connect(sandboxId)
+    const host = sbx.getHost(3000)
+    return `https://${host}`
+  },
+}
