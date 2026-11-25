@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@e2b/code-interpreter": "^2.9.1",
-    "@inngest/agent-kit": "^0.13.2",
     "@prisma/adapter-neon": "^7.10.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
