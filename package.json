@@ -7,10 +7,12 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "prisma generate && (prisma skills sync || exit 0)"
+    "postinstall": "prisma generate && (prisma skills sync || exit 0)",
+    "e2b:build:dev": "cd test && npx tsx build.dev.ts",
+    "e2b:build:prod": "cd test && npx tsx build.prod.ts"
   },
   "dependencies": {
-    "@inngest/agent-kit": "^0.13.2",
+    "@e2b/code-interpreter": "^2.9.1",
     "@prisma/adapter-neon": "^7.10.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
@@ -21,6 +23,7 @@
     "class-variance-authority": "^0.7.1",
     "client-only": "^0.0.1",
     "cn": "^0.5.2",
+    "e2b": "^2.64.0",
     "inngest": "^4.27.0",
     "lucide-react": "^1.75.0",
     "next": "16.4.6",

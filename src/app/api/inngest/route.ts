@@ -1,10 +1,10 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/inngest/client";
-import { helloWorld, onboardUser, runPrompt } from "@/inngest/functions";
+import { helloWorld, onboardUser, runPrompt, createNextjsSandbox } from "@/inngest/functions";
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [helloWorld, onboardUser, runPrompt],
+  functions: [helloWorld, onboardUser, runPrompt, createNextjsSandbox],
 });
 
 
