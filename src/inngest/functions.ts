@@ -1,4 +1,5 @@
 import { inngest } from "./client";
+import { runWithProvider, type Provider } from "./ai-providers";
 
 export const helloWorld = inngest.createFunction(
   {
@@ -13,13 +14,11 @@ export const helloWorld = inngest.createFunction(
     });
 
     return { message: "Hello World function ran successfully", email };
-  }
+  },
 );
 
-// Example function showing multiple chained steps.
-// Each step.run() is tracked independently by Inngest: if the function
-// fails after step 2, for example, step 1's result is cached and won't
-// be re-executed on retry — only the remaining steps run again.
+// Demonstrates chained steps with independent retries.
+// Completed steps are cached and skipped on retry.
 export const onboardUser = inngest.createFunction(
   {
     id: "onboard-user",
@@ -46,8 +45,7 @@ export const onboardUser = inngest.createFunction(
     });
 
     // Step 3: wait a bit, then log a follow-up step
-    // step.sleep() pauses the function durably — Inngest handles the
-    // wait outside of your server, so this doesn't block any resources.
+    // Pauses execution without blocking server resources.
     await step.sleep("wait-before-followup", "1m");
 
     const followUp = await step.run("log-followup", async () => {
@@ -60,5 +58,33 @@ export const onboardUser = inngest.createFunction(
       emailResult,
       followUp,
     };
-  }
+  },
+);
+
+// Runs a prompt against whichever provider the caller picks: "groq",
+// "openrouter", or "gemini". Trigger with an event like:
+// {
+//   "name": "ai/prompt.run",
+//   "data": {
+//     "provider": "groq" | "openrouter" | "gemini",
+//     "prompt": "...",
+//     "model": "optional override, e.g. a different Groq model id"
+//   }
+// }
+export const runPrompt = inngest.createFunction(
+  {
+    id: "run-prompt",
+    triggers: { event: "ai/prompt.run" },
+  },
+  async ({ event, step }) => {
+    const { provider, prompt, model } = event.data as {
+      provider: Provider;
+      prompt: string;
+      model?: string;
+    };
+
+    const text = await runWithProvider(step, provider, prompt, { model });
+
+    return { provider, model: model ?? null, text };
+  },
 );
