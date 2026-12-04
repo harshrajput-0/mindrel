@@ -17,6 +17,16 @@ export const MODELS = {
     provider: "gemini",
     model: "gemini-flash-lite-latest",
   },
+  "ernie-5.5-flash": {
+    label: "ERNIE 5.5 Flash (Preview)",
+    provider: "openrouter",
+    model: "baidu/ernie-5.5-flash-preview:free",
+  },
+  "nemotron-3-ultra": {
+    label: "Nemotron 3 Ultra",
+    provider: "openrouter",
+    model: "nvidia/nemotron-3-ultra-550b-a55b:free",
+  },
 } as const;
 
 export type ModelId = keyof typeof MODELS;

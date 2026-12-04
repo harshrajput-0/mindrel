@@ -35,7 +35,7 @@ export async function createNextjsDockerSandbox() {
 
   // Scaffold a Next.js app inside the sandbox
   await sbx.commands.run(
-    "npx --yes create-next-app@latest app --ts --eslint --app --no-tailwind --use-npm --import-alias '@/*'",
+    "npx --yes create-next-app@latest app --ts --eslint --app --tailwind --use-npm --import-alias '@/*'",
     { timeoutMs: 120_000 },
   );
 
@@ -73,7 +73,7 @@ export const createNextjsDockerSandboxSteps = {
   async create() {
     const sbx = await Sandbox.create("nextjs-docker", {
       apiKey: process.env.E2B_API_KEY,
-      timeoutMs: 5 * 60_000,
+      timeoutMs: 12 * 60_000,
       network: { allowPublicTraffic: true },
     });
     return { sandboxId: sbx.sandboxId };
@@ -82,7 +82,7 @@ export const createNextjsDockerSandboxSteps = {
   async scaffold(sandboxId: string) {
     const sbx = await getSandbox(sandboxId);
     await sbx.commands.run(
-      "npx --yes create-next-app@latest app --ts --eslint --app --no-tailwind --use-npm --import-alias '@/*'",
+      "npx --yes create-next-app@latest app --ts --eslint --app --tailwind --use-npm --import-alias '@/*'",
       { timeoutMs: 120_000 },
     );
   },
@@ -113,5 +113,18 @@ CMD ["npm", "start"]`,
     const sbx = await getSandbox(sandboxId);
     const host = sbx.getHost(3000);
     return `https://${host}`;
+  },
+
+  async startServer(sandboxId: string) {
+    const sbx = await getSandbox(sandboxId);
+    await sbx.commands.run(
+      "cd /home/user/app && npm run build && npm run start -- -H 0.0.0.0 -p 3000 > /tmp/dev.log 2>&1",
+      { background: true, timeoutMs: 0 },
+    );
+
+    await sbx.commands.run(
+      "for i in $(seq 1 30); do curl -sf localhost:3000 >/dev/null && exit 0; sleep 2; done; echo 'server did not start'; cat /tmp/dev.log; exit 1",
+      { timeoutMs: 90_000 },
+    );
   },
 };

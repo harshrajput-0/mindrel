@@ -23,19 +23,32 @@ export const codeAgentFunction = inngest.createFunction(
       createNextjsDockerSandboxSteps.create(),
     );
 
+    await step.run("scaffold-nextjs-app", () =>
+      createNextjsDockerSandboxSteps.scaffold(sandboxId),
+    );
+
     const state = createState<AgentState>({
       sandboxId,
       summary: "",
       files: {},
     });
+
     const network = createCodeNetwork(modelId);
     const result = await network.run(event.data.prompt, { state });
 
-    const url = await step.run(
-      "get-preview-url",
-      () => createNextjsDockerSandboxSteps,
+    await step.run("start-server", () =>
+      createNextjsDockerSandboxSteps.startServer(sandboxId),
     );
 
-    return { modelId, url, summary: result.state.data.summary, files: result.state.data.files };
+    const url = await step.run("get-preview-url", () =>
+      createNextjsDockerSandboxSteps.getPreviewUrl(sandboxId),
+    );
+
+    return {
+      modelId,
+      url,
+      summary: result.state.data.summary,
+      files: result.state.data.files,
+    };
   },
 );

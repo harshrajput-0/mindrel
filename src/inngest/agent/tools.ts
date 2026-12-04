@@ -3,6 +3,22 @@ import { createTool } from "@inngest/agent-kit";
 import { getSandbox } from "@/lib/sandbox";
 import { z } from "zod";
 
+const MAX_OUTPUT_CHARS = 6000;
+const ROOT = "/home/user/app";
+const resolvePath = (p: string) => (p.startsWith("/") ? p : `${ROOT}/${p}`);
+
+// Keep the END of long output: errors and results are usually at the bottom
+function truncateTail(text: string, max = MAX_OUTPUT_CHARS) {
+  if (text.length <= max) return text;
+  return `...[truncated ${text.length - max} chars]...\n` + text.slice(-max);
+}
+
+// Keep the START of long file content
+function truncateHead(text: string, max = MAX_OUTPUT_CHARS) {
+  if (text.length <= max) return text;
+  return text.slice(0, max) + `\n...[truncated ${text.length - max} chars]...`;
+}
+
 export const terminal = createTool({
   name: "terminal",
   description:
@@ -18,14 +34,15 @@ export const terminal = createTool({
       try {
         const sbx = await getSandbox(network.state.data.sandboxId);
         const result = await sbx.commands.run(command, {
+          cwd: ROOT,
           onStdout: (d: string) => {buffers.stdout += d},
           onStderr: (d: string) => {buffers.stderr += d},
         });
 
-        return result.stdout;
+        return truncateTail(result.stdout);
       } catch (e) {
         // Return error so model can read it and correct itself
-        return `Command failed: ${e}\nstdout: ${buffers.stdout}\nstderr: ${buffers.stderr}`;
+        return truncateTail(`Command failed: ${e}\nstdout: ${buffers.stdout}\nstderr: ${buffers.stderr}`,);
       }
     });
   },
@@ -50,7 +67,8 @@ export const createOrUpdateFiles = createTool({
         const next = {...(state.files ?? {}) };
 
         for (const f of files) {
-          await sbx.files.write(f.path, f.content);
+          const full = resolvePath(f.path);
+          await sbx.files.write(full, f.content);
           next[f.path] = f.content;
         }
 
@@ -76,11 +94,12 @@ export const readFiles = createTool({
   handler: async ({files}, {network, step}) => {
     return await step?.run("readFiles", async () => {
       try {
-        const sbx = await getSandbox(network.state.data.sandbox);
+        const sbx = await getSandbox(network.state.data.sandboxId);
         const out = [];
 
         for (const path of files) {
-          out.push({ path, content: await sbx.files.read(path) });
+          const content = await sbx.files.read(resolvePath(path));
+          out.push({ path, content: truncateHead(content) });
         }
 
         return JSON.stringify(out);
