@@ -48,7 +48,9 @@ export function MessageBubble({ message, openId, onOpenArtifact }: MessageBubble
 
         {message.status === "working" && (
           <p className="animate-pulse text-sm text-muted-foreground">
-            Building your app... this can take a few minutes.
+            {message.kind === "build"
+              ? "Building your app... this can take a few minutes."
+              : "Thinking..."}
           </p>
         )}
 

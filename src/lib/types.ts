@@ -81,6 +81,7 @@ export interface ChatMessage {
   content: string;
   attachments?: ChatAttachment[];
   status?: "working" | "done" | "error"; // assistant messages only
+  kind?: "chat" | "build"; // what the assistant is doing (known once the server decides)
   modelId?: ModelId; // which model answered
   artifact?: ChatArtifact; // the app the agent built
   createdAt: number;

@@ -4,27 +4,51 @@ import { baseProcedure, createTRPCRouter } from "../init";
 import { inngest } from "@/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { isModelId } from "@/lib/data/models";
+import { askModel } from "@/lib/llm";
+import { decideMode } from "@/lib/chat-router";
 
 export const chatRouter = createTRPCRouter({
-  // Step 1: the frontend sends the prompt + chosen model.
-  // We save a "running" Run in the database and start the agent.
+  // The frontend sends the whole conversation + chosen model.
+  // First we decide: just chat, or build an app?
   send: baseProcedure
-    .input(z.object({ prompt: z.string().min(1), modelId: z.string() }))
+    .input(
+      z.object({
+        messages: z
+          .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() }))
+          .min(1),
+        modelId: z.string(),
+        hasApp: z.boolean(), // was an app already built in this chat?
+      }),
+    )
     .mutation(async ({ input }) => {
       if (!isModelId(input.modelId)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Unknown model" });
       }
 
+      const mode = await decideMode(input.messages, input.hasApp);
+
+      // Normal chat: ask the model and send the answer straight back
+      if (mode === "chat") {
+        const reply = await askModel(
+          input.modelId,
+          input.messages,
+          "You are Mindrel, a helpful assistant. Keep answers clear and simple.",
+        );
+        return { type: "chat" as const, reply };
+      }
+
+      // Build: save a "running" Run and start the agent in the background
+      const prompt = input.messages[input.messages.length - 1].content;
       const run = await prisma.run.create({
-        data: { prompt: input.prompt, modelId: input.modelId },
+        data: { prompt, modelId: input.modelId },
       });
 
       await inngest.send({
         name: "code-agent/run",
-        data: { runId: run.id, prompt: input.prompt, modelId: input.modelId },
+        data: { runId: run.id, prompt, modelId: input.modelId },
       });
 
-      return { runId: run.id };
+      return { type: "build" as const, runId: run.id };
     }),
 
   // Step 2: the frontend asks every few seconds "is it done yet?"

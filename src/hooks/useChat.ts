@@ -63,9 +63,29 @@ export function useChat() {
     setMessages((prev) => [...prev, userMessage, reply]);
 
     try {
-      const { runId } = await sendRun.mutateAsync({ prompt: text, modelId });
+      // Send the whole conversation so the model remembers earlier messages
+      const history = [...messages, userMessage]
+        .filter((m) => m.content && m.status !== "working" && m.status !== "error")
+        .map((m) => ({ role: m.role, content: m.content }));
 
-      // 2 Keep checking
+      // 1. The server decides: plain chat reply, or start the agent
+      const result = await sendRun.mutateAsync({
+        messages: history,
+        modelId,
+        hasApp: messages.some((m) => m.artifact),
+      });
+
+      // Plain chat: the answer is already here
+      if (result.type === "chat") {
+        updateMessage(replyId, { status: "done", kind: "chat", content: result.reply });
+        return;
+      }
+
+      // Build: the agent runs in the background, so we keep checking
+      const runId = result.runId;
+      updateMessage(replyId, { kind: "build" });
+
+      // 2. Keep checking
       const startedAt = Date.now();
 
       while (Date.now() - startedAt < GIVE_UP_AFTER_MS) {
