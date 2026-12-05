@@ -5,6 +5,7 @@ import { createNextjsDockerSandboxSteps } from "@/lib/sandbox";
 import { createState } from "@inngest/agent-kit";
 import { AgentState } from "./type";
 import { createCodeNetwork } from "./code-agent";
+import { prisma } from "@/lib/prisma";
 
 export const codeAgentFunction = inngest.createFunction(
   {
@@ -13,42 +14,68 @@ export const codeAgentFunction = inngest.createFunction(
   },
   async ({ event, step }) => {
     const modelId = event.data.modelId ?? DEFAULT_MODEL_ID;
+    // runId is ID of the Run document being tracked by the frontend.
+    const runId: string | undefined = event.data.runId;
 
-    // Server side validation
-    if (!isModelId(modelId)) {
-      throw new NonRetriableError(`Unknown Model: ${modelId}`);
+    try {
+      // Server side validation
+      if (!isModelId(modelId)) {
+        throw new NonRetriableError(`Unknown Model: ${modelId}`);
+      }
+
+      const { sandboxId } = await step.run("create-sandbox", () =>
+        createNextjsDockerSandboxSteps.create(),
+      );
+
+      await step.run("scaffold-nextjs-app", () =>
+        createNextjsDockerSandboxSteps.scaffold(sandboxId),
+      );
+
+      const state = createState<AgentState>({
+        sandboxId,
+        summary: "",
+        files: {},
+      });
+
+      const network = createCodeNetwork(modelId);
+      const result = await network.run(event.data.prompt, { state });
+
+      await step.run("start-server", () =>
+        createNextjsDockerSandboxSteps.startServer(sandboxId),
+      );
+
+      const url = await step.run("get-preview-url", () =>
+        createNextjsDockerSandboxSteps.getPreviewUrl(sandboxId),
+      );
+
+      // Remove the <task_summary> tags so the chat shows clean text
+      const summary = result.state.data.summary
+        .replace(/<\/?task_summary>/g, "")
+        .trim();
+      const files = result.state.data.files;
+
+      // Save the result so the frontend can pick it up
+      if (runId) {
+        await step.run("save-result", () =>
+          prisma.run.update({
+            where: { id: runId },
+            data: { status: "done", url, summary, files },
+          }),
+        );
+      }
+
+      return { modelId, url, summary, files };
+    } catch (e) {
+      if (runId) {
+        const message = e instanceof Error ? e.message : String(e);
+
+        await step.run("save-error", () => 
+        prisma.run.update({
+          where: { id: runId },
+          data: { status: "error", error: message },
+        }),
+      );
+      }
     }
-
-    const { sandboxId } = await step.run("create-sandbox", () =>
-      createNextjsDockerSandboxSteps.create(),
-    );
-
-    await step.run("scaffold-nextjs-app", () =>
-      createNextjsDockerSandboxSteps.scaffold(sandboxId),
-    );
-
-    const state = createState<AgentState>({
-      sandboxId,
-      summary: "",
-      files: {},
-    });
-
-    const network = createCodeNetwork(modelId);
-    const result = await network.run(event.data.prompt, { state });
-
-    await step.run("start-server", () =>
-      createNextjsDockerSandboxSteps.startServer(sandboxId),
-    );
-
-    const url = await step.run("get-preview-url", () =>
-      createNextjsDockerSandboxSteps.getPreviewUrl(sandboxId),
-    );
-
-    return {
-      modelId,
-      url,
-      summary: result.state.data.summary,
-      files: result.state.data.files,
-    };
   },
 );

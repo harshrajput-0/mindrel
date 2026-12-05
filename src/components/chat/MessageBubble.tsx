@@ -7,8 +7,16 @@ import {
 } from "@/components/ui/attachment";
 import { File } from "lucide-react";
 import type { ChatMessage } from "@/lib/types";
+import { MODELS } from "@/lib/data/models";
+import { ArtifactCard } from "./ArtifactCard";
 
-export function MessageBubble({ message }: { message: ChatMessage }) {
+interface MessageBubbleProps {
+  message: ChatMessage;
+  openId?: string | null;
+  onOpenArtifact?: (messageId: string) => void;
+}
+
+export function MessageBubble({ message, openId, onOpenArtifact }: MessageBubbleProps) {
   const isUser = message.role === "user";
 
   const attachmentsBlock = message.attachments && message.attachments.length > 0 && (
@@ -35,12 +43,34 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
   // matches a typical AI-response layout (e.g. this chat interface).
   if (!isUser) {
     return (
-      <div className="flex w-full flex-col gap-2">
+      <div className="flex w-full flex-col gap-3">
         {attachmentsBlock}
+
+        {message.status === "working" && (
+          <p className="animate-pulse text-sm text-muted-foreground">
+            Building your app... this can take a few minutes.
+          </p>
+        )}
+
         {message.content && (
-          <div className="text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+          <div className={`text-sm leading-relaxed whitespace-pre-wrap ${message.status === "error" ? "text-destructive" : "text-foreground"
+            }`}>
             {message.content}
           </div>
+        )}
+
+        {message.artifact && (
+          <ArtifactCard
+            artifact={message.artifact}
+            isActive={openId === message.id}
+            onClick={() => onOpenArtifact?.(message.id)}
+          />
+        )}
+
+        {message.modelId && message.status !== "working" && (
+          <span className="text-xs text-muted-foreground">
+            {MODELS[message.modelId].label}
+          </span>
         )}
       </div>
     );

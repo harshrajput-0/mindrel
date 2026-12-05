@@ -2,6 +2,7 @@ import { z } from "zod";
 import { baseProcedure, createTRPCRouter } from "../init";
 import { inngest } from "@/inngest/client";
 import { TRPCError } from "@trpc/server";
+import { chatRouter } from "./chat";
 
 // Disables provider testing in production to prevent public quota abuse.
 function assertNotProduction() {
@@ -22,6 +23,8 @@ const TEST_DEFAULT_MODEL = {
 } as const;
 
 export const appRouter = createTRPCRouter({
+  chat: chatRouter,
+
   // Calls the provider directly (no Inngest step, no retries) so the result
   // comes straight back to the UI. Use this for manually testing providers/
   // models; the production chat path should go through runPrompt + Inngest.

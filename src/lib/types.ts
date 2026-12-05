@@ -2,6 +2,7 @@
 // components import types from here, never redefine shapes inline.
 
 import type { LucideIcon } from "lucide-react";
+import type { ModelId } from "@/lib/data/models";
 
 export interface NavLink {
   label: string;
@@ -67,10 +68,20 @@ export interface ChatAttachment {
   previewUrl?: string; // only set for images
 }
 
+export interface ChatArtifact {
+  runId: string;
+  title: string;
+  url: string; // live preview URL from the sandbox
+  files: Record<string, string>; // path -> file content
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   attachments?: ChatAttachment[];
+  status?: "working" | "done" | "error"; // assistant messages only
+  modelId?: ModelId; // which model answered
+  artifact?: ChatArtifact; // the app the agent built
   createdAt: number;
 }

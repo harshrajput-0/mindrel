@@ -1,5 +1,13 @@
 import { useState } from "react";
 import type { ChatMessage, ChatAttachment } from "@/lib/types";
+import { useTRPC } from "@/trpc/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { DEFAULT_MODEL_ID, ModelId } from "@/lib/data/models";
+
+const POLL_EVERY_MS = 3000; // ask "is it done?" every 3 seconds
+const GIVE_UP_AFTER_MS = 10 * 60 * 1000; // stop waiting after 10 minutes
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 
 function filesToAttachments(files: File[]): ChatAttachment[] {
   return files.map((file) => ({
@@ -13,10 +21,26 @@ function filesToAttachments(files: File[]): ChatAttachment[] {
 }
 
 export function useChat() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [isResponding, setIsResponding] = useState(false);
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const sendRun = useMutation(trpc.chat.send.mutationOptions());
 
-  const sendMessage = (text: string, files: File[] = []) => {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [modelId, setModelId] = useState<ModelId>(DEFAULT_MODEL_ID);
+
+  // For artifact
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const isResponding = messages.find((m) => m.status === "working");
+  const openArtifact = messages.find((m) => m.id === openId)?.artifact ?? null;
+
+  const updateMessage = (id: string, changes: Partial<ChatMessage>) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, ...changes } : m)),
+    );
+  };
+
+  const sendMessage = async (text: string, files: File[] = []) => {
     const userMessage: ChatMessage = {
       id: `${Date.now()}-${Math.random()}`,
       role: "user",
@@ -25,22 +49,77 @@ export function useChat() {
       createdAt: Date.now(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    // Empty assistant message
+    const replyId = `${Date.now()}-${Math.random()}`;
+    const reply: ChatMessage = {
+      id: replyId,
+      role: "assistant",
+      content: "",
+      status: "working",
+      modelId,
+      createdAt: Date.now(),
+    };
 
-    // Placeholder assistant reply — swap this out for a real API call later,
-    // e.g. POST the message + files to your backend and stream the response.
-    setIsResponding(true);
-    setTimeout(() => {
-      const reply: ChatMessage = {
-        id: `${Date.now()}-${Math.random()}`,
-        role: "assistant",
-        content: "This is a placeholder reply. Connect this up to your API in useChat.ts.",
-        createdAt: Date.now(),
-      };
-      setMessages((prev) => [...prev, reply]);
-      setIsResponding(false);
-    }, 600);
+    setMessages((prev) => [...prev, userMessage, reply]);
+
+    try {
+      const { runId } = await sendRun.mutateAsync({ prompt: text, modelId });
+
+      // 2 Keep checking
+      const startedAt = Date.now();
+
+      while (Date.now() - startedAt < GIVE_UP_AFTER_MS) {
+        await sleep(POLL_EVERY_MS);
+
+        const run = await queryClient.fetchQuery(
+          trpc.chat.getRun.queryOptions({ runId }, { staleTime: 0 }),
+        );
+
+        if (run.status === "done") {
+          updateMessage(replyId, {
+            status: "done",
+            content: run.summary || "Your app is ready",
+            artifact: {
+              runId,
+              title: text.length > 40 ? `${text.slice(0, 40)}...` : text,
+              url: run.url ?? "",
+              files: run.files,
+            },
+          });
+
+          setOpenId(replyId);
+          return;
+        }
+
+        if (run.status === "error") {
+          updateMessage(replyId, {
+            status: "error",
+            content: run.error || "The agent run into error",
+          });
+          return;
+        }
+      }
+
+      updateMessage(replyId, {
+        status: "error",
+        content: "This is taking too long. Please try again.",
+      });
+    } catch (err) {
+      updateMessage(replyId, {
+        status: "error",
+        content: err instanceof Error ? err.message : "Something went wrong.",
+      });
+    }
   };
 
-  return { messages, isResponding, sendMessage };
+  return {
+    messages,
+    isResponding,
+    sendMessage,
+    modelId,
+    setModelId,
+    openId,
+    openArtifact,
+    setOpenId,
+  };
 }

@@ -3,10 +3,19 @@
 import { PromptInput } from "./PromptInput";
 import { MessageList } from "./MessageList";
 import { useChat } from "@/hooks/useChat";
+import { ArtifactPanel } from "./ArtifactPanel";
 
 export function ChatContainer() {
-  const { messages, isResponding, sendMessage } = useChat();
+  const { messages, sendMessage, modelId, setModelId, openId, openArtifact, setOpenId } = useChat();
   const hasMessages = messages.length > 0;
+
+  const input = (
+    <PromptInput
+    onSubmit={sendMessage}
+    modelId={modelId}
+    onModelChange={setModelId}
+    />
+  )
 
   // New chat, nothing sent yet: center the input in the middle of the screen.
   if (!hasMessages) {
@@ -16,7 +25,7 @@ export function ChatContainer() {
           <p className="mb-4 text-center text-lg font-medium text-foreground">
             What can I help with?
           </p>
-          <PromptInput onSubmit={sendMessage} />
+          {input}
         </div>
       </div>
     );
@@ -25,11 +34,23 @@ export function ChatContainer() {
   // Once a message has been sent: history fills the top, input sits
   // pinned near the bottom instead of centered.
   return (
-    <div className="flex min-h-full w-full flex-col">
-      <MessageList messages={messages} isResponding={isResponding} />
-      <div className="mx-auto w-full max-w-3xl px-4 pb-4">
-        <PromptInput onSubmit={sendMessage} />
+    <div className="flex min-h-full w-full">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <MessageList
+          messages={messages}
+          openId={openId}
+          onOpenArtifact={setOpenId}
+        />
+        <div className="mx-auto w-full max-w-3xl px-4 pb-4">{input}</div>
       </div>
+
+      {openArtifact && (
+        <ArtifactPanel
+          key={openArtifact.runId}
+          artifact={openArtifact}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </div>
   );
 }

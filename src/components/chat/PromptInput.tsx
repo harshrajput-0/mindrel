@@ -12,9 +12,13 @@ import {
   AttachmentActions,
   AttachmentAction,
 } from "@/components/ui/attachment";
+import { ModelId } from "@/lib/data/models";
+import { ModelSelect } from "./ModelSelect";
 
 interface PromptInputProps {
   onSubmit: (value: string, files: File[]) => void;
+  modelId: ModelId;
+  onModelChange: (id: ModelId) => void;
   placeholder?: string;
   maxFiles?: number;
   maxFileSizeMB?: number;
@@ -22,6 +26,8 @@ interface PromptInputProps {
 
 export function PromptInput({
   onSubmit,
+  modelId,
+  onModelChange,
   placeholder = "Type your message...",
   maxFiles = 5,
   maxFileSizeMB = 10,
@@ -70,6 +76,8 @@ export function PromptInput({
       <ArrowUp className="size-4.5" strokeWidth={2.5} />
     </Button>
   );
+
+  const modelSelect = <ModelSelect value={modelId} onChange={onModelChange} />
 
   const hiddenFileInput = (
     <input
@@ -133,6 +141,7 @@ export function PromptInput({
         <div className="flex items-center gap-1 rounded-full border border-input bg-muted p-1.5 shadow-sm focus-within:ring-3 focus-within:ring-ring/50">
           {attachButton}
           {textarea}
+          {modelSelect}
           {sendButton}
         </div>
       ) : (
@@ -144,7 +153,10 @@ export function PromptInput({
           {textarea}
           <div className="flex items-center justify-between">
             {attachButton}
-            {sendButton}
+            <div className="flex items-center gap-1">
+              {modelSelect}
+              {sendButton}
+            </div>
           </div>
         </div>
       )}
