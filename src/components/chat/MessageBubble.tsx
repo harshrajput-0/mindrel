@@ -9,6 +9,7 @@ import { File } from "lucide-react";
 import type { ChatMessage } from "@/lib/types";
 import { MODELS } from "@/lib/data/models";
 import { ArtifactCard } from "./ArtifactCard";
+import { MarkdownMessage } from "./MarkdownMessage";
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -54,12 +55,15 @@ export function MessageBubble({ message, openId, onOpenArtifact }: MessageBubble
           </p>
         )}
 
-        {message.content && (
-          <div className={`text-sm leading-relaxed whitespace-pre-wrap ${message.status === "error" ? "text-destructive" : "text-foreground"
-            }`}>
-            {message.content}
-          </div>
-        )}
+        {message.content &&
+          (message.status === "error" ? (
+            <div className="text-sm leading-relaxed whitespace-pre-wrap text-destructive">
+              {message.content}
+            </div>
+          ) : (
+            <MarkdownMessage text={message.content} />
+          )
+          )}
 
         {message.artifact && (
           <ArtifactCard

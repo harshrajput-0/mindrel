@@ -14,7 +14,12 @@ export const chatRouter = createTRPCRouter({
     .input(
       z.object({
         messages: z
-          .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() }))
+          .array(
+            z.object({
+              role: z.enum(["user", "assistant"]),
+              content: z.string(),
+            }),
+          )
           .min(1),
         modelId: z.string(),
         hasApp: z.boolean(), // was an app already built in this chat?
@@ -29,11 +34,15 @@ export const chatRouter = createTRPCRouter({
 
       // Normal chat: ask the model and send the answer straight back
       if (mode === "chat") {
-        const reply = await askModel(
+        const rawReply = await askModel(
           input.modelId,
           input.messages,
-          "You are Mindrel, a helpful assistant. Keep answers clear and simple.",
+          "You are Mindrel, a helpful assistant. Keep answers clear and simple. " +
+            "Reply in Markdown. Put code in fenced code blocks and always include the language name.",
         );
+
+        // Removing resonaing text from reply (under <think>...</think>)
+        const reply = rawReply.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
         return { type: "chat" as const, reply };
       }
 
