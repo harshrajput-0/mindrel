@@ -28,3 +28,17 @@ model Post {
   author    User    @relation(fields: [authorId], references: [id])
   authorId  Int
 }
+
+// One row per message sent to the code agent.
+// The Inngest function fills in url / summary / files when it finishes.
+model Run {
+  id        String   @id @default(cuid())
+  prompt    String
+  modelId   String
+  status    String   @default("running") // "running" | "done" | "error"
+  url       String?
+  summary   String?
+  files     Json?
+  error     String?
+  createdAt DateTime @default(now())
+}
