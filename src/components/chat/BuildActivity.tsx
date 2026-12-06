@@ -59,8 +59,9 @@ function StepRow({ step, attempt }: { step: BuildStep; attempt: number }) {
 
       {open && step.detail && (
         <pre
+          data-inner-scroll
           className={cn(
-            "mt-0.5 mb-2 ml-5.5 overflow-x-auto rounded-lg bg-muted px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground",
+            "mt-0.5 mb-2 ml-5.5 max-h-72 overflow-auto overscroll-contain rounded-lg bg-muted px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground",
             isError && "text-destructive",
           )}
         >
