@@ -2,6 +2,7 @@ import { createTool } from "@inngest/agent-kit";
 
 import { getSandbox } from "@/lib/sandbox";
 import { z } from "zod";
+import { startStep, finishStep } from "./steps";
 
 const MAX_OUTPUT_CHARS = 6000;
 const ROOT = "/home/user/app";
@@ -12,6 +13,10 @@ function truncateTail(text: string, max = MAX_OUTPUT_CHARS) {
   if (text.length <= max) return text;
   return `...[truncated ${text.length - max} chars]...\n` + text.slice(-max);
 }
+
+// Short label for a long command
+const shorten = (text: string, max = 50) =>
+  text.length > max ? `${text.slice(0, max - 3)}...` : text;
 
 // Keep the START of long file content
 function truncateHead(text: string, max = MAX_OUTPUT_CHARS) {
@@ -29,6 +34,8 @@ export const terminal = createTool({
 
   handler: async ({ command }, { network, step }) => {
     return await step?.run("terminal", async () => {
+      const runId = network.state.data.runId;
+      const stepId = await startStep(runId, `Running ${shorten(command)}`);
       const buffers = { stdout: "", stderr: "" };
 
       try {
@@ -39,10 +46,13 @@ export const terminal = createTool({
           onStderr: (d: string) => {buffers.stderr += d},
         });
 
+        await finishStep(stepId, "done", `$ ${command}\n${truncateTail(result.stdout, 2000)}`);
         return truncateTail(result.stdout);
       } catch (e) {
         // Return error so model can read it and correct itself
-        return truncateTail(`Command failed: ${e}\nstdout: ${buffers.stdout}\nstderr: ${buffers.stderr}`,);
+        const message = truncateTail(`Command failed: ${e}\nstdout: ${buffers.stdout}\nstderr: ${buffers.stderr}`);
+        await finishStep(stepId, "error", `$ ${command}\n${truncateTail(message, 2000)}`);
+        return message;
       }
     });
   },
@@ -60,21 +70,29 @@ export const createOrUpdateFiles = createTool({
   }),
 
   handler: async ({ files }, { network, step }) => {
+    const runId = network.state.data.runId;
+
     const updated = await step?.run("createOrUpdateFiles", async () => {
+      const state = network.state.data;
+      const next = { ...(state.files ?? {}) };
+      let currentStep: number | null = null; // the file being written right now
+
       try {
-        const state = network.state.data;
         const sbx = await getSandbox(state.sandboxId);
-        const next = {...(state.files ?? {}) };
 
         for (const f of files) {
-          const full = resolvePath(f.path);
-          await sbx.files.write(full, f.content);
+          currentStep = await startStep(runId, `Writing ${f.path}`, `Retrying ${f.path}`);
+          await sbx.files.write(resolvePath(f.path), f.content);
           next[f.path] = f.content;
+          await finishStep(currentStep, "done", truncateHead(f.content, 3000));
+          currentStep = null;
         }
 
         return next;
       } catch (e) {
-        return `Error: ${e instanceof Error ? e.message : String(e)}`;
+        const message = e instanceof Error ? e.message : String(e);
+        await finishStep(currentStep, "error", message); // shows a red cross in the chat
+        return `Error: ${message}`;
       }
     });
 
@@ -93,6 +111,8 @@ export const readFiles = createTool({
 
   handler: async ({files}, {network, step}) => {
     return await step?.run("readFiles", async () => {
+      const stepId = await startStep(network.state.data.runId, `Reading ${shorten(files.join(", "))}`);
+
       try {
         const sbx = await getSandbox(network.state.data.sandboxId);
         const out = [];
@@ -102,9 +122,12 @@ export const readFiles = createTool({
           out.push({ path, content: truncateHead(content) });
         }
 
+        await finishStep(stepId, "done");
         return JSON.stringify(out);
       } catch (e) {
-        return `Error: ${e instanceof Error ? e.message : String(e)}`;
+        const message = e instanceof Error ? e.message : String(e);
+        await finishStep(stepId, "error", message);
+        return `Error: ${message}`;
       }
     });
   },

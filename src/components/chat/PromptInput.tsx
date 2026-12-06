@@ -1,6 +1,6 @@
 "use client";
 
-import { Paperclip, X, ArrowUp, File } from "lucide-react";
+import { Paperclip, X, ArrowUp, File, Square } from "lucide-react";
 import { usePromptInput } from "@/hooks/usePromptInput";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,8 @@ interface PromptInputProps {
   onSubmit: (value: string, files: File[]) => void;
   modelId: ModelId;
   onModelChange: (id: ModelId) => void;
+  isResponding?: boolean; // true while a reply is being written
+  onStop?: () => void;
   placeholder?: string;
   maxFiles?: number;
   maxFileSizeMB?: number;
@@ -28,6 +30,8 @@ export function PromptInput({
   onSubmit,
   modelId,
   onModelChange,
+  isResponding = false,
+  onStop,
   placeholder = "Type your message...",
   maxFiles = 5,
   maxFileSizeMB = 10,
@@ -47,7 +51,12 @@ export function PromptInput({
     handleDrop,
     handleDragOver,
     handleSubmit,
-  } = usePromptInput({ onSubmit, maxFiles, maxFileSizeMB });
+  } = usePromptInput({
+    onSubmit,
+    maxFiles,
+    maxFileSizeMB,
+    disabled: isResponding,
+  });
 
   const attachButton = (
     <Button
@@ -64,7 +73,18 @@ export function PromptInput({
 
   const canSend = value.trim().length > 0 || attachments.length > 0;
 
-  const sendButton = (
+  // While a reply is being written, the send button becomes a stop button
+  const sendButton = isResponding ? (
+    <Button
+      type="button"
+      size="icon"
+      onClick={onStop}
+      aria-label="Stop"
+      className="shrink-0 rounded-full active:scale-90"
+    >
+      <Square className="size-3.5 fill-current" />
+    </Button>
+  ) : (
     <Button
       type="button"
       size="icon"

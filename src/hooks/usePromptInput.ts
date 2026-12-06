@@ -10,12 +10,14 @@ interface UsePromptInputOptions {
   onSubmit: (value: string, files: File[]) => void;
   maxFiles?: number;
   maxFileSizeMB?: number;
+  disabled?: boolean; // true while a reply is being written: Enter does nothing
 }
 
 export function usePromptInput({
   onSubmit,
   maxFiles = 5,
   maxFileSizeMB = 10,
+  disabled = false,
 }: UsePromptInputOptions) {
   const [value, setValue] = useState("");
   const [attachments, setAttachments] = useState<AttachedFile[]>([]);
@@ -39,6 +41,15 @@ export function usePromptInput({
   // "textarea/attachments on their own full-width row, icons on the row below".
   const isExpanded = isMultiline || attachments.length > 0;
 
+  // The two layouts are different elements, so the textarea is created again
+  // when we switch. Put the cursor back at the end so typing is not interrupted.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [isExpanded]);
+
   // ---- Text input ----
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -49,8 +60,12 @@ export function usePromptInput({
       el.style.height = "auto";
       el.style.height = `${el.scrollHeight}px`;
 
+      // Once expanded, stay expanded until the box is empty again.
+      // (The expanded box is wider, so the same text would fit on one line
+      // and the layout would flip back and forth.)
       const baseline = singleLineHeightRef.current ?? el.scrollHeight;
-      setIsMultiline(el.scrollHeight > baseline + 4);
+      const wrapped = el.scrollHeight > baseline + 4;
+      setIsMultiline((prev) => (e.target.value === "" ? false : prev || wrapped));
     }
   };
 
@@ -121,6 +136,8 @@ export function usePromptInput({
   // ---- Submit ----
 
   const handleSubmit = () => {
+    if (disabled) return;
+
     const trimmed = value.trim();
     if (!trimmed && attachments.length === 0) return;
 

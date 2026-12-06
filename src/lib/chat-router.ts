@@ -7,11 +7,20 @@ Reply with exactly one word: build or chat.
 
 build = the user wants an app, website, web page, component or UI to be created,
 or an app that was already built to be changed (for example "make the button blue").
-chat = everything else: questions, explanations, advice, greetings, code to read.`;
+chat = everything else: questions, explanations, advice, greetings, code to read,
+and any text the user wants written or formatted, such as comparison tables,
+lists, summaries, emails or essays (even if the words "create" or "make" are used).`;
 
 // Starts like a command: "build a todo app", "can you create a landing page"
 const CLEAR_BUILD =
   /^(please\s+)?((can|could|will)\s+you\s+)?(build|create|make|generate|design)\s+(me\s+)?(a|an|the|my)\s+/i;
+
+// The user wants text written or formatted, like "create a table to compare X and Y"
+const TEXT_REQUEST =
+  /\b(table|comparison|compare|versus|vs|difference|differences|pros and cons|list|summary|summarize|explain|essay|email|letter|outline|checklist|cheat ?sheet)\b/i;
+
+// Words that clearly mean a real app or page
+const APP_WORDS = /\b(app|website|site|web ?page|landing|dashboard|component|ui|frontend page)\b/i;
 
 // Words that might mean the user wants something built or changed
 const BUILD_WORDS =
@@ -19,6 +28,9 @@ const BUILD_WORDS =
 
 // Fast check with no AI call. Returns null when we are not sure.
 function quickDecide(text: string, hasApp: boolean): Mode | null {
+  // Tables, comparisons and lists are written in the chat, not built
+  if (TEXT_REQUEST.test(text) && !APP_WORDS.test(text)) return "chat";
+
   if (CLEAR_BUILD.test(text.trim())) return "build";
 
   // No app yet and no build-ish words at all: it's just a chat message

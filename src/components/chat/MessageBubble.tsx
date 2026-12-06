@@ -10,14 +10,19 @@ import type { ChatMessage } from "@/lib/types";
 import { MODELS } from "@/lib/data/models";
 import { ArtifactCard } from "./ArtifactCard";
 import { MarkdownMessage } from "./MarkdownMessage";
+import { ThinkingBlock } from "./ThinkingBlock";
+import { BuildActivity } from "./BuildActivity";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface MessageBubbleProps {
   message: ChatMessage;
   openId?: string | null;
   onOpenArtifact?: (messageId: string) => void;
+  onRetry?: (messageId: string) => void;
 }
 
-export function MessageBubble({ message, openId, onOpenArtifact }: MessageBubbleProps) {
+export function MessageBubble({ message, openId, onOpenArtifact, onRetry }: MessageBubbleProps) {
   const isUser = message.role === "user";
 
   const attachmentsBlock = message.attachments && message.attachments.length > 0 && (
@@ -43,27 +48,57 @@ export function MessageBubble({ message, openId, onOpenArtifact }: MessageBubble
   // Assistant messages: plain text, full width, no avatar or bubble —
   // matches a typical AI-response layout (e.g. this chat interface).
   if (!isUser) {
+    const isWorking = message.status === "working";
+    const isBuild = message.kind === "build";
+    // Waiting for the first word of the answer
+    const isThinking = isWorking && !isBuild && !message.content;
+    const isStreaming = isWorking && !isBuild && !!message.content;
+    const showThoughts = !isBuild && (isThinking || !!message.thought);
+
     return (
       <div className="flex w-full flex-col gap-3">
         {attachmentsBlock}
 
-        {message.status === "working" && (
-          <p className="animate-pulse text-sm text-muted-foreground">
-            {message.kind === "build"
-              ? "Building your app... this can take a few minutes."
-              : "Thinking..."}
-          </p>
+        {/* Chat: "Thinking..." and the model's thoughts */}
+        {showThoughts && (
+          <ThinkingBlock
+            thought={message.thought}
+            seconds={message.thoughtSeconds}
+            isThinking={isThinking}
+          />
+        )}
+
+        {/* Build: the list of steps */}
+        {isBuild && (
+          <BuildActivity
+            steps={message.steps ?? []}
+            status={message.status ?? "working"}
+            seconds={message.buildSeconds}
+            stopped={message.stopped}
+          />
         )}
 
         {message.content &&
           (message.status === "error" ? (
-            <div className="text-sm leading-relaxed whitespace-pre-wrap text-destructive">
+            <div
+              className={cn(
+                "text-sm leading-relaxed whitespace-pre-wrap",
+                message.stopped ? "text-muted-foreground" : "text-destructive",
+              )}
+            >
               {message.content}
             </div>
           ) : (
-            <MarkdownMessage text={message.content} />
-          )
-          )}
+            <MarkdownMessage text={message.content} streaming={isStreaming} />
+          ))}
+
+        {message.status === "error" && (
+          <div>
+            <Button variant="outline" size="sm" onClick={() => onRetry?.(message.id)}>
+              Try again
+            </Button>
+          </div>
+        )}
 
         {message.artifact && (
           <ArtifactCard
@@ -76,6 +111,7 @@ export function MessageBubble({ message, openId, onOpenArtifact }: MessageBubble
         {message.modelId && message.status !== "working" && (
           <span className="text-xs text-muted-foreground">
             {MODELS[message.modelId].label}
+            {message.stopped && " · stopped"}
           </span>
         )}
       </div>

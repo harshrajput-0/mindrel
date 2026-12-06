@@ -41,4 +41,18 @@ model Run {
   files     Json?
   error     String?
   createdAt DateTime @default(now())
+  finishedAt DateTime?
+}
+
+// One row per thing the agent does (create sandbox, write a file, run a command).
+// The chat reads these to show the build activity.
+model RunStep {
+  id        Int      @id @default(autoincrement())
+  runId     String
+  label     String
+  detail    String?
+  status    String   @default("running") // "running" | "done" | "error"
+  createdAt DateTime @default(now())
+
+  @@index([runId])
 }

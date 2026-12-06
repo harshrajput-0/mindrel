@@ -5,53 +5,190 @@ export interface LlmMessage {
   content: string;
 }
 
-// Sends a conversation to one model and returns its text reply.
-// Used for normal chat and for the small "chat or build?" check.
+// One piece of a streamed reply: either the model's thinking or its answer
+export interface StreamPart {
+  type: "thought" | "text";
+  text: string;
+}
+
+export const CHAT_SYSTEM =
+  "You are Mindrel, a helpful assistant. Keep answers clear and simple. " +
+  "Reply in Markdown. Put code in fenced code blocks and always include the language name. " +
+  "Use Markdown tables when the user asks for a comparison or a table.";
+
+// ---------- Building the request for each provider ----------
+
+function geminiRequest(modelId: ModelId, messages: LlmMessage[], system: string | undefined, stream: boolean) {
+  const cfg = MODELS[modelId];
+  const method = stream ? "streamGenerateContent?alt=sse&" : "generateContent?";
+  return {
+    url: `https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:${method}key=${process.env.GEMINI_API_KEY}`,
+    headers: { "Content-Type": "application/json" },
+    body: {
+      systemInstruction: system ? { parts: [{ text: system }] } : undefined,
+      contents: messages.map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      })),
+    },
+  };
+}
+
+// Groq and OpenRouter both use the OpenAI format
+function openAiRequest(modelId: ModelId, messages: LlmMessage[], system: string | undefined, stream: boolean) {
+  const cfg = MODELS[modelId];
+  const isGroq = cfg.provider === "groq";
+  return {
+    url: `${isGroq ? "https://api.groq.com/openai/v1" : "https://openrouter.ai/api/v1"}/chat/completions`,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${isGroq ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY}`,
+    },
+    body: {
+      model: cfg.model,
+      stream,
+      messages: system ? [{ role: "system", content: system }, ...messages] : messages,
+    },
+  };
+}
+
+async function errorMessage(res: Response, provider: string) {
+  try {
+    const data = await res.json();
+    return data?.error?.message ?? `${provider} error ${res.status}`;
+  } catch {
+    return `${provider} error ${res.status}`;
+  }
+}
+
+// ---------- Normal (wait for the full answer) ----------
+
 export async function askModel(
   modelId: ModelId,
   messages: LlmMessage[],
   system?: string,
 ): Promise<string> {
-  const cfg = MODELS[modelId];
+  const isGemini = MODELS[modelId].provider === "gemini";
+  const req = isGemini
+    ? geminiRequest(modelId, messages, system, false)
+    : openAiRequest(modelId, messages, system, false);
 
-  // Gemini has its own request format
-  if (cfg.provider === "gemini") {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-          contents: messages.map((m) => ({
-            role: m.role === "assistant" ? "model" : "user",
-            parts: [{ text: m.content }],
-          })),
-        }),
-      },
-    );
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.error?.message ?? `Gemini error ${res.status}`);
-    return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  const res = await fetch(req.url, {
+    method: "POST",
+    headers: req.headers,
+    body: JSON.stringify(req.body),
+  });
+  if (!res.ok) throw new Error(await errorMessage(res, MODELS[modelId].provider));
+
+  const data = await res.json();
+  return isGemini
+    ? (data.candidates?.[0]?.content?.parts?.[0]?.text ?? "")
+    : (data.choices?.[0]?.message?.content ?? "");
+}
+
+// ---------- Streaming (get the answer piece by piece) ----------
+
+// Reads a Server-Sent Events response and gives back each "data:" line
+async function* readSseData(res: Response): AsyncGenerator<string> {
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? ""; // the last line may be unfinished
+
+    for (const line of lines) {
+      if (line.startsWith("data:")) {
+        const data = line.slice(5).trim();
+        if (data) yield data;
+      }
+    }
+  }
+}
+
+// Some models put their thinking inside <think>...</think> in the reply.
+// This separates it from the answer, even when a tag is cut between two chunks.
+function splitThink(state: { inThink: boolean; held: string }, chunk: string): StreamPart[] {
+  const parts: StreamPart[] = [];
+  let text = state.held + chunk;
+  state.held = "";
+
+  while (text) {
+    const tag = state.inThink ? "</think>" : "<think>";
+    const at = text.indexOf(tag);
+
+    if (at >= 0) {
+      if (at > 0) parts.push({ type: state.inThink ? "thought" : "text", text: text.slice(0, at) });
+      state.inThink = !state.inThink;
+      text = text.slice(at + tag.length);
+      continue;
+    }
+
+    // The end of the text might be the start of a tag (like "<thi"). Wait for more.
+    let keep = 0;
+    for (let n = Math.min(tag.length - 1, text.length); n > 0; n--) {
+      if (tag.startsWith(text.slice(-n))) {
+        keep = n;
+        break;
+      }
+    }
+    const emit = text.slice(0, text.length - keep);
+    if (emit) parts.push({ type: state.inThink ? "thought" : "text", text: emit });
+    state.held = text.slice(text.length - keep);
+    break;
+  }
+  return parts;
+}
+
+export async function* streamModel(
+  modelId: ModelId,
+  messages: LlmMessage[],
+  system?: string,
+  signal?: AbortSignal,
+): AsyncGenerator<StreamPart> {
+  const provider = MODELS[modelId].provider;
+  const isGemini = provider === "gemini";
+  const req = isGemini
+    ? geminiRequest(modelId, messages, system, true)
+    : openAiRequest(modelId, messages, system, true);
+
+  const res = await fetch(req.url, {
+    method: "POST",
+    headers: req.headers,
+    body: JSON.stringify(req.body),
+    signal,
+  });
+  if (!res.ok || !res.body) throw new Error(await errorMessage(res, provider));
+
+  if (isGemini) {
+    for await (const data of readSseData(res)) {
+      const parts = JSON.parse(data).candidates?.[0]?.content?.parts ?? [];
+      for (const part of parts) {
+        if (part.text) yield { type: part.thought ? "thought" : "text", text: part.text };
+      }
+    }
+    return;
   }
 
-  // Groq and OpenRouter both use the OpenAI format
-  const isGroq = cfg.provider === "groq";
-  const res = await fetch(
-    `${isGroq ? "https://api.groq.com/openai/v1" : "https://openrouter.ai/api/v1"}/chat/completions`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${isGroq ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: cfg.model,
-        messages: system ? [{ role: "system", content: system }, ...messages] : messages,
-      }),
-    },
-  );
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error?.message ?? `${cfg.provider} error ${res.status}`);
-  return data.choices?.[0]?.message?.content ?? "";
+  const think = { inThink: false, held: "" };
+  for await (const data of readSseData(res)) {
+    if (data === "[DONE]") break;
+
+    const delta = JSON.parse(data).choices?.[0]?.delta;
+    // Reasoning models send their thinking in a separate field
+    const reasoning = delta?.reasoning ?? delta?.reasoning_content;
+    if (reasoning) yield { type: "thought", text: reasoning };
+
+    if (delta?.content) {
+      for (const part of splitThink(think, delta.content)) yield part;
+    }
+  }
+
+  // Send whatever is still held back
+  if (think.held) yield { type: think.inThink ? "thought" : "text", text: think.held };
 }

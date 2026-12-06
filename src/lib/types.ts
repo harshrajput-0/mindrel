@@ -75,6 +75,14 @@ export interface ChatArtifact {
   files: Record<string, string>; // path -> file content
 }
 
+// One line of build activity (create sandbox, write a file, ...)
+export interface BuildStep {
+  id: number;
+  label: string;
+  detail: string | null; // command output, file code, or error text
+  status: "running" | "done" | "error";
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
@@ -84,5 +92,16 @@ export interface ChatMessage {
   kind?: "chat" | "build"; // what the assistant is doing (known once the server decides)
   modelId?: ModelId; // which model answered
   artifact?: ChatArtifact; // the app the agent built
+  thought?: string; // the model's thinking (not sent back to the model)
+  thoughtSeconds?: number; // how long it thought
+  steps?: BuildStep[]; // build activity
+  buildSeconds?: number; // how long the build took
+  stopped?: boolean; // the user pressed stop
   createdAt: number;
 }
+
+export type Message = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+};

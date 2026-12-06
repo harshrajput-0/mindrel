@@ -1,0 +1,55 @@
+import { prisma } from "@/lib/prisma";
+
+// These save what the agent is doing so the chat can show it.
+// If there is no runId (for example a test trigger) they do nothing.
+
+// Adds a "running" step. Returns its id so we can finish it later.
+export async function startStep(
+  runId: string | undefined,
+  label: string,
+  retryLabel?: string, // used instead of label if the same step already failed before
+): Promise<number | null> {
+  if (!runId) return null;
+
+  let finalLabel = label;
+  if (retryLabel) {
+    const failedBefore = await prisma.runStep.count({
+      where: { runId, label, status: "error" },
+    });
+    if (failedBefore > 0) finalLabel = retryLabel;
+  }
+
+  const step = await prisma.runStep.create({ data: { runId, label: finalLabel } });
+  return step.id;
+}
+
+// Marks a step as done or failed and saves its details
+export async function finishStep(
+  id: number | null,
+  status: "done" | "error",
+  detail?: string,
+) {
+  if (id === null) return;
+  await prisma.runStep.update({
+    where: { id },
+    data: { status, detail: detail?.slice(0, 3000) },
+  });
+}
+
+// Runs one piece of work and records it as a step
+export async function trackStep<T>(
+  runId: string | undefined,
+  label: string,
+  work: () => Promise<T>,
+  detail?: (result: T) => string,
+): Promise<T> {
+  const id = await startStep(runId, label);
+  try {
+    const result = await work();
+    await finishStep(id, "done", detail?.(result));
+    return result;
+  } catch (e) {
+    await finishStep(id, "error", e instanceof Error ? e.message : String(e));
+    throw e;
+  }
+}

@@ -1,13 +1,21 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChatMessage, ChatAttachment } from "@/lib/types";
 import { useTRPC } from "@/trpc/client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_MODEL_ID, ModelId } from "@/lib/data/models";
+import { readChatEvents } from "@/lib/chat-events";
 
-const POLL_EVERY_MS = 3000; // ask "is it done?" every 3 seconds
+const POLL_EVERY_MS = 1500; // ask "how is the build going?" every 1.5 seconds
 const GIVE_UP_AFTER_MS = 10 * 60 * 1000; // stop waiting after 10 minutes
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// The reply that is being written right now (used by the stop button)
+interface CurrentReply {
+  replyId: string;
+  runId?: string; // set when the message turns out to be a build
+  stopped: boolean;
+  controller: AbortController; // cancels the streaming request
+}
 
 function filesToAttachments(files: File[]): ChatAttachment[] {
   return files.map((file) => ({
@@ -23,15 +31,15 @@ function filesToAttachments(files: File[]): ChatAttachment[] {
 export function useChat() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const sendRun = useMutation(trpc.chat.send.mutationOptions());
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [modelId, setModelId] = useState<ModelId>(DEFAULT_MODEL_ID);
+  const currentRef = useRef<CurrentReply | null>(null);
 
   // For artifact
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const isResponding = messages.find((m) => m.status === "working");
+  const isResponding = messages.some((m) => m.status === "working");
   const openArtifact = messages.find((m) => m.id === openId)?.artifact ?? null;
 
   const updateMessage = (id: string, changes: Partial<ChatMessage>) => {
@@ -40,7 +48,77 @@ export function useChat() {
     );
   };
 
-  const sendMessage = async (text: string, files: File[] = []) => {
+  // Shows a build as stopped (steps that were running are marked as stopped too)
+  const markBuildStopped = (id: string) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              status: "error",
+              stopped: true,
+              content: "Stopped.",
+              steps: (m.steps ?? []).map((s) =>
+                s.status === "running" ? { ...s, status: "error" as const } : s,
+              ),
+            }
+          : m,
+      ),
+    );
+  };
+
+  // Build: the agent runs in the background, so we keep asking how it is going
+  const waitForBuild = async (current: CurrentReply, runId: string, prompt: string) => {
+    const replyId = current.replyId;
+    const startedAt = Date.now();
+
+    while (Date.now() - startedAt < GIVE_UP_AFTER_MS) {
+      await sleep(POLL_EVERY_MS);
+      if (current.stopped) return; // the stop button already updated the message
+
+      const run = await queryClient.fetchQuery(
+        trpc.chat.getRun.queryOptions({ runId }, { staleTime: 0 }),
+      );
+      if (current.stopped) return;
+
+      if (run.status === "done") {
+        updateMessage(replyId, {
+          status: "done",
+          content: run.summary || "Your app is ready.",
+          steps: run.steps,
+          buildSeconds: run.seconds ?? undefined,
+          artifact: {
+            runId,
+            title: prompt.length > 40 ? `${prompt.slice(0, 40)}...` : prompt,
+            url: run.url ?? "",
+            files: run.files,
+          },
+        });
+        setOpenId(replyId);
+        return;
+      }
+
+      if (run.status === "error") {
+        updateMessage(replyId, {
+          status: "error",
+          content: run.error || "The agent ran into an error.",
+          steps: run.steps,
+        });
+        return;
+      }
+
+      // Still running: show the newest steps
+      updateMessage(replyId, { steps: run.steps });
+    }
+
+    updateMessage(replyId, {
+      status: "error",
+      content: "This is taking too long. Please try again.",
+    });
+  };
+
+  // "base" is the conversation before this message (used by retry)
+  const sendMessage = async (text: string, files: File[] = [], base: ChatMessage[] = messages) => {
     const userMessage: ChatMessage = {
       id: `${Date.now()}-${Math.random()}`,
       role: "user",
@@ -49,7 +127,7 @@ export function useChat() {
       createdAt: Date.now(),
     };
 
-    // Empty assistant message
+    // Empty assistant message that fills in as the reply arrives
     const replyId = `${Date.now()}-${Math.random()}`;
     const reply: ChatMessage = {
       id: replyId,
@@ -62,80 +140,124 @@ export function useChat() {
 
     setMessages((prev) => [...prev, userMessage, reply]);
 
+    const startedAt = Date.now();
+    const current: CurrentReply = {
+      replyId,
+      stopped: false,
+      controller: new AbortController(),
+    };
+    currentRef.current = current;
+
+    let thought = "";
+    let answer = "";
+    let thoughtSeconds: number | undefined;
+
     try {
       // Send the whole conversation so the model remembers earlier messages
-      const history = [...messages, userMessage]
+      const history = [...base, userMessage]
         .filter((m) => m.content && m.status !== "working" && m.status !== "error")
         .map((m) => ({ role: m.role, content: m.content }));
 
-      // 1. The server decides: plain chat reply, or start the agent
-      const result = await sendRun.mutateAsync({
-        messages: history,
-        modelId,
-        hasApp: messages.some((m) => m.artifact),
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: current.controller.signal,
+        body: JSON.stringify({
+          messages: history,
+          modelId,
+          hasApp: base.some((m) => m.artifact),
+        }),
       });
+      if (!res.ok || !res.body) throw new Error("Could not reach the server.");
 
-      // Plain chat: the answer is already here
-      if (result.type === "chat") {
-        updateMessage(replyId, { status: "done", kind: "chat", content: result.reply });
-        return;
-      }
+      // The server sends events one by one while the model is writing
+      for await (const event of readChatEvents(res.body)) {
+        if (event.type === "error") throw new Error(event.message);
 
-      // Build: the agent runs in the background, so we keep checking
-      const runId = result.runId;
-      updateMessage(replyId, { kind: "build" });
-
-      // 2. Keep checking
-      const startedAt = Date.now();
-
-      while (Date.now() - startedAt < GIVE_UP_AFTER_MS) {
-        await sleep(POLL_EVERY_MS);
-
-        const run = await queryClient.fetchQuery(
-          trpc.chat.getRun.queryOptions({ runId }, { staleTime: 0 }),
-        );
-
-        if (run.status === "done") {
-          updateMessage(replyId, {
-            status: "done",
-            content: run.summary || "Your app is ready",
-            artifact: {
-              runId,
-              title: text.length > 40 ? `${text.slice(0, 40)}...` : text,
-              url: run.url ?? "",
-              files: run.files,
-            },
-          });
-
-          setOpenId(replyId);
-          return;
+        if (event.type === "mode") {
+          if (event.mode === "build") {
+            current.runId = event.runId;
+            updateMessage(replyId, { kind: "build", steps: [] });
+            await waitForBuild(current, event.runId, text);
+            return;
+          }
+          updateMessage(replyId, { kind: "chat" });
         }
 
-        if (run.status === "error") {
-          updateMessage(replyId, {
-            status: "error",
-            content: run.error || "The agent run into error",
-          });
-          return;
+        if (event.type === "thought") {
+          thought += event.text;
+          updateMessage(replyId, { thought });
+        }
+
+        if (event.type === "text") {
+          // The first word of the answer means the thinking is over
+          if (!answer && thought) {
+            thoughtSeconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+          }
+          answer += event.text;
+          updateMessage(replyId, { content: answer, thoughtSeconds });
         }
       }
 
-      updateMessage(replyId, {
-        status: "error",
-        content: "This is taking too long. Please try again.",
-      });
+      if (!answer) throw new Error("The model sent an empty reply. Please try again.");
+      updateMessage(replyId, { status: "done" });
     } catch (err) {
-      updateMessage(replyId, {
-        status: "error",
-        content: err instanceof Error ? err.message : "Something went wrong.",
-      });
+      if (current.stopped) {
+        // The user pressed stop: keep what was written so far
+        updateMessage(replyId, {
+          status: "done",
+          stopped: true,
+          content: answer || "Stopped.",
+          thoughtSeconds:
+            thought && !answer ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : thoughtSeconds,
+        });
+      } else {
+        updateMessage(replyId, {
+          status: "error",
+          content: err instanceof Error ? err.message : "Something went wrong.",
+        });
+      }
+    } finally {
+      if (currentRef.current === current) currentRef.current = null;
     }
+  };
+
+  // Stop button: cancels the streaming request, or the build
+  const stop = () => {
+    const current = currentRef.current;
+    if (!current || current.stopped) return;
+    current.stopped = true;
+
+    if (current.runId) {
+      // Build: tell the server to stop the agent and show it as stopped now
+      fetch("/api/chat/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runId: current.runId }),
+      });
+      markBuildStopped(current.replyId);
+    }
+
+    current.controller.abort();
+  };
+
+  // "Try again": remove the failed reply and send the same question again
+  const retry = (messageId: string) => {
+    const index = messages.findIndex((m) => m.id === messageId);
+    if (index < 1 || messages[index - 1].role !== "user") return;
+
+    const question = messages[index - 1];
+    const before = messages.slice(0, index - 1);
+    setMessages(before);
+    sendMessage(question.content, [], before);
   };
 
   return {
     messages,
     isResponding,
     sendMessage,
+    stop,
+    retry,
     modelId,
     setModelId,
     openId,

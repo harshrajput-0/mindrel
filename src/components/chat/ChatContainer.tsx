@@ -6,7 +6,7 @@ import { useChat } from "@/hooks/useChat";
 import { ArtifactPanel } from "./ArtifactPanel";
 
 export function ChatContainer() {
-  const { messages, sendMessage, modelId, setModelId, openId, openArtifact, setOpenId } = useChat();
+  const { messages, isResponding, sendMessage, stop, retry, modelId, setModelId, openId, openArtifact, setOpenId } = useChat();
   const hasMessages = messages.length > 0;
 
   const input = (
@@ -14,6 +14,8 @@ export function ChatContainer() {
     onSubmit={sendMessage}
     modelId={modelId}
     onModelChange={setModelId}
+    isResponding={isResponding}
+    onStop={stop}
     />
   )
 
@@ -34,14 +36,15 @@ export function ChatContainer() {
   // Once a message has been sent: history fills the top, input sits
   // pinned near the bottom instead of centered.
   return (
-    <div className="flex min-h-full w-full">
-      <div className="flex min-w-0 flex-1 flex-col">
+    <div className="flex h-full w-full">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <MessageList
           messages={messages}
           openId={openId}
           onOpenArtifact={setOpenId}
+          onRetry={retry}
         />
-        <div className="mx-auto w-full max-w-3xl px-4 pb-4">{input}</div>
+        <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4">{input}</div>
       </div>
 
       {openArtifact && (

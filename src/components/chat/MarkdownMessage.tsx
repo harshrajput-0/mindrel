@@ -35,8 +35,8 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-muted/50">
-      <div className="flex items-center justify-between border-b border-border py-1.5 pr-2 pl-3.5 text-xs text-muted-foreground">
+    <div className="code-block my-6 overflow-hidden rounded-xl border border-border bg-muted/50">
+      <div className="flex items-center justify-between border-b border-border py-2.5 pr-2 pl-3.5 text-xs text-muted-foreground">
         <span>{language}</span>
         <button
           type="button"
@@ -47,27 +47,29 @@ function CodeBlock({ children }: { children?: ReactNode }) {
           {copied ? "Copied!" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3.5 font-mono text-[12.5px] leading-relaxed">{children}</pre>
+      <pre className="overflow-x-auto px-3.5 py-4 font-mono text-[12.5px] leading-relaxed">{children}</pre>
     </div>
   );
 }
 
 // Shows the model's Markdown reply as nicely formatted text
-export function MarkdownMessage({ text }: { text: string }) {
+export function MarkdownMessage({ text, streaming = false }: { text: string; streaming?: boolean }) {
   return (
-    <div className="markdown space-y-3 text-sm leading-relaxed text-foreground">
+    <div className={`markdown space-y-4 text-sm leading-[1.7] text-foreground *:first:mt-0 ${streaming ? "streaming" : ""}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]} // tables, strikethrough
         rehypePlugins={[[rehypeHighlight, { detect: true }]]} // code colors
         components={{
-          h1: ({ children }) => <h3 className="mt-5 text-base font-semibold">{children}</h3>,
-          h2: ({ children }) => <h3 className="mt-5 text-base font-semibold">{children}</h3>,
-          h3: ({ children }) => <h3 className="mt-5 text-base font-semibold">{children}</h3>,
+          h1: ({ children }) => <h1 className="mt-8 text-xl font-semibold">{children}</h1>,
+          h2: ({ children }) => <h2 className="mt-7 text-lg font-semibold">{children}</h2>,
+          h3: ({ children }) => <h3 className="mt-6 text-base font-semibold">{children}</h3>,
+          hr: () => <hr className="my-6 border-border" />,
+          li: ({ children }) => <li className="pl-1 [&>ol]:mt-2 [&>ul]:mt-2">{children}</li>,
           ul: ({ children }) => (
-            <ul className="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">{children}</ul>
+            <ul className="list-disc space-y-2 pl-6 marker:text-muted-foreground">{children}</ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal space-y-1.5 pl-5 marker:text-muted-foreground">{children}</ol>
+            <ol className="list-decimal space-y-2 pl-6 marker:text-muted-foreground">{children}</ol>
           ),
           strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
           blockquote: ({ children }) => (
