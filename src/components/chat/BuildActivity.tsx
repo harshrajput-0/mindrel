@@ -106,16 +106,11 @@ export function BuildActivity({ steps, status, seconds, stopped }: BuildActivity
         {status === "done" && <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />}
         {status === "error" && <X className="size-3.5 text-destructive" />}
         <span>
-          {status === "working" && (isRetrying ? "Retrying..." : "Working...")}
+          {/* Header: "Working..." until a step exists, then the current step; "Retrying..." on a retry */}
+          {status === "working" && (isRetrying ? "Retrying..." : current ? current.step.label : "Working...")}
           {status === "done" && `Built in ${formatTime(seconds)}`.trim()}
           {status === "error" && (stopped ? "Stopped" : "Build failed")}
         </span>
-        {/* Live: the step being worked on right now (and which retry it is) */}
-        {status === "working" && current && (
-          <span className="min-w-0 truncate text-muted-foreground/70">
-            · {isRetrying ? `${current.step.label} (retry ${current.attempt - 1})` : current.step.label}
-          </span>
-        )}
         <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
       </button>
 
