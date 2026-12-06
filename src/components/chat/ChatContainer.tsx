@@ -33,10 +33,13 @@ export function ChatContainer() {
     );
   }
 
-  // Once a message has been sent: history fills the top, input sits
-  // pinned near the bottom instead of centered.
+  // Once a message has been sent: history scrolls on top, the input stays
+  // pinned to the bottom of the chat column and centered on the x-axis.
+  // The padding is on the outer wrapper and the centering on the inner one,
+  // so it stays centered in the chat column whether the artifact panel is
+  // open (half width) or closed (full width).
   return (
-    <div className="flex h-full w-full">
+    <div className="flex h-full min-h-0 w-full">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <MessageList
           messages={messages}
@@ -44,7 +47,9 @@ export function ChatContainer() {
           onOpenArtifact={setOpenId}
           onRetry={retry}
         />
-        <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4">{input}</div>
+        <div className="shrink-0 bg-background px-4 pt-2 pb-4">
+          <div className="mx-auto w-full max-w-3xl">{input}</div>
+        </div>
       </div>
 
       {openArtifact && (

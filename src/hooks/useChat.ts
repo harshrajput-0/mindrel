@@ -17,6 +17,48 @@ interface CurrentReply {
   controller: AbortController; // cancels the streaming request
 }
 
+// Reveals streamed text a little at a time so it reads smoothly instead of
+// arriving in big bursts. It speeds up when it falls behind, so it never lags.
+function createPacer(onShow: (text: string) => void) {
+  let target = "";
+  let shown = 0;
+  let raf = 0;
+  let waiting: (() => void) | null = null;
+
+  const tick = () => {
+    raf = 0;
+    const backlog = target.length - shown;
+    if (backlog <= 0) {
+      waiting?.();
+      waiting = null;
+      return;
+    }
+    shown += Math.max(1, Math.ceil(backlog / 25));
+    onShow(target.slice(0, shown));
+    raf = requestAnimationFrame(tick);
+  };
+
+  return {
+    push(text: string) {
+      target += text;
+      if (!raf) raf = requestAnimationFrame(tick);
+    },
+    // Resolves once everything received has been shown
+    drain() {
+      if (shown >= target.length) return Promise.resolve();
+      return new Promise<void>((resolve) => (waiting = resolve));
+    },
+    // Stop now; returns what has been shown so far
+    cancel() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      waiting?.();
+      waiting = null;
+      return target.slice(0, shown);
+    },
+  };
+}
+
 function filesToAttachments(files: File[]): ChatAttachment[] {
   return files.map((file) => ({
     id: `${file.name}-${file.size}-${Date.now()}-${Math.random()}`,
@@ -149,8 +191,10 @@ export function useChat() {
     currentRef.current = current;
 
     let thought = "";
-    let answer = "";
+    let answer = ""; // everything received from the server
     let thoughtSeconds: number | undefined;
+    // What the user sees: answer, revealed gradually
+    const pacer = createPacer((text) => updateMessage(replyId, { content: text, thoughtSeconds }));
 
     try {
       // Send the whole conversation so the model remembers earlier messages
@@ -195,21 +239,24 @@ export function useChat() {
             thoughtSeconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
           }
           answer += event.text;
-          updateMessage(replyId, { content: answer, thoughtSeconds });
+          pacer.push(event.text);
         }
       }
 
       if (!answer) throw new Error("The model sent an empty reply. Please try again.");
+      await pacer.drain(); // let the last words finish revealing
+      if (current.stopped) throw new Error("stopped");
       updateMessage(replyId, { status: "done" });
     } catch (err) {
+      const shownSoFar = pacer.cancel();
       if (current.stopped) {
         // The user pressed stop: keep what was written so far
         updateMessage(replyId, {
           status: "done",
           stopped: true,
-          content: answer || "Stopped.",
+          content: shownSoFar || "Stopped.",
           thoughtSeconds:
-            thought && !answer ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : thoughtSeconds,
+            thought && !shownSoFar ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : thoughtSeconds,
         });
       } else {
         updateMessage(replyId, {

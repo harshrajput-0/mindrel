@@ -12,8 +12,19 @@ function formatTime(seconds?: number) {
   return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
+// A step is a retry when an earlier step with the same label already failed.
+// attempt = 1 for the first try, 2 for the first retry, and so on.
+function withAttempts(steps: BuildStep[]) {
+  const failed: Record<string, number> = {};
+  return steps.map((step) => {
+    const attempt = (failed[step.label] ?? 0) + 1;
+    if (step.status === "error") failed[step.label] = attempt;
+    return { step, attempt };
+  });
+}
+
 // One line: icon + label. Click to see the command output, code, or error.
-function StepRow({ step }: { step: BuildStep }) {
+function StepRow({ step, attempt }: { step: BuildStep; attempt: number }) {
   const isError = step.status === "error";
   const [open, setOpen] = useState(isError);
   const [prevIsError, setPrevIsError] = useState(isError);
@@ -36,6 +47,11 @@ function StepRow({ step }: { step: BuildStep }) {
         {step.status === "done" && <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
         {isError && <X className="size-3.5 shrink-0 text-destructive" />}
         <span>{step.label}</span>
+        {attempt > 1 && (
+          <span className="rounded-full bg-amber-500/15 px-1.5 py-px text-[11px] font-medium text-amber-700 dark:text-amber-400">
+            {step.status === "error" ? `retry ${attempt - 1} failed` : `retry ${attempt - 1}`}
+          </span>
+        )}
         {step.detail && (
           <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
         )}
@@ -74,28 +90,38 @@ export function BuildActivity({ steps, status, seconds, stopped }: BuildActivity
     if (status === "done") setOpen(false);
   }
 
+  const rows = withAttempts(steps);
+  const current = rows[rows.length - 1]; // what the agent is doing right now
+  const isRetrying = !!current && current.attempt > 1;
+
   return (
     <div>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-2 py-0.5 text-[13px] text-muted-foreground hover:text-foreground"
+        className="inline-flex max-w-full items-center gap-2 py-0.5 text-[13px] text-muted-foreground hover:text-foreground"
       >
         {status === "working" && <AssembleLoader />}
         {status === "done" && <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />}
         {status === "error" && <X className="size-3.5 text-destructive" />}
         <span>
-          {status === "working" && "Working..."}
+          {status === "working" && (isRetrying ? "Retrying..." : "Working...")}
           {status === "done" && `Built in ${formatTime(seconds)}`.trim()}
           {status === "error" && (stopped ? "Stopped" : "Build failed")}
         </span>
-        <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
+        {/* Live: the step being worked on right now (and which retry it is) */}
+        {status === "working" && current && (
+          <span className="min-w-0 truncate text-muted-foreground/70">
+            · {isRetrying ? `${current.step.label} (retry ${current.attempt - 1})` : current.step.label}
+          </span>
+        )}
+        <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
       </button>
 
       {open && steps.length > 0 && (
         <div className="mt-2 ml-1.5 border-l-2 border-border pl-3.5">
-          {steps.map((step) => (
-            <StepRow key={step.id} step={step} />
+          {rows.map(({ step, attempt }) => (
+            <StepRow key={step.id} step={step} attempt={attempt} />
           ))}
         </div>
       )}
