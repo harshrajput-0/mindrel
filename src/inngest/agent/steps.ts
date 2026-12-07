@@ -25,11 +25,7 @@ export async function startStep(
 }
 
 // Marks a step as done or failed and saves its details
-export async function finishStep(
-  id: number | null,
-  status: "done" | "error",
-  detail?: string,
-) {
+export async function finishStep(id: number | null, status: "done" | "error", detail?: string) {
   if (id === null) return;
   await prisma.runStep.update({
     where: { id },

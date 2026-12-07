@@ -9,9 +9,7 @@ import type { ChatEvent } from "@/lib/chat-events";
 // export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
-  messages: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() }))
-    .min(1),
+  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).min(1),
   modelId: z.string(),
   hasApp: z.boolean(), // was an app already built in this chat?
   previousRunId: z.string().optional(),

@@ -2,12 +2,7 @@ import { DeveloperHero } from "@/components/developer/DeveloperHero";
 import { ProseSection } from "@/components/developer/ProseSection";
 import { InfoCardGrid } from "@/components/about/InfoCardGrid";
 import { CtaBanner } from "@/components/about/Banner";
-import {
-  developerHero,
-  developerWhy,
-  developerStack,
-  developerCta,
-} from "@/lib/data/developer";
+import { developerHero, developerWhy, developerStack, developerCta } from "@/lib/data/developer";
 
 export default function DeveloperPage() {
   return (

@@ -1,6 +1,6 @@
-import { SidebarProvider } from "@/components/ui/sidebar"
-import { AppSidebar } from "@/components/layout/Sidebar"
-import { AppHeader } from "@/components/chat/AppHeader"
+import { SidebarProvider } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/layout/Sidebar";
+import { AppHeader } from "@/components/chat/AppHeader";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -18,5 +18,5 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
     </SidebarProvider>
-  )
+  );
 }

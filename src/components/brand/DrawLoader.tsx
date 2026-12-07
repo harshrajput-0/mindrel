@@ -13,7 +13,7 @@ export function DrawLoader({ size = 14, className }: LoaderProps) {
       viewBox="0 0 40 40"
       width={size}
       height={size}
-      className={cn("shrink-0 overflow-visible text-foreground", className)}
+      className={cn("text-foreground shrink-0 overflow-visible", className)}
       role="img"
       aria-label="Loading"
     >

@@ -91,22 +91,16 @@ export function PromptInput({
       onClick={handleSubmit}
       disabled={!canSend}
       aria-label="Send message"
-      className="shrink-0 rounded-full transition-all duration-200 ease-in-out disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground active:scale-90"
+      className="disabled:bg-muted disabled:text-muted-foreground shrink-0 rounded-full transition-all duration-200 ease-in-out active:scale-90 disabled:opacity-100"
     >
       <ArrowUp className="size-4.5" strokeWidth={2.5} />
     </Button>
   );
 
-  const modelSelect = <ModelSelect value={modelId} onChange={onModelChange} />
+  const modelSelect = <ModelSelect value={modelId} onChange={onModelChange} />;
 
   const hiddenFileInput = (
-    <input
-      ref={fileInputRef}
-      type="file"
-      multiple
-      hidden
-      onChange={handleFileChange}
-    />
+    <input ref={fileInputRef} type="file" multiple hidden onChange={handleFileChange} />
   );
 
   const textarea = (
@@ -117,7 +111,7 @@ export function PromptInput({
       onKeyDown={handleKeyDown}
       placeholder={placeholder}
       rows={1}
-      className="field-sizing-content max-h-48 w-full resize-none bg-transparent px-1.5 py-1.5 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground"
+      className="text-foreground placeholder:text-muted-foreground field-sizing-content max-h-48 w-full resize-none bg-transparent px-1.5 py-1.5 text-sm leading-6 outline-none"
     />
   );
 
@@ -151,14 +145,14 @@ export function PromptInput({
 
   return (
     <div onDrop={handleDrop} onDragOver={handleDragOver} className="w-full">
-      {error && <p className="mb-1.5 px-1 text-xs text-destructive">{error}</p>}
+      {error && <p className="text-destructive mb-1.5 px-1 text-xs">{error}</p>}
 
       {hiddenFileInput}
 
       {!isExpanded ? (
         // Short message, no attachments: everything on one row, like a
         // normal search bar — attach, text, send, all vertically centered.
-        <div className="flex items-center gap-1 rounded-full border border-input bg-muted p-1.5 shadow-sm focus-within:ring-3 focus-within:ring-ring/50">
+        <div className="border-input bg-muted focus-within:ring-ring/50 flex items-center gap-1 rounded-full border p-1.5 shadow-sm focus-within:ring-3">
           {attachButton}
           {textarea}
           {modelSelect}
@@ -168,7 +162,7 @@ export function PromptInput({
         // There's an attachment, or the text wrapped to a 2nd line:
         // attachments/text each get their own full-width row on top, and
         // the icon row drops to the bottom with blank space beside them.
-        <div className="flex flex-col gap-2 rounded-3xl border border-input bg-muted p-2 shadow-sm focus-within:ring-3 focus-within:ring-ring/50">
+        <div className="border-input bg-muted focus-within:ring-ring/50 flex flex-col gap-2 rounded-3xl border p-2 shadow-sm focus-within:ring-3">
           {attachmentsBlock}
           {textarea}
           <div className="flex items-center justify-between">

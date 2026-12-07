@@ -26,10 +26,7 @@ export function createCodeNetwork(modelId: ModelId) {
     lifecycle: {
       onResponse: async ({ result, network }) => {
         const last = result.output.at(-1);
-        const text =
-          last?.type === "text" && typeof last.content === "string"
-            ? last.content
-            : "";
+        const text = last?.type === "text" && typeof last.content === "string" ? last.content : "";
 
         if (text.includes("<task_summary>") && network) {
           network.state.data.summary = text;
@@ -44,7 +41,6 @@ export function createCodeNetwork(modelId: ModelId) {
     name: "coding-agent-network",
     agents: [codeAgent],
     maxIter: AGENT_MAX_ITERATIONS,
-    router: ({ network }) =>
-      network.state.data.summary ? undefined : codeAgent,
+    router: ({ network }) => (network.state.data.summary ? undefined : codeAgent),
   });
 }

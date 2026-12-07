@@ -6,34 +6,32 @@ import { prisma } from "@/lib/prisma";
 export const chatRouter = createTRPCRouter({
   // The chat asks every second or two: "how is the build going?"
   // (Sending messages happens in src/app/api/chat/route.ts so it can stream.)
-  getRun: baseProcedure
-    .input(z.object({ runId: z.string() }))
-    .query(async ({ input }) => {
-      const run = await prisma.run.findUnique({ where: { id: input.runId } });
-      if (!run) throw new TRPCError({ code: "NOT_FOUND" });
+  getRun: baseProcedure.input(z.object({ runId: z.string() })).query(async ({ input }) => {
+    const run = await prisma.run.findUnique({ where: { id: input.runId } });
+    if (!run) throw new TRPCError({ code: "NOT_FOUND" });
 
-      const steps = await prisma.runStep.findMany({
-        where: { runId: input.runId },
-        orderBy: { id: "asc" },
-      });
+    const steps = await prisma.runStep.findMany({
+      where: { runId: input.runId },
+      orderBy: { id: "asc" },
+    });
 
-      const seconds = run.finishedAt
-        ? Math.round((run.finishedAt.getTime() - run.createdAt.getTime()) / 1000)
-        : null;
+    const seconds = run.finishedAt
+      ? Math.round((run.finishedAt.getTime() - run.createdAt.getTime()) / 1000)
+      : null;
 
-      return {
-        status: run.status,
-        url: run.url,
-        summary: run.summary,
-        error: run.error,
-        seconds,
-        files: (run.files ?? {}) as Record<string, string>,
-        steps: steps.map((s) => ({
-          id: s.id,
-          label: s.label,
-          detail: s.detail,
-          status: s.status as "running" | "done" | "error",
-        })),
-      };
-    }),
+    return {
+      status: run.status,
+      url: run.url,
+      summary: run.summary,
+      error: run.error,
+      seconds,
+      files: (run.files ?? {}) as Record<string, string>,
+      steps: steps.map((s) => ({
+        id: s.id,
+        label: s.label,
+        detail: s.detail,
+        status: s.status as "running" | "done" | "error",
+      })),
+    };
+  }),
 });

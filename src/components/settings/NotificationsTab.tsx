@@ -11,12 +11,12 @@ interface NotificationsTabProps {
 
 export function NotificationsTab({ notifPrefs, onToggle }: NotificationsTabProps) {
   return (
-    <div className="divide-y divide-border py-2">
+    <div className="divide-border divide-y py-2">
       {notifRows.map((row) => (
         <div key={row.key} className="flex items-center justify-between py-3.5">
           <div>
-            <p className="text-sm text-foreground">{row.label}</p>
-            <p className="text-xs text-sub">{row.description}</p>
+            <p className="text-foreground text-sm">{row.label}</p>
+            <p className="text-sub text-xs">{row.description}</p>
           </div>
           <Switch
             checked={notifPrefs[row.key]}

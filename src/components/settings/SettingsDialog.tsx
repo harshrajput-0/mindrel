@@ -1,17 +1,7 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useIsMobile } from "@/hooks/useMobile";
 import { settingsTabs } from "@/lib/data/settings";
@@ -66,7 +56,7 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
       onValueChange={(value) => setActiveTab(value as SettingsTabDef["id"])}
       className="min-h-0 flex-1 flex-col"
     >
-      <TabsList className="w-full shrink-0 justify-start overflow-x-auto scrollbar-hide">
+      <TabsList className="scrollbar-hide w-full shrink-0 justify-start overflow-x-auto">
         {settingsTabs.map((tab) => (
           <TabsTrigger key={tab.id} value={tab.id}>
             {tab.label}
@@ -113,7 +103,7 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
           side="bottom"
           className="scrollbar-hide inset-0 h-screen w-screen max-w-none overflow-y-auto rounded-none border-0 p-0 data-[side=bottom]:inset-0 data-[side=bottom]:h-screen data-[side=bottom]:border-t-0"
         >
-          <SheetHeader className="border-b border-border">
+          <SheetHeader className="border-border border-b">
             <SheetTitle>Settings</SheetTitle>
           </SheetHeader>
           <div className="px-4 pb-6">{body}</div>
@@ -125,7 +115,7 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="flex h-[min(560px,80vh)] flex-col gap-3 sm:max-w-lg">
-        <DialogHeader className="shrink-0 border-b border-border pb-3">
+        <DialogHeader className="border-border shrink-0 border-b pb-3">
           <DialogTitle>Settings</DialogTitle>
         </DialogHeader>
         {body}

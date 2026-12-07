@@ -61,13 +61,9 @@ export const appRouter = createTRPCRouter({
       }
 
       const baseUrl =
-        provider === "groq"
-          ? "https://api.groq.com/openai/v1"
-          : "https://openrouter.ai/api/v1";
+        provider === "groq" ? "https://api.groq.com/openai/v1" : "https://openrouter.ai/api/v1";
       const apiKey =
-        provider === "groq"
-          ? process.env.GROQ_API_KEY
-          : process.env.OPENROUTER_API_KEY;
+        provider === "groq" ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY;
 
       const res = await fetch(`${baseUrl}/chat/completions`, {
         method: "POST",
@@ -82,9 +78,7 @@ export const appRouter = createTRPCRouter({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(
-          data?.error?.message ?? `${provider} error ${res.status}`,
-        );
+        throw new Error(data?.error?.message ?? `${provider} error ${res.status}`);
       }
       return { model, text: data.choices?.[0]?.message?.content ?? "" };
     }),

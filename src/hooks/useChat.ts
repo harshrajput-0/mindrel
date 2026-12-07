@@ -63,9 +63,7 @@ function filesToAttachments(files: File[]): ChatAttachment[] {
     id: `${file.name}-${file.size}-${Date.now()}-${Math.random()}`,
     name: file.name,
     type: file.type,
-    previewUrl: file.type.startsWith("image/")
-      ? URL.createObjectURL(file)
-      : undefined,
+    previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
   }));
 }
 
@@ -84,9 +82,7 @@ export function useChat() {
   const openArtifact = messages.find((m) => m.id === openId)?.artifact ?? null;
 
   const updateMessage = (id: string, changes: Partial<ChatMessage>) => {
-    setMessages((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, ...changes } : m)),
-    );
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...changes } : m)));
   };
 
   // Shows a build as stopped (steps that were running are marked as stopped too)
@@ -257,7 +253,9 @@ export function useChat() {
           stopped: true,
           content: shownSoFar || "Stopped.",
           thoughtSeconds:
-            thought && !shownSoFar ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : thoughtSeconds,
+            thought && !shownSoFar
+              ? Math.max(1, Math.round((Date.now() - startedAt) / 1000))
+              : thoughtSeconds,
         });
       } else {
         updateMessage(replyId, {

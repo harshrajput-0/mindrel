@@ -143,7 +143,7 @@ export function usePromptInput({
 
     onSubmit(
       trimmed,
-      attachments.map((a) => a.file)
+      attachments.map((a) => a.file),
     );
 
     setValue("");

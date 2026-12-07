@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import { Menu } from "lucide-react"
-import { useSidebar } from "@/components/ui/sidebar"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { Menu } from "lucide-react";
+import { useSidebar } from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * Hamburger-style trigger, shown only below the md breakpoint.
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
  * instead of the panel icon shadcn's SidebarTrigger hardcodes.
  */
 export function MobileSidebarTrigger({ className }: { className?: string }) {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar } = useSidebar();
 
   return (
     <Button
@@ -24,5 +24,5 @@ export function MobileSidebarTrigger({ className }: { className?: string }) {
     >
       <Menu className="h-5 w-5" />
     </Button>
-  )
+  );
 }

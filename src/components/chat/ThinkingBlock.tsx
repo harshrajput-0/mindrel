@@ -29,7 +29,7 @@ export function ThinkingBlock({ thought, seconds, isThinking }: ThinkingBlockPro
         type="button"
         disabled={!hasThought}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-2 py-0.5 text-[13px] text-muted-foreground enabled:hover:text-foreground"
+        className="text-muted-foreground enabled:hover:text-foreground inline-flex items-center gap-2 py-0.5 text-[13px]"
       >
         {isThinking ? (
           <CometLoader />
@@ -43,7 +43,7 @@ export function ThinkingBlock({ thought, seconds, isThinking }: ThinkingBlockPro
       </button>
 
       {hasThought && open && (
-        <div className="mt-2 ml-1.5 border-l-2 border-border pl-3.5 text-[13px] whitespace-pre-wrap text-muted-foreground">
+        <div className="border-border text-muted-foreground mt-2 ml-1.5 border-l-2 pl-3.5 text-[13px] whitespace-pre-wrap">
           {thought}
         </div>
       )}

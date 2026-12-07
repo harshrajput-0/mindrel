@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { Plus, ChevronRight } from "lucide-react"
+import { Plus, ChevronRight } from "lucide-react";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -8,45 +8,32 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-} from "@/components/ui/sidebar"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
-import { ItemActionsMenu } from "./ItemMenu"
+} from "@/components/ui/sidebar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ItemActionsMenu } from "./ItemMenu";
 
 const pinnedChats = [
   { id: "p1", title: "Landing page copy" },
   { id: "p2", title: "Sangum API design" },
-]
+];
 
 const recentChats = [
   { id: "r1", title: "Sidebar collapsible menu" },
   { id: "r2", title: "Auth flow refactor" },
   { id: "r3", title: "Postman test setup" },
-]
+];
 
-function ChatGroup({
-  label,
-  chats,
-}: {
-  label: string
-  chats: { id: string; title: string }[]
-}) {
+function ChatGroup({ label, chats }: { label: string; chats: { id: string; title: string }[] }) {
   return (
     // Hidden entirely when the sidebar is collapsed to icon-only — chat
     // rows have no icon of their own, so there's nothing sensible to show
     // for them in that state (same as ChatGPT's collapsed sidebar).
-    <Collapsible
-      defaultOpen
-      className="group/collapsible group-data-[collapsible=icon]:hidden"
-    >
+    <Collapsible defaultOpen className="group/collapsible group-data-[collapsible=icon]:hidden">
       <SidebarGroup>
         <SidebarGroupLabel asChild>
           <CollapsibleTrigger>
             {label}
-            <ChevronRight className="h-4 w-4 ml-1 transition-transform group-data-[state=open]/collapsible:rotate-90" />
+            <ChevronRight className="ml-1 h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
           </CollapsibleTrigger>
         </SidebarGroupLabel>
 
@@ -69,7 +56,7 @@ function ChatGroup({
         </CollapsibleContent>
       </SidebarGroup>
     </Collapsible>
-  )
+  );
 }
 
 export const SidebarOptions = () => {
@@ -91,5 +78,5 @@ export const SidebarOptions = () => {
       <ChatGroup label="Pinned" chats={pinnedChats} />
       <ChatGroup label="Recent Chats" chats={recentChats} />
     </>
-  )
-}
+  );
+};

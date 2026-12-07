@@ -6,25 +6,36 @@ import { useChat } from "@/hooks/useChat";
 import { ArtifactPanel } from "./ArtifactPanel";
 
 export function ChatContainer() {
-  const { messages, isResponding, sendMessage, stop, retry, modelId, setModelId, openId, openArtifact, setOpenId } = useChat();
+  const {
+    messages,
+    isResponding,
+    sendMessage,
+    stop,
+    retry,
+    modelId,
+    setModelId,
+    openId,
+    openArtifact,
+    setOpenId,
+  } = useChat();
   const hasMessages = messages.length > 0;
 
   const input = (
     <PromptInput
-    onSubmit={sendMessage}
-    modelId={modelId}
-    onModelChange={setModelId}
-    isResponding={isResponding}
-    onStop={stop}
+      onSubmit={sendMessage}
+      modelId={modelId}
+      onModelChange={setModelId}
+      isResponding={isResponding}
+      onStop={stop}
     />
-  )
+  );
 
   // New chat, nothing sent yet: center the input in the middle of the screen.
   if (!hasMessages) {
     return (
       <div className="flex min-h-full w-full flex-1 flex-col items-center justify-center px-4">
         <div className="w-full max-w-3xl">
-          <p className="mb-4 text-center text-lg font-medium text-foreground">
+          <p className="text-foreground mb-4 text-center text-lg font-medium">
             What can I help with?
           </p>
           {input}
@@ -47,7 +58,7 @@ export function ChatContainer() {
           onOpenArtifact={setOpenId}
           onRetry={retry}
         />
-        <div className="shrink-0 bg-background px-4 pt-2 pb-4">
+        <div className="bg-background shrink-0 px-4 pt-2 pb-4">
           <div className="mx-auto w-full max-w-3xl">{input}</div>
         </div>
       </div>

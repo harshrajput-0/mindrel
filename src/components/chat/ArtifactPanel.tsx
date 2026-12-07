@@ -19,10 +19,10 @@ export function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps) {
   const [reloadCount, setReloadCount] = useState(0); // changing this reloads the iframe
 
   return (
-    <aside className="fixed inset-0 z-50 flex flex-col bg-background md:sticky md:top-13 md:z-auto md:h-[calc(100svh-3.25rem)] md:w-1/2 md:max-w-3xl md:self-start md:border-l md:border-border">
+    <aside className="bg-background md:border-border fixed inset-0 z-50 flex flex-col md:sticky md:top-13 md:z-auto md:h-[calc(100svh-3.25rem)] md:w-1/2 md:max-w-3xl md:self-start md:border-l">
       <Tabs defaultValue="preview" className="min-h-0 flex-1 gap-0">
         {/* Top bar */}
-        <div className="flex h-13 shrink-0 items-center gap-2 border-b border-border px-3">
+        <div className="border-border flex h-13 shrink-0 items-center gap-2 border-b px-3">
           <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close panel">
             <X />
           </Button>
@@ -35,7 +35,7 @@ export function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps) {
 
         {/* Preview tab */}
         <TabsContent value="preview" className="flex min-h-0 flex-1 flex-col">
-          <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+          <div className="border-border flex shrink-0 items-center gap-2 border-b px-3 py-2">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -44,12 +44,17 @@ export function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps) {
             >
               <RefreshCw />
             </Button>
-            <p className="min-w-0 flex-1 truncate rounded-md bg-muted px-2.5 py-1 font-mono text-xs text-muted-foreground">
+            <p className="bg-muted text-muted-foreground min-w-0 flex-1 truncate rounded-md px-2.5 py-1 font-mono text-xs">
               {artifact.url || "No preview available"}
             </p>
             {artifact.url && (
               <Button variant="ghost" size="icon-sm" asChild>
-                <a href={artifact.url} target="_blank" rel="noreferrer" aria-label="Open in new tab">
+                <a
+                  href={artifact.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open in new tab"
+                >
                   <ExternalLink />
                 </a>
               </Button>
@@ -64,7 +69,7 @@ export function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps) {
               className="min-h-0 w-full flex-1 bg-white"
             />
           ) : (
-            <p className="p-6 text-sm text-muted-foreground">
+            <p className="text-muted-foreground p-6 text-sm">
               The agent did not return a preview link.
             </p>
           )}
@@ -73,10 +78,10 @@ export function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps) {
         {/* Code tab */}
         <TabsContent value="code" className="flex min-h-0 flex-1">
           {filePaths.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">No files to show.</p>
+            <p className="text-muted-foreground p-6 text-sm">No files to show.</p>
           ) : (
             <>
-              <div className="w-36 shrink-0 overflow-auto border-r border-border p-2 sm:w-44">
+              <div className="border-border w-36 shrink-0 overflow-auto border-r p-2 sm:w-44">
                 {filePaths.map((path) => (
                   <button
                     key={path}

@@ -10,8 +10,7 @@ export const loginCopy = {
   submitLabel: "Log in",
   submittingLabel: "Logging in…",
   successTitle: "Logged in",
-  successMessage:
-    "This is a UI mockup — no account was actually created or signed into.",
+  successMessage: "This is a UI mockup — no account was actually created or signed into.",
   footer: {
     prompt: "Don't have an account?",
     linkLabel: "Sign up",

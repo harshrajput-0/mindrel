@@ -31,9 +31,8 @@ function truncateHead(text: string, max = TOOL_OUTPUT_MAX_CHARS) {
 
 export const terminal = createTool({
   name: "terminal",
-  description:
-    "Run a shell command in the sandbox (npm install, build, ls, etc.)",
-  parameters: z.object({ 
+  description: "Run a shell command in the sandbox (npm install, build, ls, etc.)",
+  parameters: z.object({
     command: z.string(),
   }),
 
@@ -47,31 +46,46 @@ export const terminal = createTool({
         const sbx = await getSandbox(network.state.data.sandboxId);
         const result = await sbx.commands.run(command, {
           cwd: ROOT,
-          onStdout: (d: string) => {buffers.stdout += d},
-          onStderr: (d: string) => {buffers.stderr += d},
+          onStdout: (d: string) => {
+            buffers.stdout += d;
+          },
+          onStderr: (d: string) => {
+            buffers.stderr += d;
+          },
         });
 
-        await finishStep(stepId, "done", `$ ${command}\n${truncateTail(result.stdout, STEP_LOG_MAX_CHARS)}`);
+        await finishStep(
+          stepId,
+          "done",
+          `$ ${command}\n${truncateTail(result.stdout, STEP_LOG_MAX_CHARS)}`,
+        );
         return truncateTail(result.stdout);
       } catch (e) {
         // Return error so model can read it and correct itself
-        const message = truncateTail(`Command failed: ${e}\nstdout: ${buffers.stdout}\nstderr: ${buffers.stderr}`);
-        await finishStep(stepId, "error", `$ ${command}\n${truncateTail(message, STEP_LOG_MAX_CHARS)}`);
+        const message = truncateTail(
+          `Command failed: ${e}\nstdout: ${buffers.stdout}\nstderr: ${buffers.stderr}`,
+        );
+        await finishStep(
+          stepId,
+          "error",
+          `$ ${command}\n${truncateTail(message, STEP_LOG_MAX_CHARS)}`,
+        );
         return message;
       }
     });
   },
 });
 
-
 export const createOrUpdateFiles = createTool({
   name: "createOrUpdateFiles",
   description: "Create or overwrite files in sandbox",
   parameters: z.object({
-    files: z.array(z.object({
-      path: z.string(),
-      content: z.string(),
-    })),
+    files: z.array(
+      z.object({
+        path: z.string(),
+        content: z.string(),
+      }),
+    ),
   }),
 
   handler: async ({ files }, { network, step }) => {
@@ -106,7 +120,6 @@ export const createOrUpdateFiles = createTool({
   },
 });
 
-
 export const readFiles = createTool({
   name: "readFiles",
   description: "Read files from the sandbox",
@@ -114,9 +127,12 @@ export const readFiles = createTool({
     files: z.array(z.string()),
   }),
 
-  handler: async ({files}, {network, step}) => {
+  handler: async ({ files }, { network, step }) => {
     return await step?.run("readFiles", async () => {
-      const stepId = await startStep(network.state.data.runId, `Reading ${shorten(files.join(", "))}`);
+      const stepId = await startStep(
+        network.state.data.runId,
+        `Reading ${shorten(files.join(", "))}`,
+      );
 
       try {
         const sbx = await getSandbox(network.state.data.sandboxId);

@@ -35,7 +35,7 @@ export function PageHero({
     >
       <div className="mx-auto max-w-2xl">
         {eyebrow && (
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="text-muted-foreground mb-3 text-xs font-semibold tracking-wide uppercase">
             {eyebrow}
           </p>
         )}
@@ -47,7 +47,7 @@ export function PageHero({
         >
           {title}
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+        <p className="text-muted-foreground mx-auto mt-4 max-w-xl text-base leading-relaxed">
           {description}
         </p>
 

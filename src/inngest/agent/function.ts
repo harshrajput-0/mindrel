@@ -55,9 +55,7 @@ export const codeAgentFunction = inngest.createFunction(
       if (previous && canReuse) {
         // Same sandbox, same app: just keep building
         sandboxId = previous.sandboxId;
-        await step.run("reuse-sandbox", () =>
-          trackStep(runId, "Reusing sandbox", async () => {}),
-        );
+        await step.run("reuse-sandbox", () => trackStep(runId, "Reusing sandbox", async () => {}));
       } else {
         const created = await step.run("create-sandbox", () =>
           trackStep(
@@ -113,9 +111,7 @@ export const codeAgentFunction = inngest.createFunction(
       const files = result.state.data.files;
       const wroteSomething = Object.entries(files).some(([p, c]) => previousFiles[p] !== c);
       if (!wroteSomething) {
-        throw new NonRetriableError(
-          "The agent finished without writing any files.",
-        );
+        throw new NonRetriableError("The agent finished without writing any files.");
       }
 
       await step.run("start-server", () =>
@@ -134,9 +130,7 @@ export const codeAgentFunction = inngest.createFunction(
       );
 
       // Remove the <task_summary> tags so the chat shows clean text
-      const summary = result.state.data.summary
-        .replace(/<\/?task_summary>/g, "")
-        .trim();
+      const summary = result.state.data.summary.replace(/<\/?task_summary>/g, "").trim();
 
       // Save the result so the frontend can pick it up
       if (runId) {

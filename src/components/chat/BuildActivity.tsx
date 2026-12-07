@@ -41,11 +41,13 @@ function StepRow({ step, attempt }: { step: BuildStep; attempt: number }) {
         type="button"
         disabled={!step.detail}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 py-1 text-left text-[13px] text-muted-foreground enabled:hover:text-foreground"
+        className="text-muted-foreground enabled:hover:text-foreground flex items-center gap-2 py-1 text-left text-[13px]"
       >
         {step.status === "running" && <DrawLoader />}
-        {step.status === "done" && <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
-        {isError && <X className="size-3.5 shrink-0 text-destructive" />}
+        {step.status === "done" && (
+          <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        )}
+        {isError && <X className="text-destructive size-3.5 shrink-0" />}
         <span>{step.label}</span>
         {attempt > 1 && (
           <span className="rounded-full bg-amber-500/15 px-1.5 py-px text-[11px] font-medium text-amber-700 dark:text-amber-400">
@@ -53,7 +55,9 @@ function StepRow({ step, attempt }: { step: BuildStep; attempt: number }) {
           </span>
         )}
         {step.detail && (
-          <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
+          <ChevronRight
+            className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")}
+          />
         )}
       </button>
 
@@ -61,7 +65,7 @@ function StepRow({ step, attempt }: { step: BuildStep; attempt: number }) {
         <pre
           data-inner-scroll
           className={cn(
-            "mt-0.5 mb-2 ml-5.5 max-h-72 overflow-auto overscroll-contain rounded-lg bg-muted px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground",
+            "bg-muted text-muted-foreground mt-0.5 mb-2 ml-5.5 max-h-72 overflow-auto overscroll-contain rounded-lg px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap",
             isError && "text-destructive",
           )}
         >
@@ -100,22 +104,25 @@ export function BuildActivity({ steps, status, seconds, stopped }: BuildActivity
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex max-w-full items-center gap-2 py-0.5 text-[13px] text-muted-foreground hover:text-foreground"
+        className="text-muted-foreground hover:text-foreground inline-flex max-w-full items-center gap-2 py-0.5 text-[13px]"
       >
         {status === "working" && <AssembleLoader />}
         {status === "done" && <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />}
-        {status === "error" && <X className="size-3.5 text-destructive" />}
+        {status === "error" && <X className="text-destructive size-3.5" />}
         <span>
           {/* Header: "Working..." until a step exists, then the current step; "Retrying..." on a retry */}
-          {status === "working" && (isRetrying ? "Retrying..." : current ? current.step.label : "Working...")}
+          {status === "working" &&
+            (isRetrying ? "Retrying..." : current ? current.step.label : "Working...")}
           {status === "done" && `Built in ${formatTime(seconds)}`.trim()}
           {status === "error" && (stopped ? "Stopped" : "Build failed")}
         </span>
-        <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
+        <ChevronRight
+          className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")}
+        />
       </button>
 
       {open && steps.length > 0 && (
-        <div className="mt-2 ml-1.5 border-l-2 border-border pl-3.5">
+        <div className="border-border mt-2 ml-1.5 border-l-2 pl-3.5">
           {rows.map(({ step, attempt }) => (
             <StepRow key={step.id} step={step} attempt={attempt} />
           ))}

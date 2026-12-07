@@ -109,7 +109,7 @@ export function MessageBubble({ message, openId, onOpenArtifact, onRetry }: Mess
         )}
 
         {message.modelId && message.status !== "working" && (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             {MODELS[message.modelId].label}
             {message.stopped && " · stopped"}
           </span>
@@ -126,7 +126,7 @@ export function MessageBubble({ message, openId, onOpenArtifact, onRetry }: Mess
       <div className="flex max-w-[75%] flex-col items-end gap-2">
         {attachmentsBlock}
         {message.content && (
-          <div className="rounded-2xl bg-muted px-3.5 py-2 text-sm whitespace-pre-wrap text-foreground">
+          <div className="bg-muted text-foreground rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap">
             {message.content}
           </div>
         )}

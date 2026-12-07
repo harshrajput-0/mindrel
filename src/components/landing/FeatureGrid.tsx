@@ -6,17 +6,17 @@ interface FeatureGridProps {
 
 export function FeatureGrid({ features }: FeatureGridProps) {
   return (
-    <section className="border-y border-border bg-muted/40 px-6 py-16">
+    <section className="border-border bg-muted/40 border-y px-6 py-16">
       <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 sm:grid-cols-3">
         {features.map((feature) => {
           const Icon = feature.icon;
           return (
             <div key={feature.title}>
-              <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-background">
-                <Icon className="h-4.5 w-4.5 text-foreground" strokeWidth={1.8} />
+              <div className="border-border bg-background mb-3.5 flex h-10 w-10 items-center justify-center rounded-[10px] border">
+                <Icon className="text-foreground h-4.5 w-4.5" strokeWidth={1.8} />
               </div>
               <h3 className="mb-1.5 text-[15.5px] font-semibold">{feature.title}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">{feature.body}</p>
+              <p className="text-muted-foreground text-sm leading-relaxed">{feature.body}</p>
             </div>
           );
         })}

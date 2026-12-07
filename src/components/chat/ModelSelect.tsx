@@ -27,7 +27,7 @@ export function ModelSelect({ value, onChange }: ModelSelectProps) {
           type="button"
           variant="ghost"
           size="sm"
-          className="max-w-28 shrink-0 gap-1 rounded-full text-muted-foreground sm:max-w-none"
+          className="text-muted-foreground max-w-28 shrink-0 gap-1 rounded-full sm:max-w-none"
           aria-label="Choose model"
         >
           <span className="truncate">{MODELS[value].label}</span>
@@ -47,9 +47,7 @@ export function ModelSelect({ value, onChange }: ModelSelectProps) {
             <DropdownMenuRadioItem key={m.id} value={m.id}>
               <div className="flex flex-col">
                 <span>{m.label}</span>
-                <span className="text-xs text-muted-foreground capitalize">
-                  {m.provider}
-                </span>
+                <span className="text-muted-foreground text-xs capitalize">{m.provider}</span>
               </div>
             </DropdownMenuRadioItem>
           ))}

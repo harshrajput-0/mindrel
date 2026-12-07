@@ -1,8 +1,8 @@
-import { Template, defaultBuildLogger } from 'e2b'
-import { template } from './template'
+import { Template, defaultBuildLogger } from "e2b";
+import { template } from "./template";
 
 async function main() {
-  await Template.build(template, 'test', {
+  await Template.build(template, "test", {
     onBuildLogs: defaultBuildLogger(),
   });
 }

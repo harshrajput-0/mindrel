@@ -45,17 +45,17 @@ src/
 
 ## Bugs we hit and why
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| `onStdout` type error | Arrow function returned a string (`=> (x += d)`) | Use braces, return nothing |
-| `Cannot read 'length'` in AgentKit | Invoked with empty data, so no `prompt` | Send `{ data: { prompt } }`, validate it |
-| `ModelId` used as a value | It's a type only | Pass `modelId` as a function parameter |
-| Gemini 400 `thought_signature` | Gemini 3.x needs signatures replayed; adapter drops them | Use another model or pin Gemini 2.5 |
-| `context_length_exceeded` | Raw tool output (npm logs, lockfiles) | Truncate tool output, tell agent what not to read |
-| Groq 429 (8k TPM) | History re-sent every iteration | Trim outputs, lower `maxIter`, retries, other provider |
-| Connection refused on :3000 | Nothing started a server; preview step returned the object, not the URL | Add `startServer`, call `getPreviewUrl(sandboxId)` |
-| Add button stuck disabled | Likely React not hydrating from the e2b.app origin | `allowedDevOrigins: ["*.e2b.app"]` or serve a production build |
-| Washed-out heading | Template dark-mode text color on a white card | Set explicit text/background colors |
+| Symptom                            | Cause                                                                   | Fix                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `onStdout` type error              | Arrow function returned a string (`=> (x += d)`)                        | Use braces, return nothing                                     |
+| `Cannot read 'length'` in AgentKit | Invoked with empty data, so no `prompt`                                 | Send `{ data: { prompt } }`, validate it                       |
+| `ModelId` used as a value          | It's a type only                                                        | Pass `modelId` as a function parameter                         |
+| Gemini 400 `thought_signature`     | Gemini 3.x needs signatures replayed; adapter drops them                | Use another model or pin Gemini 2.5                            |
+| `context_length_exceeded`          | Raw tool output (npm logs, lockfiles)                                   | Truncate tool output, tell agent what not to read              |
+| Groq 429 (8k TPM)                  | History re-sent every iteration                                         | Trim outputs, lower `maxIter`, retries, other provider         |
+| Connection refused on :3000        | Nothing started a server; preview step returned the object, not the URL | Add `startServer`, call `getPreviewUrl(sandboxId)`             |
+| Add button stuck disabled          | Likely React not hydrating from the e2b.app origin                      | `allowedDevOrigins: ["*.e2b.app"]` or serve a production build |
+| Washed-out heading                 | Template dark-mode text color on a white card                           | Set explicit text/background colors                            |
 
 ## Lessons
 

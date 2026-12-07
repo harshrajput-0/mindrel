@@ -18,7 +18,12 @@ export const CHAT_SYSTEM =
 
 // ---------- Building the request for each provider ----------
 
-function geminiRequest(modelId: ModelId, messages: LlmMessage[], system: string | undefined, stream: boolean) {
+function geminiRequest(
+  modelId: ModelId,
+  messages: LlmMessage[],
+  system: string | undefined,
+  stream: boolean,
+) {
   const cfg = MODELS[modelId];
   const method = stream ? "streamGenerateContent?alt=sse&" : "generateContent?";
   return {
@@ -35,7 +40,12 @@ function geminiRequest(modelId: ModelId, messages: LlmMessage[], system: string 
 }
 
 // Groq and OpenRouter both use the OpenAI format
-function openAiRequest(modelId: ModelId, messages: LlmMessage[], system: string | undefined, stream: boolean) {
+function openAiRequest(
+  modelId: ModelId,
+  messages: LlmMessage[],
+  system: string | undefined,
+  stream: boolean,
+) {
   const cfg = MODELS[modelId];
   const isGroq = cfg.provider === "groq";
   return {

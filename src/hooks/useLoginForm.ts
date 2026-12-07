@@ -39,9 +39,7 @@ export function useLoginForm(onSubmit?: (values: LoginFormValues) => void) {
   }
 
   const canSubmit =
-    values.email.trim() !== "" &&
-    values.password.trim() !== "" &&
-    status !== "submitting";
+    values.email.trim() !== "" && values.password.trim() !== "" && status !== "submitting";
 
   return {
     values,

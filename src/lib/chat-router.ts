@@ -55,10 +55,7 @@ function guessWithKeywords(text: string): Mode {
   return wantsBuild.test(text) ? "build" : "chat";
 }
 
-export async function decideMode(
-  messages: LlmMessage[],
-  hasApp: boolean,
-): Promise<Mode> {
+export async function decideMode(messages: LlmMessage[], hasApp: boolean): Promise<Mode> {
   const latest = messages[messages.length - 1].content;
 
   // Most messages are decided here instantly
