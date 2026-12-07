@@ -2,7 +2,7 @@ import { z } from "zod";
 import { inngest } from "@/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { isModelId } from "@/lib/data/models";
-import { decideMode } from "@/lib/chat-router";
+import { decideMode, wantsNewApp } from "@/lib/chat-router";
 import { CHAT_SYSTEM, streamModel } from "@/lib/llm";
 import type { ChatEvent } from "@/lib/chat-events";
 
@@ -14,6 +14,7 @@ const bodySchema = z.object({
     .min(1),
   modelId: z.string(),
   hasApp: z.boolean(), // was an app already built in this chat?
+  previousRunId: z.string().optional(),
 });
 
 // The browser sends the conversation. We answer with a stream of events
@@ -46,10 +47,16 @@ export async function POST(req: Request) {
         if (mode === "build") {
           // Save a "running" Run and start the agent in the background
           const prompt = messages[messages.length - 1].content;
-          const run = await prisma.run.create({ data: { prompt, modelId } });
+          // Keep building on the same app (and sandbox) unless the user asks for a new one
+          const previousRunId =
+            parsed.data.previousRunId && !wantsNewApp(prompt)
+              ? parsed.data.previousRunId
+              : undefined;
+
+          const run = await prisma.run.create({ data: { prompt, modelId, previousRunId } });
           await inngest.send({
             name: "code-agent/run",
-            data: { runId: run.id, prompt, modelId },
+            data: { runId: run.id, prompt, modelId, previousRunId },
           });
           send({ type: "mode", mode: "build", runId: run.id });
         } else {

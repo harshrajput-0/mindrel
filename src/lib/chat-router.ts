@@ -26,6 +26,15 @@ const APP_WORDS = /\b(app|website|site|web ?page|landing|dashboard|component|ui|
 const BUILD_WORDS =
   /\b(build|create|make|generate|design|app|website|site|page|dashboard|landing|component|ui|button|color|colour|layout|style|add|change|update|fix|remove)\b/i;
 
+// The user clearly wants a different app, not a change to the current one:
+// "build a new app", "start over", "another website", "from scratch"
+const NEW_APP =
+  /\b(new|another|different|separate|fresh)\s+(\w+\s+)?(app|website|site|web ?page|project|dashboard|landing)\b|\b(start over|from scratch|scrap (this|it))\b/i;
+
+export function wantsNewApp(text: string): boolean {
+  return NEW_APP.test(text);
+}
+
 // Fast check with no AI call. Returns null when we are not sure.
 function quickDecide(text: string, hasApp: boolean): Mode | null {
   // Tables, comparisons and lists are written in the chat, not built

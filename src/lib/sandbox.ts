@@ -79,6 +79,26 @@ export const createNextjsDockerSandboxSteps = {
     return { sandboxId: sbx.sandboxId };
   },
 
+  // For reusing old snadbox
+  async reuse (sandboxID: string) {
+    try {
+      const sbx = await getSandbox(sandboxID);
+      await sbx.setTimeout(12 * 60_000);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  // Moving saved files in new sandbox (if old didn't exist);
+  async restoreFiles (sandboxID: string, files: Record<string, string>) {
+    const sbx = await getSandbox(sandboxID);
+
+    for (const [path, content] of Object.entries(files)) {
+      await sbx.files.write(path.startsWith("/") ? path: `/home/user/app/${path}`, content);
+    }
+  },
+
   async scaffold(sandboxId: string) {
     const sbx = await getSandbox(sandboxId);
     await sbx.commands.run(
@@ -117,6 +137,13 @@ CMD ["npm", "start"]`,
 
   async startServer(sandboxId: string) {
     const sbx = await getSandbox(sandboxId);
+
+    // Stop any previosuly running server so new one can use PORT 3000
+    // The [n] trick stops pkill from matching its own command.
+    await sbx.commands.run(
+      "pkill -f '[n]ext-server' || true; pkill -f '[n]pm run start' || true; sleep 1",
+    );
+
     await sbx.commands.run(
       "cd /home/user/app && npm run build && npm run start -- -H 0.0.0.0 -p 3000 > /tmp/dev.log 2>&1",
       { background: true, timeoutMs: 0 },

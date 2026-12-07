@@ -210,6 +210,8 @@ export function useChat() {
           messages: history,
           modelId,
           hasApp: base.some((m) => m.artifact),
+          // The newest app in this chat, so the agent can keep building on it
+          previousRunId: [...base].reverse().find((m) => m.artifact)?.artifact?.runId,
         }),
       });
       if (!res.ok || !res.body) throw new Error("Could not reach the server.");

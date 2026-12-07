@@ -40,6 +40,8 @@ model Run {
   summary   String?
   files     Json?
   error     String?
+  sandboxId     String? // the sandbox this run built in (reused by the next message)
+  previousRunId String? // the run whose app this run continues; empty = a brand new app
   createdAt DateTime @default(now())
   finishedAt DateTime?
 }

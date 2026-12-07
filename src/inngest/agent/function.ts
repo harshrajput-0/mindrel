@@ -8,6 +8,9 @@ import { createCodeNetwork } from "./code-agent";
 import { prisma } from "@/lib/prisma";
 import { trackStep } from "./steps";
 
+// What we load from the run before this one
+type PreviousRun = { sandboxId: string; files: Record<string, string> };
+
 export const codeAgentFunction = inngest.createFunction(
   {
     id: "code-agent",
@@ -26,33 +29,90 @@ export const codeAgentFunction = inngest.createFunction(
         throw new NonRetriableError(`Unknown Model: ${modelId}`);
       }
 
-      const { sandboxId } = await step.run("create-sandbox", () =>
-        trackStep(
-          runId,
-          "Creating sandbox",
-          () => createNextjsDockerSandboxSteps.create(),
-          (r) => `sandbox: ${r.sandboxId}`,
-        ),
-      );
+      // Continuing an app? Load the sandbox and files from the run before
+      const previousRunId: string | undefined = event.data.previousRunId;
+      const previous: PreviousRun | null = previousRunId
+        ? await step.run("load-previous", async (): Promise<PreviousRun | null> => {
+            const r = await prisma.run.findUnique({
+              where: { id: previousRunId },
+              select: { sandboxId: true, files: true },
+            });
+            if (!r?.sandboxId) return null;
+            return { sandboxId: r.sandboxId, files: (r.files ?? {}) as Record<string, string> };
+          })
+        : null;
+      const previousFiles = previous?.files ?? {};
 
-      await step.run("scaffold-nextjs-app", () =>
-        trackStep(runId, "Setting up Next.js", () =>
-          createNextjsDockerSandboxSteps.scaffold(sandboxId),
-        ),
-      );
+      // Is the old sandbox still alive? (they time out after a while)
+      const canReuse = previous
+        ? await step.run("check-sandbox", () =>
+            createNextjsDockerSandboxSteps.reuse(previous.sandboxId),
+          )
+        : false;
+
+      let sandboxId: string;
+
+      if (previous && canReuse) {
+        // Same sandbox, same app: just keep building
+        sandboxId = previous.sandboxId;
+        await step.run("reuse-sandbox", () =>
+          trackStep(runId, "Reusing sandbox", async () => {}),
+        );
+      } else {
+        const created = await step.run("create-sandbox", () =>
+          trackStep(
+            runId,
+            "Creating sandbox",
+            () => createNextjsDockerSandboxSteps.create(),
+            (r) => `sandbox: ${r.sandboxId}`,
+          ),
+        );
+        sandboxId = created.sandboxId;
+
+        await step.run("scaffold-nextjs-app", () =>
+          trackStep(runId, "Setting up Next.js", () =>
+            createNextjsDockerSandboxSteps.scaffold(sandboxId),
+          ),
+        );
+
+        // The old sandbox is gone, so put the saved files back
+        if (previous) {
+          await step.run("restore-files", () =>
+            trackStep(runId, "Restoring your app", () =>
+              createNextjsDockerSandboxSteps.restoreFiles(sandboxId, previousFiles),
+            ),
+          );
+        }
+      }
+
+      // Remember which sandbox this run used, so the next message can reuse it
+      if (runId) {
+        await step.run("save-sandbox", () =>
+          prisma.run.update({ where: { id: runId }, data: { sandboxId } }),
+        );
+      }
 
       const state = createState<AgentState>({
         sandboxId,
         summary: "",
-        files: {},
+        files: { ...previousFiles }, // keep earlier files so the app view lists all of them
         runId,
       });
 
-      const network = createCodeNetwork(modelId);
-      const result = await network.run(event.data.prompt, { state });
+      // For a follow-up, tell the agent the app already exists
+      const prompt = previous
+        ? `The app already exists in this project (files: ${Object.keys(previousFiles).join(", ")}). ` +
+          `Change it as asked below. Keep everything else working and do not start over. ` +
+          `If a package is missing, run npm install.\n\n${event.data.prompt}`
+        : event.data.prompt;
 
-      // The agent must have written something, otherwise there is nothing to show
-      if (Object.keys(result.state.data.files).length === 0) {
+      const network = createCodeNetwork(modelId);
+      const result = await network.run(prompt, { state });
+
+      // The agent must have written something new, otherwise there is nothing to show
+      const files = result.state.data.files;
+      const wroteSomething = Object.entries(files).some(([p, c]) => previousFiles[p] !== c);
+      if (!wroteSomething) {
         throw new NonRetriableError(
           "The agent finished without writing any files.",
         );
@@ -77,7 +137,6 @@ export const codeAgentFunction = inngest.createFunction(
       const summary = result.state.data.summary
         .replace(/<\/?task_summary>/g, "")
         .trim();
-      const files = result.state.data.files;
 
       // Save the result so the frontend can pick it up
       if (runId) {
