@@ -21,9 +21,7 @@ export function InfoCardGrid({ title, cards, className }: InfoCardGridProps) {
             <Card key={card.title} className="rounded-xl">
               <CardContent className="p-5">
                 <h3 className="mb-1.5 text-[15px] font-semibold">{card.title}</h3>
-                <p className="text-[13.5px] leading-relaxed text-muted-foreground">
-                  {card.body}
-                </p>
+                <p className="text-muted-foreground text-[13.5px] leading-relaxed">{card.body}</p>
               </CardContent>
             </Card>
           ))}

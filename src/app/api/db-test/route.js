@@ -1,4 +1,4 @@
-import {pool} from "@/lib/db";
+import { pool } from "@/lib/db";
 
 export async function GET() {
   try {
@@ -13,7 +13,7 @@ export async function GET() {
 
     return Response.json(
       { success: false, message: "Database connection failed" },
-      { status: 500 }
+      { status: 500 },
     );
-  } 
+  }
 }

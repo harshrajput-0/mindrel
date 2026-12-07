@@ -126,7 +126,6 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 
-
   /* EXTRA ADDED  */
   --sub: oklch(0.65 0 0);
   --surface: oklch(0.16 0 0);
@@ -145,6 +144,37 @@
   html {
     @apply font-sans;
   }
+
+  /* Tailwind v4 no longer shows the pointer hand on clickable things, so we add it back */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="option"],
+  [role="tab"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="combobox"],
+  summary,
+  select,
+  label[for],
+  a[href],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="submit"],
+  input[type="button"] {
+    cursor: pointer;
+  }
+
+  /* Disabled things show the "not allowed" cursor */
+  button:disabled,
+  [role="button"][aria-disabled="true"],
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: not-allowed;
+  }
 }
 
 @layer utilities {
@@ -158,4 +188,176 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* ---- Markdown replies (MarkdownMessage.tsx) ---- */
+
+/* Inline code like `useState` */
+.markdown :not(pre) > code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 12.5px;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+/* Code colors (light mode) */
+.markdown {
+  --code-keyword: #7c3aed;
+  --code-string: #15803d;
+  --code-number: #b45309;
+  --code-comment: #8e8e8e;
+}
+.dark .markdown {
+  --code-keyword: #c4b5fd;
+  --code-string: #86efac;
+  --code-number: #fdba74;
+  --code-comment: #8e8e8e;
+}
+.markdown .hljs-keyword,
+.markdown .hljs-built_in,
+.markdown .hljs-name,
+.markdown .hljs-selector-tag {
+  color: var(--code-keyword);
+}
+.markdown .hljs-string,
+.markdown .hljs-attr,
+.markdown .hljs-addition {
+  color: var(--code-string);
+}
+.markdown .hljs-number,
+.markdown .hljs-literal {
+  color: var(--code-number);
+}
+.markdown .hljs-comment,
+.markdown .hljs-quote {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+/* ---- Mindrel brand loaders (src/components/brand) ---- */
+.mk-track,
+.mk-comet,
+.mk-draw,
+.mk-seg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Comet: a short bright piece runs along a faint track */
+.mk-track {
+  opacity: 0.22;
+}
+.mk-comet {
+  stroke-dasharray: 14 85.23;
+  animation: mk-flow 1.3s linear infinite;
+}
+@keyframes mk-flow {
+  to {
+    stroke-dashoffset: -99.23;
+  }
+}
+
+/* Draw: the line draws itself, holds, then erases */
+.mk-draw {
+  stroke-dasharray: 67;
+  animation: mk-draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes mk-draw {
+  0% {
+    stroke-dashoffset: 67;
+  }
+  40% {
+    stroke-dashoffset: 0;
+  }
+  60% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -67;
+  }
+}
+
+/* Assemble: four pieces settle into place */
+.mk-seg {
+  animation: mk-settle 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.mk-seg1 {
+  --ox: -10px;
+  --oy: -6px;
+  animation-delay: 0s;
+}
+.mk-seg2 {
+  --ox: 8px;
+  --oy: -10px;
+  animation-delay: 0.08s;
+}
+.mk-seg3 {
+  --ox: -8px;
+  --oy: 10px;
+  animation-delay: 0.16s;
+}
+.mk-seg4 {
+  --ox: 10px;
+  --oy: 6px;
+  animation-delay: 0.24s;
+}
+@keyframes mk-settle {
+  0% {
+    transform: translate(var(--ox), var(--oy));
+    opacity: 0;
+  }
+  30% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  75% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--ox), var(--oy));
+    opacity: 0;
+  }
+}
+
+/* People who prefer less motion get a still mark */
+@media (prefers-reduced-motion: reduce) {
+  .mk-comet,
+  .mk-draw,
+  .mk-seg {
+    animation: none;
+  }
+}
+
+/* Blinking cursor at the end of a reply that is still streaming */
+.markdown.streaming > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: currentColor;
+  animation: mk-blink 1s steps(2) infinite;
+}
+@keyframes mk-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* A code block inside a list step lines up with the text column,
+   not with the list item. (1.75rem = list padding + item padding) */
+.markdown li > .code-block {
+  margin-left: -1.75rem;
+}
+.markdown li li > .code-block {
+  margin-left: -3.5rem;
+}
+.markdown li li li > .code-block {
+  margin-left: -5.25rem;
 }

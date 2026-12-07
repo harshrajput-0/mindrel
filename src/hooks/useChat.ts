@@ -1,22 +1,161 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChatMessage, ChatAttachment } from "@/lib/types";
+import { useTRPC } from "@/trpc/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { DEFAULT_MODEL_ID, ModelId } from "@/lib/data/models";
+import { readChatEvents } from "@/lib/chat-events";
+import { GIVE_UP_AFTER_MS, POLL_EVERY_MS } from "@/lib/constants";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// The reply that is being written right now (used by the stop button)
+interface CurrentReply {
+  replyId: string;
+  runId?: string; // set when the message turns out to be a build
+  stopped: boolean;
+  controller: AbortController; // cancels the streaming request
+}
+
+// Reveals streamed text a little at a time so it reads smoothly instead of
+// arriving in big bursts. It speeds up when it falls behind, so it never lags.
+function createPacer(onShow: (text: string) => void) {
+  let target = "";
+  let shown = 0;
+  let raf = 0;
+  let waiting: (() => void) | null = null;
+
+  const tick = () => {
+    raf = 0;
+    const backlog = target.length - shown;
+    if (backlog <= 0) {
+      waiting?.();
+      waiting = null;
+      return;
+    }
+    shown += Math.max(1, Math.ceil(backlog / 25));
+    onShow(target.slice(0, shown));
+    raf = requestAnimationFrame(tick);
+  };
+
+  return {
+    push(text: string) {
+      target += text;
+      if (!raf) raf = requestAnimationFrame(tick);
+    },
+    // Resolves once everything received has been shown
+    drain() {
+      if (shown >= target.length) return Promise.resolve();
+      return new Promise<void>((resolve) => (waiting = resolve));
+    },
+    // Stop now; returns what has been shown so far
+    cancel() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      waiting?.();
+      waiting = null;
+      return target.slice(0, shown);
+    },
+  };
+}
 
 function filesToAttachments(files: File[]): ChatAttachment[] {
   return files.map((file) => ({
     id: `${file.name}-${file.size}-${Date.now()}-${Math.random()}`,
     name: file.name,
     type: file.type,
-    previewUrl: file.type.startsWith("image/")
-      ? URL.createObjectURL(file)
-      : undefined,
+    previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
   }));
 }
 
 export function useChat() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [isResponding, setIsResponding] = useState(false);
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
 
-  const sendMessage = (text: string, files: File[] = []) => {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [modelId, setModelId] = useState<ModelId>(DEFAULT_MODEL_ID);
+  const currentRef = useRef<CurrentReply | null>(null);
+
+  // For artifact
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const isResponding = messages.some((m) => m.status === "working");
+  const openArtifact = messages.find((m) => m.id === openId)?.artifact ?? null;
+
+  const updateMessage = (id: string, changes: Partial<ChatMessage>) => {
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...changes } : m)));
+  };
+
+  // Shows a build as stopped (steps that were running are marked as stopped too)
+  const markBuildStopped = (id: string) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              status: "error",
+              stopped: true,
+              content: "Stopped.",
+              steps: (m.steps ?? []).map((s) =>
+                s.status === "running" ? { ...s, status: "error" as const } : s,
+              ),
+            }
+          : m,
+      ),
+    );
+  };
+
+  // Build: the agent runs in the background, so we keep asking how it is going
+  const waitForBuild = async (current: CurrentReply, runId: string, prompt: string) => {
+    const replyId = current.replyId;
+    const startedAt = Date.now();
+
+    while (Date.now() - startedAt < GIVE_UP_AFTER_MS) {
+      await sleep(POLL_EVERY_MS);
+      if (current.stopped) return; // the stop button already updated the message
+
+      const run = await queryClient.fetchQuery(
+        trpc.chat.getRun.queryOptions({ runId }, { staleTime: 0 }),
+      );
+      if (current.stopped) return;
+
+      if (run.status === "done") {
+        updateMessage(replyId, {
+          status: "done",
+          content: run.summary || "Your app is ready.",
+          steps: run.steps,
+          buildSeconds: run.seconds ?? undefined,
+          artifact: {
+            runId,
+            title: prompt.length > 40 ? `${prompt.slice(0, 40)}...` : prompt,
+            url: run.url ?? "",
+            files: run.files,
+          },
+        });
+        setOpenId(replyId);
+        return;
+      }
+
+      if (run.status === "error") {
+        updateMessage(replyId, {
+          status: "error",
+          content: run.error || "The agent ran into an error.",
+          steps: run.steps,
+        });
+        return;
+      }
+
+      // Still running: show the newest steps
+      updateMessage(replyId, { steps: run.steps });
+    }
+
+    updateMessage(replyId, {
+      status: "error",
+      content: "This is taking too long. Please try again.",
+    });
+  };
+
+  // "base" is the conversation before this message (used by retry)
+  const sendMessage = async (text: string, files: File[] = [], base: ChatMessage[] = messages) => {
     const userMessage: ChatMessage = {
       id: `${Date.now()}-${Math.random()}`,
       role: "user",
@@ -25,22 +164,150 @@ export function useChat() {
       createdAt: Date.now(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    // Empty assistant message that fills in as the reply arrives
+    const replyId = `${Date.now()}-${Math.random()}`;
+    const reply: ChatMessage = {
+      id: replyId,
+      role: "assistant",
+      content: "",
+      status: "working",
+      modelId,
+      createdAt: Date.now(),
+    };
 
-    // Placeholder assistant reply — swap this out for a real API call later,
-    // e.g. POST the message + files to your backend and stream the response.
-    setIsResponding(true);
-    setTimeout(() => {
-      const reply: ChatMessage = {
-        id: `${Date.now()}-${Math.random()}`,
-        role: "assistant",
-        content: "This is a placeholder reply. Connect this up to your API in useChat.ts.",
-        createdAt: Date.now(),
-      };
-      setMessages((prev) => [...prev, reply]);
-      setIsResponding(false);
-    }, 600);
+    setMessages((prev) => [...prev, userMessage, reply]);
+
+    const startedAt = Date.now();
+    const current: CurrentReply = {
+      replyId,
+      stopped: false,
+      controller: new AbortController(),
+    };
+    currentRef.current = current;
+
+    let thought = "";
+    let answer = ""; // everything received from the server
+    let thoughtSeconds: number | undefined;
+    // What the user sees: answer, revealed gradually
+    const pacer = createPacer((text) => updateMessage(replyId, { content: text, thoughtSeconds }));
+
+    try {
+      // Send the whole conversation so the model remembers earlier messages
+      const history = [...base, userMessage]
+        .filter((m) => m.content && m.status !== "working" && m.status !== "error")
+        .map((m) => ({ role: m.role, content: m.content }));
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: current.controller.signal,
+        body: JSON.stringify({
+          messages: history,
+          modelId,
+          hasApp: base.some((m) => m.artifact),
+          // The newest app in this chat, so the agent can keep building on it
+          previousRunId: [...base].reverse().find((m) => m.artifact)?.artifact?.runId,
+        }),
+      });
+      if (!res.ok || !res.body) throw new Error("Could not reach the server.");
+
+      // The server sends events one by one while the model is writing
+      for await (const event of readChatEvents(res.body)) {
+        if (event.type === "error") throw new Error(event.message);
+
+        if (event.type === "mode") {
+          if (event.mode === "build") {
+            current.runId = event.runId;
+            updateMessage(replyId, { kind: "build", steps: [] });
+            await waitForBuild(current, event.runId, text);
+            return;
+          }
+          updateMessage(replyId, { kind: "chat" });
+        }
+
+        if (event.type === "thought") {
+          thought += event.text;
+          updateMessage(replyId, { thought });
+        }
+
+        if (event.type === "text") {
+          // The first word of the answer means the thinking is over
+          if (!answer && thought) {
+            thoughtSeconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+          }
+          answer += event.text;
+          pacer.push(event.text);
+        }
+      }
+
+      if (!answer) throw new Error("The model sent an empty reply. Please try again.");
+      await pacer.drain(); // let the last words finish revealing
+      if (current.stopped) throw new Error("stopped");
+      updateMessage(replyId, { status: "done" });
+    } catch (err) {
+      const shownSoFar = pacer.cancel();
+      if (current.stopped) {
+        // The user pressed stop: keep what was written so far
+        updateMessage(replyId, {
+          status: "done",
+          stopped: true,
+          content: shownSoFar || "Stopped.",
+          thoughtSeconds:
+            thought && !shownSoFar
+              ? Math.max(1, Math.round((Date.now() - startedAt) / 1000))
+              : thoughtSeconds,
+        });
+      } else {
+        updateMessage(replyId, {
+          status: "error",
+          content: err instanceof Error ? err.message : "Something went wrong.",
+        });
+      }
+    } finally {
+      if (currentRef.current === current) currentRef.current = null;
+    }
   };
 
-  return { messages, isResponding, sendMessage };
+  // Stop button: cancels the streaming request, or the build
+  const stop = () => {
+    const current = currentRef.current;
+    if (!current || current.stopped) return;
+    current.stopped = true;
+
+    if (current.runId) {
+      // Build: tell the server to stop the agent and show it as stopped now
+      fetch("/api/chat/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runId: current.runId }),
+      });
+      markBuildStopped(current.replyId);
+    }
+
+    current.controller.abort();
+  };
+
+  // "Try again": remove the failed reply and send the same question again
+  const retry = (messageId: string) => {
+    const index = messages.findIndex((m) => m.id === messageId);
+    if (index < 1 || messages[index - 1].role !== "user") return;
+
+    const question = messages[index - 1];
+    const before = messages.slice(0, index - 1);
+    setMessages(before);
+    sendMessage(question.content, [], before);
+  };
+
+  return {
+    messages,
+    isResponding,
+    sendMessage,
+    stop,
+    retry,
+    modelId,
+    setModelId,
+    openId,
+    openArtifact,
+    setOpenId,
+  };
 }

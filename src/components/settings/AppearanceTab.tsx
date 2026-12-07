@@ -27,7 +27,7 @@ export function AppearanceTab({
   return (
     <div className="flex flex-col gap-6 py-4">
       <div>
-        <p className="mb-2 text-[12.5px] text-sub">Theme</p>
+        <p className="text-sub mb-2 text-[12.5px]">Theme</p>
         <div className="flex gap-2">
           <Button
             type="button"
@@ -51,7 +51,7 @@ export function AppearanceTab({
       </div>
 
       <div>
-        <p className="mb-2 text-[12.5px] text-sub">Message spacing</p>
+        <p className="text-sub mb-2 text-[12.5px]">Message spacing</p>
         <div className="flex gap-2">
           <Button
             type="button"
@@ -73,7 +73,7 @@ export function AppearanceTab({
       </div>
 
       <div>
-        <p className="mb-2 text-[12.5px] text-sub">Accent color</p>
+        <p className="text-sub mb-2 text-[12.5px]">Accent color</p>
         <div className="flex gap-2">
           {accentSwatches.map((color) => (
             <button
@@ -85,7 +85,7 @@ export function AppearanceTab({
                 "h-6.5 w-6.5 rounded-full border-2 transition-colors",
                 color.toLowerCase() === accent.toLowerCase()
                   ? "border-foreground"
-                  : "border-transparent"
+                  : "border-transparent",
               )}
               style={{ backgroundColor: color }}
             />

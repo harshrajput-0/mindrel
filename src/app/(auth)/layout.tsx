@@ -20,9 +20,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
         <div className="relative z-10 flex items-center gap-2.5">
           <LogoMark className="h-7 w-7" />
-          <span className="font-heading text-xl font-semibold tracking-tight">
-            Mindrel
-          </span>
+          <span className="font-heading text-xl font-semibold tracking-tight">Mindrel</span>
         </div>
 
         <div className="max-w-md">
@@ -43,7 +41,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           instead of a hardcoded light gray, so it matches the card and the
           rest of the app. A faint divider keeps it visually separate from
           the always-dark brand panel once both sides are dark. */}
-      <div className="relative flex w-full flex-1 items-center justify-center border-black/5 bg-background p-6 sm:p-8 lg:w-1/2 lg:border-l dark:border-white/10">
+      <div className="bg-background relative flex w-full flex-1 items-center justify-center border-black/5 p-6 sm:p-8 lg:w-1/2 lg:border-l dark:border-white/10">
         <ThemeToggle className="absolute top-5 right-5" />
         {children}
       </div>

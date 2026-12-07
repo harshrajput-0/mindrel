@@ -38,7 +38,7 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5" noValidate>
         <div>
-          <Label htmlFor="name" className="mb-1.5 block text-[12.5px] font-normal text-sub">
+          <Label htmlFor="name" className="text-sub mb-1.5 block text-[12.5px] font-normal">
             Name
           </Label>
           <Input
@@ -51,7 +51,7 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
         </div>
 
         <div>
-          <Label htmlFor="email" className="mb-1.5 block text-[12.5px] font-normal text-sub">
+          <Label htmlFor="email" className="text-sub mb-1.5 block text-[12.5px] font-normal">
             Email
           </Label>
           <Input
@@ -74,12 +74,12 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
           onToggleVisibility={toggleShowPassword}
         />
 
-        <label className="flex cursor-pointer items-start gap-2 text-[12.5px] text-sub">
+        <label className="text-sub flex cursor-pointer items-start gap-2 text-[12.5px]">
           <input
             type="checkbox"
             checked={agreed}
             onChange={toggleAgreed}
-            className="mt-0.5 h-3.5 w-3.5 rounded border-border accent-foreground"
+            className="border-border accent-foreground mt-0.5 h-3.5 w-3.5 rounded"
           />
           <span>{registerCopy.agreementLabel}</span>
         </label>

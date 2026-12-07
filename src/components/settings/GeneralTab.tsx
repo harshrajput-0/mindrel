@@ -29,9 +29,7 @@ export function GeneralTab({
   return (
     <div className="flex flex-col gap-4 py-4">
       <div>
-        <Label className="mb-1.5 block text-[12.5px] font-normal text-sub">
-          Avatar
-        </Label>
+        <Label className="text-sub mb-1.5 block text-[12.5px] font-normal">Avatar</Label>
         <div className="flex items-center gap-3">
           <Avatar size="lg">
             {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
@@ -51,12 +49,7 @@ export function GeneralTab({
                 Upload image
               </Button>
               {avatarUrl && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={onAvatarRemove}
-                >
+                <Button type="button" variant="ghost" size="sm" onClick={onAvatarRemove}>
                   Remove
                 </Button>
               )}
@@ -69,21 +62,16 @@ export function GeneralTab({
               className="hidden"
             />
             {avatarError ? (
-              <p className="text-[12.5px] text-destructive">{avatarError}</p>
+              <p className="text-destructive text-[12.5px]">{avatarError}</p>
             ) : (
-              <p className="text-[12.5px] text-sub">
-                PNG or JPG, up to 5MB.
-              </p>
+              <p className="text-sub text-[12.5px]">PNG or JPG, up to 5MB.</p>
             )}
           </div>
         </div>
       </div>
 
       <div>
-        <Label
-          htmlFor="settings-name"
-          className="mb-1.5 block text-[12.5px] font-normal text-sub"
-        >
+        <Label htmlFor="settings-name" className="text-sub mb-1.5 block text-[12.5px] font-normal">
           Display name
         </Label>
         <Input
@@ -95,10 +83,8 @@ export function GeneralTab({
       </div>
 
       <div>
-        <Label className="mb-1.5 block text-[12.5px] font-normal text-sub">
-          Language
-        </Label>
-        <div className="rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground">
+        <Label className="text-sub mb-1.5 block text-[12.5px] font-normal">Language</Label>
+        <div className="border-border bg-card text-foreground rounded-lg border px-3 py-2.5 text-sm">
           English (US)
         </div>
       </div>

@@ -6,11 +6,7 @@ import { contactHero, contactChannels } from "@/lib/data/contact";
 export default function ContactPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Contact"
-        title={contactHero.title}
-        description={contactHero.description}
-      />
+      <PageHero eyebrow="Contact" title={contactHero.title} description={contactHero.description} />
 
       <section className="flex justify-center px-6 pb-20">
         <div className="flex w-full max-w-4xl flex-wrap gap-14">

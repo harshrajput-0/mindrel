@@ -2,6 +2,7 @@ import { z } from "zod";
 import { baseProcedure, createTRPCRouter } from "../init";
 import { inngest } from "@/inngest/client";
 import { TRPCError } from "@trpc/server";
+import { chatRouter } from "./chat";
 
 // Disables provider testing in production to prevent public quota abuse.
 function assertNotProduction() {
@@ -22,6 +23,8 @@ const TEST_DEFAULT_MODEL = {
 } as const;
 
 export const appRouter = createTRPCRouter({
+  chat: chatRouter,
+
   // Calls the provider directly (no Inngest step, no retries) so the result
   // comes straight back to the UI. Use this for manually testing providers/
   // models; the production chat path should go through runPrompt + Inngest.
@@ -58,13 +61,9 @@ export const appRouter = createTRPCRouter({
       }
 
       const baseUrl =
-        provider === "groq"
-          ? "https://api.groq.com/openai/v1"
-          : "https://openrouter.ai/api/v1";
+        provider === "groq" ? "https://api.groq.com/openai/v1" : "https://openrouter.ai/api/v1";
       const apiKey =
-        provider === "groq"
-          ? process.env.GROQ_API_KEY
-          : process.env.OPENROUTER_API_KEY;
+        provider === "groq" ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY;
 
       const res = await fetch(`${baseUrl}/chat/completions`, {
         method: "POST",
@@ -79,9 +78,7 @@ export const appRouter = createTRPCRouter({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(
-          data?.error?.message ?? `${provider} error ${res.status}`,
-        );
+        throw new Error(data?.error?.message ?? `${provider} error ${res.status}`);
       }
       return { model, text: data.choices?.[0]?.message?.content ?? "" };
     }),

@@ -7,13 +7,7 @@ import { useTRPC } from "@/trpc/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 type Provider = "groq" | "openrouter" | "gemini";
 
@@ -29,9 +23,7 @@ export function ModelTester() {
   const [model, setModel] = useState("");
   const [prompt, setPrompt] = useState("Say hi in 5 words");
 
-  const { mutate, data, error, isPending } = useMutation(
-    trpc.testModel.mutationOptions(),
-  );
+  const { mutate, data, error, isPending } = useMutation(trpc.testModel.mutationOptions());
 
   const handleSend = () => {
     if (!prompt.trim()) return;
@@ -43,8 +35,8 @@ export function ModelTester() {
       <CardHeader>
         <CardTitle>Model tester</CardTitle>
         <CardDescription>
-          Sends a prompt straight to the provider (no Inngest) so you see the
-          reply immediately. Use this to sanity-check a provider or model id.
+          Sends a prompt straight to the provider (no Inngest) so you see the reply immediately. Use
+          this to sanity-check a provider or model id.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -78,17 +70,11 @@ export function ModelTester() {
           {isPending ? "Sending..." : "Send"}
         </Button>
 
-        {error && (
-          <p className="text-sm text-red-500 whitespace-pre-wrap">
-            {error.message}
-          </p>
-        )}
+        {error && <p className="text-sm whitespace-pre-wrap text-red-500">{error.message}</p>}
 
         {data && (
-          <div className="rounded-md border bg-muted p-3 text-sm">
-            <p className="mb-1 font-medium text-muted-foreground">
-              {data.model}
-            </p>
+          <div className="bg-muted rounded-md border p-3 text-sm">
+            <p className="text-muted-foreground mb-1 font-medium">{data.model}</p>
             <p className="whitespace-pre-wrap">{data.text}</p>
           </div>
         )}

@@ -9,7 +9,7 @@ export type Provider = "groq" | "openrouter" | "gemini";
 const DEFAULT_MODEL: Record<Provider, string> = {
   groq: "openai/gpt-oss-120b",
   openrouter: "meta-llama/llama-3.3-70b-instruct",
-  gemini: "gemini-flash-lite-latest",   // resolves to gemini-3.5-flash-lite, confirmed working
+  gemini: "gemini-flash-lite-latest", // resolves to gemini-3.5-flash-lite, confirmed working
 };
 
 /**
@@ -21,14 +21,11 @@ const DEFAULT_MODEL: Record<Provider, string> = {
  *   const text = await runWithProvider(step, "groq", "Say hi");
  */
 
-
-
-
 export async function runWithProvider(
   step: Step,
   provider: Provider,
   prompt: string,
-  options?: { model?: string }
+  options?: { model?: string },
 ): Promise<string> {
   const model = options?.model ?? DEFAULT_MODEL[provider];
 
@@ -67,25 +64,25 @@ export async function runWithProvider(
       return response.choices?.[0]?.message?.content ?? "";
     }
 
-case "gemini": {
-  const aiModel = step.ai.models.gemini({
-    model,
-    apiKey: process.env.GEMINI_API_KEY,
-  });
+    case "gemini": {
+      const aiModel = step.ai.models.gemini({
+        model,
+        apiKey: process.env.GEMINI_API_KEY,
+      });
 
-  const response = await step.ai.infer(`call-gemini-${model}`, {
-    model: aiModel,
-    body: {
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-    },
-  });
+      const response = await step.ai.infer(`call-gemini-${model}`, {
+        model: aiModel,
+        body: {
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+        },
+      });
 
-  const part = response.candidates?.[0]?.content?.parts?.[0];
-  if (!part || !("text" in part)) {
-    throw new Error(`Gemini error: ${JSON.stringify(response)}`);
-  }
-  return part.text;
-}
+      const part = response.candidates?.[0]?.content?.parts?.[0];
+      if (!part || !("text" in part)) {
+        throw new Error(`Gemini error: ${JSON.stringify(response)}`);
+      }
+      return part.text;
+    }
 
     default: {
       // Exhaustiveness check — TS will error here if a Provider case is
@@ -95,4 +92,3 @@ case "gemini": {
     }
   }
 }
-

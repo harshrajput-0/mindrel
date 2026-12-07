@@ -89,9 +89,7 @@ export const runPrompt = inngest.createFunction(
   },
 );
 
-
-
-import { createNextjsDockerSandboxSteps } from "@/lib/sandbox"
+import { createNextjsDockerSandboxSteps } from "@/lib/sandbox";
 
 // Spins up a Docker-enabled E2B sandbox, scaffolds a Next.js app inside it,
 // builds + runs it in Docker, and returns the public preview URL.
@@ -106,9 +104,8 @@ export const createNextjsSandbox = inngest.createFunction(
     triggers: { event: "sandbox/nextjs.create" },
   },
   async ({ step }) => {
-    const { sandboxId } = await step.run(
-      "create-sandbox",
-      async () => createNextjsDockerSandboxSteps.create(),
+    const { sandboxId } = await step.run("create-sandbox", async () =>
+      createNextjsDockerSandboxSteps.create(),
     );
 
     await step.run("scaffold-nextjs-app", async () =>

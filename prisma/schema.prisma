@@ -12,7 +12,6 @@ datasource db {
   provider = "postgresql"
 }
 
-
 model User {
   id    Int     @id @default(autoincrement())
   email String  @unique
@@ -27,4 +26,34 @@ model Post {
   published Boolean @default(false)
   author    User    @relation(fields: [authorId], references: [id])
   authorId  Int
+}
+
+// One row per message sent to the code agent.
+// The Inngest function fills in url / summary / files when it finishes.
+model Run {
+  id            String    @id @default(cuid())
+  prompt        String
+  modelId       String
+  status        String    @default("running") // "running" | "done" | "error"
+  url           String?
+  summary       String?
+  files         Json?
+  error         String?
+  sandboxId     String?
+  previousRunId String?
+  createdAt     DateTime  @default(now())
+  finishedAt    DateTime?
+}
+
+// One row per thing the agent does (create sandbox, write a file, run a command).
+// The chat reads these to show the build activity.
+model RunStep {
+  id        Int      @id @default(autoincrement())
+  runId     String
+  label     String
+  detail    String?
+  status    String   @default("running") // "running" | "done" | "error"
+  createdAt DateTime @default(now())
+
+  @@index([runId])
 }

@@ -1,7 +1,6 @@
-import Link from "next/link"
-import { Logo } from "@/components/icons/Logo"
-import { GithubIcon } from "@/components/icons/BrandIcons"
-
+import Link from "next/link";
+import { Logo } from "@/components/icons/Logo";
+import { GithubIcon } from "@/components/icons/BrandIcons";
 
 const columns = [
   {
@@ -27,29 +26,29 @@ const columns = [
       { label: "Terms", href: "/terms" },
     ],
   },
-]
+];
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-border bg-background my-auto">
+    <footer className="border-border bg-background my-auto border-t">
       <div className="mx-auto max-w-full px-4 py-10 sm:px-6">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 max-w-7xl mx-auto">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 sm:grid-cols-4">
           <div className="col-span-2 sm:col-span-1">
             <Logo />
-            <p className="mt-2 max-w-[20ch] text-sm text-muted-foreground">
+            <p className="text-muted-foreground mt-2 max-w-[20ch] text-sm">
               Learn and build together.
             </p>
           </div>
 
           {columns.map((col) => (
             <div key={col.title}>
-              <h3 className="text-sm font-medium text-foreground">{col.title}</h3>
+              <h3 className="text-foreground text-sm font-medium">{col.title}</h3>
               <ul className="mt-3 flex flex-col gap-2">
                 {col.links.map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-sm text-muted-foreground hover:text-foreground"
+                      className="text-muted-foreground hover:text-foreground text-sm"
                     >
                       {link.label}
                     </Link>
@@ -60,10 +59,8 @@ export function PublicFooter() {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col-reverse items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row">
-          <p className="text-xs text-muted-foreground">
-            © 2026 Mindrel. All rights reserved.
-          </p>
+        <div className="border-border mt-10 flex flex-col-reverse items-center justify-between gap-4 border-t pt-6 sm:flex-row">
+          <p className="text-muted-foreground text-xs">© 2026 Mindrel. All rights reserved.</p>
           <Link
             href="https://github.com"
             target="_blank"
@@ -76,5 +73,5 @@ export function PublicFooter() {
         </div>
       </div>
     </footer>
-  )
+  );
 }

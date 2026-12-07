@@ -1,5 +1,5 @@
-import * as React from "react"
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import { cn } from "@/lib/utils";
 
 /**
  * The symbol on its own. Use anywhere you only want the mark —
@@ -20,7 +20,7 @@ export function LogoMark({ className, ...props }: React.SVGProps<SVGSVGElement>)
     >
       <path d="M6 28 L14 10 L20 22 L26 10 L34 28" />
     </svg>
-  )
+  );
 }
 
 export interface LogoProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -28,9 +28,9 @@ export interface LogoProps extends React.HTMLAttributes<HTMLDivElement> {
    * Render only the mark, no wordmark — same markup/spacing either way,
    * so nothing shifts when you toggle this.
    */
-  iconOnly?: boolean
-  markClassName?: string
-  textClassName?: string
+  iconOnly?: boolean;
+  markClassName?: string;
+  textClassName?: string;
 }
 
 /**
@@ -45,14 +45,11 @@ export function Logo({
   ...props
 }: LogoProps) {
   return (
-    <div
-      className={cn("flex min-w-0 items-center gap-2 overflow-hidden", className)}
-      {...props}
-    >
+    <div className={cn("flex min-w-0 items-center gap-2 overflow-hidden", className)} {...props}>
       <span
         className={cn(
-          "flex h-6.5 w-6.5 shrink-0 items-center justify-center text-sidebar-foreground",
-          markClassName
+          "text-sidebar-foreground flex h-6.5 w-6.5 shrink-0 items-center justify-center",
+          markClassName,
         )}
       >
         <LogoMark />
@@ -60,13 +57,13 @@ export function Logo({
       {!iconOnly && (
         <span
           className={cn(
-            "truncate font-heading text-md leading-none font-semibold tracking-tight text-sidebar-foreground",
-            textClassName
+            "font-heading text-md text-sidebar-foreground truncate leading-none font-semibold tracking-tight",
+            textClassName,
           )}
         >
           Mindrel
         </span>
       )}
     </div>
-  )
+  );
 }

@@ -30,7 +30,7 @@ export function PasswordField({
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between">
-        <Label htmlFor={id} className="text-[12.5px] font-normal text-sub">
+        <Label htmlFor={id} className="text-sub text-[12.5px] font-normal">
           {label}
         </Label>
         {trailingSlot}
@@ -48,7 +48,7 @@ export function PasswordField({
           type="button"
           onClick={onToggleVisibility}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="absolute top-1/2 right-2 -translate-y-1/2 p-1 text-sub"
+          className="text-sub absolute top-1/2 right-2 -translate-y-1/2 p-1"
         >
           {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>

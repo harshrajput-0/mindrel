@@ -4,6 +4,7 @@ import { PROMPT } from "./prompt";
 import { createOrUpdateFiles, readFiles, terminal } from "./tools";
 import { getModel } from "./models";
 import type { ModelId } from "@/lib/data/models";
+import { AGENT_MAX_ITERATIONS } from "@/lib/constants";
 
 export function createCodeNetwork(modelId: ModelId) {
   const codeAgent = createAgent<AgentState>({
@@ -25,10 +26,7 @@ export function createCodeNetwork(modelId: ModelId) {
     lifecycle: {
       onResponse: async ({ result, network }) => {
         const last = result.output.at(-1);
-        const text =
-          last?.type === "text" && typeof last.content === "string"
-            ? last.content
-            : "";
+        const text = last?.type === "text" && typeof last.content === "string" ? last.content : "";
 
         if (text.includes("<task_summary>") && network) {
           network.state.data.summary = text;
@@ -42,8 +40,7 @@ export function createCodeNetwork(modelId: ModelId) {
   return createNetwork<AgentState>({
     name: "coding-agent-network",
     agents: [codeAgent],
-    maxIter: 15,
-    router: ({ network }) =>
-      network.state.data.summary ? undefined : codeAgent,
+    maxIter: AGENT_MAX_ITERATIONS,
+    router: ({ network }) => (network.state.data.summary ? undefined : codeAgent),
   });
 }

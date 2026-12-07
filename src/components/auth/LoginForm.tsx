@@ -15,15 +15,8 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ onSubmit }: LoginFormProps) {
-  const {
-    values,
-    showPassword,
-    status,
-    canSubmit,
-    updateField,
-    toggleShowPassword,
-    handleSubmit,
-  } = useLoginForm(onSubmit);
+  const { values, showPassword, status, canSubmit, updateField, toggleShowPassword, handleSubmit } =
+    useLoginForm(onSubmit);
 
   return (
     <AuthCard
@@ -36,7 +29,7 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5" noValidate>
         <div>
-          <Label htmlFor="email" className="mb-1.5 block text-[12.5px] font-normal text-sub">
+          <Label htmlFor="email" className="text-sub mb-1.5 block text-[12.5px] font-normal">
             Email
           </Label>
           <Input
@@ -57,7 +50,7 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
           onChange={updateField("password")}
           onToggleVisibility={toggleShowPassword}
           trailingSlot={
-            <a href="#" className="text-[12.5px] text-sub underline underline-offset-2">
+            <a href="#" className="text-sub text-[12.5px] underline underline-offset-2">
               Forgot password?
             </a>
           }

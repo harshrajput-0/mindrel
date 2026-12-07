@@ -7,7 +7,7 @@ model — all from the command line, before wiring anything into the app.
 > **Why check first instead of trusting docs or old code?** Provider model
 > catalogs change often — models get renamed, moved to paid/enterprise tiers,
 > or retired. The only reliable source of truth is asking the API directly
-> what *your* key can currently use.
+> what _your_ key can currently use.
 
 > **Security note:** Never commit API keys to git or paste them into shared
 > chats/docs. Store them in a local `.env` file (already gitignored in this
@@ -18,6 +18,7 @@ model — all from the command line, before wiring anything into the app.
 ## 1. Groq
 
 ### 1.1 Get an API key
+
 1. Go to https://console.groq.com
 2. Sign in / create an account.
 3. Navigate to **API Keys** and create a new key.
@@ -27,6 +28,7 @@ model — all from the command line, before wiring anything into the app.
    ```
 
 ### 1.2 Check which models you actually have access to
+
 Docs can list models you don't have access to (e.g. enterprise-gated ones), so
 query your key directly:
 
@@ -41,6 +43,7 @@ entries with `"active": true` and chat-capable modalities
 (`"input_modalities": ["text"]`, `"output_modalities": ["text"]`).
 
 ### 1.3 Test a prompt against a specific model
+
 ```bash
 curl -s -X POST "https://api.groq.com/openai/v1/chat/completions" \
   -H "Authorization: Bearer $GROQ_API_KEY" \
@@ -62,6 +65,7 @@ from your actual list rather than guessing a name from memory or docs.
 ## 2. OpenRouter
 
 ### 2.1 Get an API key
+
 1. Go to https://openrouter.ai/keys
 2. Sign in / create an account.
 3. Create a new key.
@@ -71,6 +75,7 @@ from your actual list rather than guessing a name from memory or docs.
    ```
 
 ### 2.2 Check available models
+
 ```bash
 curl -s "https://openrouter.ai/api/v1/models" \
   -H "Authorization: Bearer $OPENROUTER_API_KEY"
@@ -82,6 +87,7 @@ some models have free and paid variants with different slugs (e.g. a `:free`
 suffix that can later be retired).
 
 ### 2.3 Test a prompt against a specific model
+
 ```bash
 curl -s -X POST "https://openrouter.ai/api/v1/chat/completions" \
   -H "Authorization: Bearer $OPENROUTER_API_KEY" \
@@ -101,6 +107,7 @@ suffix). Use the suggested slug directly.
 ## 3. Gemini (Google AI)
 
 ### 3.1 Get an API key
+
 1. Go to https://aistudio.google.com/apikey
 2. Sign in / create an account.
 3. Click **Create API key**.
@@ -113,6 +120,7 @@ suffix). Use the suggested slug directly.
    need to get one from the link above.
 
 ### 3.2 Check available models
+
 ```bash
 curl -s "https://generativelanguage.googleapis.com/v1beta/models?key=$GEMINI_API_KEY"
 ```
@@ -123,6 +131,7 @@ field. For a normal text chat test, look for entries that include
 for embeddings, TTS, or image generation unless that's what you're testing).
 
 ### 3.3 Test a prompt against a specific model
+
 ```bash
 curl -s -X POST \
   "https://generativelanguage.googleapis.com/v1beta/models/MODEL_ID:generateContent?key=$GEMINI_API_KEY" \
@@ -147,13 +156,13 @@ bit and retry, or pick a less popular / lite model to sidestep the spike.
 
 ## 4. Common errors across all three providers
 
-| Error | Meaning | Fix |
-|---|---|---|
-| `model_not_found` / 404 "does not exist or you do not have access" | Model renamed, retired, or gated to a different plan | Re-run the "check available models" step for that provider and pick a current ID |
-| 404 "no longer available to new users" (Gemini) | Model deprecated but key still grandfathered in some cases | Use the replacement model named in the error, or a `-latest` alias |
-| 404 "unavailable for free" (OpenRouter) | Free-tier slug retired | Use the slug suggested in the error message (usually without `:free`) |
-| 503 "high demand" / `UNAVAILABLE` | Provider-side overload, temporary | Retry later, or use a less-contested model |
-| Hangs for 1–2+ minutes with a vague error at the end | Request is failing and silently retrying with backoff (common in Inngest's `step.ai.infer`) | Test the raw provider API with `curl` directly first — it fails/succeeds in seconds and shows the real error, instead of waiting out retries |
+| Error                                                              | Meaning                                                                                     | Fix                                                                                                                                          |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_not_found` / 404 "does not exist or you do not have access" | Model renamed, retired, or gated to a different plan                                        | Re-run the "check available models" step for that provider and pick a current ID                                                             |
+| 404 "no longer available to new users" (Gemini)                    | Model deprecated but key still grandfathered in some cases                                  | Use the replacement model named in the error, or a `-latest` alias                                                                           |
+| 404 "unavailable for free" (OpenRouter)                            | Free-tier slug retired                                                                      | Use the slug suggested in the error message (usually without `:free`)                                                                        |
+| 503 "high demand" / `UNAVAILABLE`                                  | Provider-side overload, temporary                                                           | Retry later, or use a less-contested model                                                                                                   |
+| Hangs for 1–2+ minutes with a vague error at the end               | Request is failing and silently retrying with backoff (common in Inngest's `step.ai.infer`) | Test the raw provider API with `curl` directly first — it fails/succeeds in seconds and shows the real error, instead of waiting out retries |
 
 **General rule:** when something that used to work suddenly breaks, don't
 guess a fix from memory or old docs — query the provider's own "list models"

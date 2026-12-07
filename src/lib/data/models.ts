@@ -36,6 +36,7 @@ export const DEFAULT_MODEL_ID: ModelId = "gpt-oss-120b";
 export const MODEL_OPTIONS = Object.entries(MODELS).map(([id, m]) => ({
   id: id as ModelId,
   label: m.label,
+  provider: m.provider,
 }));
 
 export function isModelId(id: unknown): id is ModelId {

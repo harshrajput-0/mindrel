@@ -13,7 +13,6 @@ interface ContactFormProps {
   onSubmit?: (values: ContactFormValues) => void;
 }
 
-
 export function ContactForm({ onSubmit }: ContactFormProps) {
   const { values, showError, submitted, updateField, handleSubmit } = useContactForm(onSubmit);
 
@@ -28,7 +27,7 @@ export function ContactForm({ onSubmit }: ContactFormProps) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-1 basis-90 flex-col gap-3.5" noValidate>
       <div>
-        <Label htmlFor="name" className="mb-1.5 block text-[12.5px] text-muted-foreground">
+        <Label htmlFor="name" className="text-muted-foreground mb-1.5 block text-[12.5px]">
           Name
         </Label>
         <Input
@@ -40,7 +39,7 @@ export function ContactForm({ onSubmit }: ContactFormProps) {
       </div>
 
       <div>
-        <Label htmlFor="email" className="mb-1.5 block text-[12.5px] text-muted-foreground">
+        <Label htmlFor="email" className="text-muted-foreground mb-1.5 block text-[12.5px]">
           Email
         </Label>
         <Input
@@ -53,7 +52,7 @@ export function ContactForm({ onSubmit }: ContactFormProps) {
       </div>
 
       <div>
-        <Label htmlFor="message" className="mb-1.5 block text-[12.5px] text-muted-foreground">
+        <Label htmlFor="message" className="text-muted-foreground mb-1.5 block text-[12.5px]">
           Message
         </Label>
         <Textarea
@@ -65,9 +64,9 @@ export function ContactForm({ onSubmit }: ContactFormProps) {
         />
       </div>
 
-      {showError && <p className="text-sm text-destructive">{contactErrorMessage}</p>}
+      {showError && <p className="text-destructive text-sm">{contactErrorMessage}</p>}
 
-      <Button type="submit" >Send message</Button>
+      <Button type="submit">Send message</Button>
     </form>
   );
 }
