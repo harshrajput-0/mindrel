@@ -4,9 +4,8 @@ import { useTRPC } from "@/trpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_MODEL_ID, ModelId } from "@/lib/data/models";
 import { readChatEvents } from "@/lib/chat-events";
+import { GIVE_UP_AFTER_MS, POLL_EVERY_MS } from "@/lib/constants";
 
-const POLL_EVERY_MS = 1500; // ask "how is the build going?" every 1.5 seconds
-const GIVE_UP_AFTER_MS = 10 * 60 * 1000; // stop waiting after 10 minutes
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // The reply that is being written right now (used by the stop button)

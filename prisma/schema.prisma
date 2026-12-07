@@ -12,7 +12,6 @@ datasource db {
   provider = "postgresql"
 }
 
-
 model User {
   id    Int     @id @default(autoincrement())
   email String  @unique
@@ -32,18 +31,18 @@ model Post {
 // One row per message sent to the code agent.
 // The Inngest function fills in url / summary / files when it finishes.
 model Run {
-  id        String   @id @default(cuid())
-  prompt    String
-  modelId   String
-  status    String   @default("running") // "running" | "done" | "error"
-  url       String?
-  summary   String?
-  files     Json?
-  error     String?
-  sandboxId     String? // the sandbox this run built in (reused by the next message)
-  previousRunId String? // the run whose app this run continues; empty = a brand new app
-  createdAt DateTime @default(now())
-  finishedAt DateTime?
+  id            String    @id @default(cuid())
+  prompt        String
+  modelId       String
+  status        String    @default("running") // "running" | "done" | "error"
+  url           String?
+  summary       String?
+  files         Json?
+  error         String?
+  sandboxId     String?
+  previousRunId String?
+  createdAt     DateTime  @default(now())
+  finishedAt    DateTime?
 }
 
 // One row per thing the agent does (create sandbox, write a file, run a command).

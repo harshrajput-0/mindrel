@@ -3,13 +3,18 @@ import { createTool } from "@inngest/agent-kit";
 import { getSandbox } from "@/lib/sandbox";
 import { z } from "zod";
 import { startStep, finishStep } from "./steps";
+import {
+  APP_DIR,
+  STEP_FILE_MAX_CHARS,
+  STEP_LOG_MAX_CHARS,
+  TOOL_OUTPUT_MAX_CHARS,
+} from "@/lib/constants";
 
-const MAX_OUTPUT_CHARS = 6000;
-const ROOT = "/home/user/app";
+const ROOT = APP_DIR;
 const resolvePath = (p: string) => (p.startsWith("/") ? p : `${ROOT}/${p}`);
 
 // Keep the END of long output: errors and results are usually at the bottom
-function truncateTail(text: string, max = MAX_OUTPUT_CHARS) {
+function truncateTail(text: string, max = TOOL_OUTPUT_MAX_CHARS) {
   if (text.length <= max) return text;
   return `...[truncated ${text.length - max} chars]...\n` + text.slice(-max);
 }
@@ -19,7 +24,7 @@ const shorten = (text: string, max = 50) =>
   text.length > max ? `${text.slice(0, max - 3)}...` : text;
 
 // Keep the START of long file content
-function truncateHead(text: string, max = MAX_OUTPUT_CHARS) {
+function truncateHead(text: string, max = TOOL_OUTPUT_MAX_CHARS) {
   if (text.length <= max) return text;
   return text.slice(0, max) + `\n...[truncated ${text.length - max} chars]...`;
 }
@@ -46,12 +51,12 @@ export const terminal = createTool({
           onStderr: (d: string) => {buffers.stderr += d},
         });
 
-        await finishStep(stepId, "done", `$ ${command}\n${truncateTail(result.stdout, 2000)}`);
+        await finishStep(stepId, "done", `$ ${command}\n${truncateTail(result.stdout, STEP_LOG_MAX_CHARS)}`);
         return truncateTail(result.stdout);
       } catch (e) {
         // Return error so model can read it and correct itself
         const message = truncateTail(`Command failed: ${e}\nstdout: ${buffers.stdout}\nstderr: ${buffers.stderr}`);
-        await finishStep(stepId, "error", `$ ${command}\n${truncateTail(message, 2000)}`);
+        await finishStep(stepId, "error", `$ ${command}\n${truncateTail(message, STEP_LOG_MAX_CHARS)}`);
         return message;
       }
     });
@@ -84,7 +89,7 @@ export const createOrUpdateFiles = createTool({
           currentStep = await startStep(runId, `Writing ${f.path}`, `Retrying ${f.path}`);
           await sbx.files.write(resolvePath(f.path), f.content);
           next[f.path] = f.content;
-          await finishStep(currentStep, "done", truncateHead(f.content, 3000));
+          await finishStep(currentStep, "done", truncateHead(f.content, STEP_FILE_MAX_CHARS));
           currentStep = null;
         }
 

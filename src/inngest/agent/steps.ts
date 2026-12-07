@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { STEP_DETAIL_MAX_CHARS } from "@/lib/constants";
 
 // These save what the agent is doing so the chat can show it.
 // If there is no runId (for example a test trigger) they do nothing.
@@ -32,7 +33,7 @@ export async function finishStep(
   if (id === null) return;
   await prisma.runStep.update({
     where: { id },
-    data: { status, detail: detail?.slice(0, 3000) },
+    data: { status, detail: detail?.slice(0, STEP_DETAIL_MAX_CHARS) },
   });
 }
 
