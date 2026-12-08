@@ -32,9 +32,7 @@ export function resultsToPrompt(results: WebResult[]): string {
   if (results.length === 0) {
     return "\n\nA web search found nothing. Say that you could not find anything online.";
   }
-  const list = results
-    .map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${r.content}`)
-    .join("\n\n");
+  const list = results.map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${r.content}`).join("\n\n");
   return (
     "\n\nYou searched the web. Use these results to answer, and mention the source " +
     "number like [1] when you use one. If the results do not answer the question, say so.\n\n" +
