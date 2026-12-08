@@ -1,7 +1,14 @@
+export interface SourceLink {
+  title: string;
+  url: string;
+}
+
 // What the server sends to the browser while a reply is streaming.
 export type ChatEvent =
   | { type: "mode"; mode: "chat" }
   | { type: "mode"; mode: "build"; runId: string }
+  | { type: "search"; query: string; kind: "search" | "read" } // searching the web, or reading a pasted link
+  | { type: "sources"; sources: SourceLink[] } // pages the answer is based on
   | { type: "thought"; text: string }
   | { type: "text"; text: string }
   | { type: "error"; message: string };

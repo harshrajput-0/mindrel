@@ -1,7 +1,7 @@
 import { createAgent, createNetwork } from "@inngest/agent-kit";
 import { AgentState } from "./type";
 import { PROMPT } from "./prompt";
-import { createOrUpdateFiles, readFiles, terminal } from "./tools";
+import { createOrUpdateFiles, readFiles, terminal, webSearch } from "./tools";
 import { getModel } from "./models";
 import type { ModelId } from "@/lib/data/models";
 import { AGENT_MAX_ITERATIONS } from "@/lib/constants";
@@ -21,7 +21,7 @@ export function createCodeNetwork(modelId: ModelId) {
 
     model: getModel(modelId),
 
-    tools: [terminal, createOrUpdateFiles, readFiles],
+    tools: [terminal, createOrUpdateFiles, readFiles, webSearch],
 
     lifecycle: {
       onResponse: async ({ result, network }) => {

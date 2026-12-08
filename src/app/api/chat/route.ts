@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { isModelId } from "@/lib/data/models";
 import { decideMode, wantsNewApp } from "@/lib/chat-router";
 import { CHAT_SYSTEM, streamModel } from "@/lib/llm";
+import { searchWeb, extractPages, resultsToPrompt, pagesToPrompt } from "@/lib/tavily";
+import { wantsWebSearch, makeSearchQuery, findUrls } from "@/lib/web-search";
 import type { ChatEvent } from "@/lib/chat-events";
 
 // export const dynamic = "force-dynamic";
@@ -59,7 +61,42 @@ export async function POST(req: Request) {
           send({ type: "mode", mode: "build", runId: run.id });
         } else {
           send({ type: "mode", mode: "chat" });
-          for await (const part of streamModel(modelId, messages, CHAT_SYSTEM, req.signal)) {
+
+          // Web access: read pasted links, or search the web if the user asked for it
+          const latest = messages[messages.length - 1].content;
+          const urls = findUrls(latest);
+          let system = CHAT_SYSTEM;
+
+          if (urls.length > 0 || wantsWebSearch(latest)) {
+            try {
+              if (urls.length > 0) {
+                // 1) The user pasted a link -> read that page
+                send({ type: "search", query: urls[0].replace(/^https?:\/\//, ""), kind: "read" });
+                const pages = await extractPages(urls, req.signal);
+                send({
+                  type: "sources",
+                  sources: pages.map((p) => ({ title: p.title, url: p.url })),
+                });
+                system += pagesToPrompt(pages);
+              } else {
+                // 2) The user asked to search the web -> search
+                const query = await makeSearchQuery(messages);
+                send({ type: "search", query, kind: "search" });
+                const results = await searchWeb(query, req.signal);
+                send({
+                  type: "sources",
+                  sources: results.map((r) => ({ title: r.title, url: r.url })),
+                });
+                system += resultsToPrompt(results);
+              }
+            } catch (err) {
+              if (req.signal.aborted) return;
+              console.error("Web access failed:", err);
+              system += "\n\nReading the web failed. Tell the user you could not do it right now.";
+            }
+          }
+
+          for await (const part of streamModel(modelId, messages, system, req.signal)) {
             send(part);
           }
         }

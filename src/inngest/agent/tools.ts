@@ -3,6 +3,7 @@ import { createTool } from "@inngest/agent-kit";
 import { getSandbox } from "@/lib/sandbox";
 import { z } from "zod";
 import { startStep, finishStep } from "./steps";
+import { searchWeb } from "@/lib/tavily";
 import {
   APP_DIR,
   STEP_FILE_MAX_CHARS,
@@ -149,6 +150,45 @@ export const readFiles = createTool({
         const message = e instanceof Error ? e.message : String(e);
         await finishStep(stepId, "error", message);
         return `Error: ${message}`;
+      }
+    });
+  },
+});
+
+export const webSearch = createTool({
+  name: "webSearch",
+  description:
+    "Search the web for up-to-date information you do not know, such as a package's current " +
+    "API, latest version or setup steps. Do not use it for things you already know.",
+  parameters: z.object({
+    query: z.string().describe("A short search query"),
+  }),
+
+  handler: async ({ query }, { network, step }) => {
+    return await step?.run("webSearch", async () => {
+      const stepId = await startStep(
+        network.state.data.runId,
+        `Searching the web: ${shorten(query)}`,
+      );
+
+      try {
+        const results = await searchWeb(query);
+
+        if (results.length === 0) {
+          await finishStep(stepId, "done", "No results found");
+          return "No results found.";
+        }
+
+        // Show the pages in the chat, and give the text to the agent
+        await finishStep(stepId, "done", results.map((r) => `${r.title}\n${r.url}`).join("\n\n"));
+        return truncateHead(
+          results.map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${r.content}`).join("\n\n"),
+        );
+      } catch (e) {
+        // Return the error so the agent can carry on without search
+        const message = e instanceof Error ? e.message : String(e);
+        await finishStep(stepId, "error", message);
+        return `Search failed: ${message}. Continue without it.`;
       }
     });
   },

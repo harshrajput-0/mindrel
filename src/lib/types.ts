@@ -3,6 +3,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import type { ModelId } from "@/lib/data/models";
+import type { SourceLink } from "@/lib/chat-events";
 
 export interface NavLink {
   label: string;
@@ -97,6 +98,9 @@ export interface ChatMessage {
   steps?: BuildStep[]; // build activity
   buildSeconds?: number; // how long the build took
   stopped?: boolean; // the user pressed stop
+  searchQuery?: string; // what we searched the web for (or the link we read)
+  searchKind?: "search" | "read";
+  sources?: SourceLink[]; // web pages the answer is based on
   createdAt: number;
 }
 
