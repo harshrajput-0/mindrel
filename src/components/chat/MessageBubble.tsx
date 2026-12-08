@@ -5,12 +5,13 @@ import {
   AttachmentContent,
   AttachmentTitle,
 } from "@/components/ui/attachment";
-import { File } from "lucide-react";
+import { File, Globe, Link2 } from "lucide-react";
 import type { ChatMessage } from "@/lib/types";
 import { MODELS } from "@/lib/data/models";
 import { ArtifactCard } from "./ArtifactCard";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { ThinkingBlock } from "./ThinkingBlock";
+import { SourcesList } from "./SourcesList";
 import { BuildActivity } from "./BuildActivity";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,9 @@ export function MessageBubble({ message, openId, onOpenArtifact, onRetry }: Mess
     // Waiting for the first word of the answer
     const isThinking = isWorking && !isBuild && !message.content;
     const isStreaming = isWorking && !isBuild && !!message.content;
-    const showThoughts = !isBuild && (isThinking || !!message.thought);
+    // If we searched the web and the model sent no thoughts, the search row replaces "Thinking..."
+    const searchReplacesThinking = !!message.searchQuery && !message.thought;
+    const showThoughts = !isBuild && !searchReplacesThinking && (isThinking || !!message.thought);
 
     return (
       <div className="flex w-full flex-col gap-3">
@@ -66,6 +69,22 @@ export function MessageBubble({ message, openId, onOpenArtifact, onRetry }: Mess
             seconds={message.thoughtSeconds}
             isThinking={isThinking}
           />
+        )}
+
+        {/* Web search: what we are searching for */}
+        {message.searchQuery && (
+          <div className="text-muted-foreground flex items-center gap-2 text-[13px]">
+            {message.searchKind === "read" ? (
+              <Link2 className={cn("size-3.5 shrink-0", isThinking && "animate-pulse")} />
+            ) : (
+              <Globe className={cn("size-3.5 shrink-0", isThinking && "animate-pulse")} />
+            )}
+            <span className="truncate">
+              {message.searchKind === "read"
+                ? `${message.sources ? "Read" : "Reading"} ${message.searchQuery}`
+                : `${message.sources ? "Searched the web for" : "Searching the web for"} “${message.searchQuery}”`}
+            </span>
+          </div>
         )}
 
         {/* Build: the list of steps */}
@@ -91,6 +110,11 @@ export function MessageBubble({ message, openId, onOpenArtifact, onRetry }: Mess
           ) : (
             <MarkdownMessage text={message.content} streaming={isStreaming} />
           ))}
+
+        {/* Web search: the pages the answer is based on */}
+        {message.sources && message.sources.length > 0 && message.status !== "working" && (
+          <SourcesList sources={message.sources} />
+        )}
 
         {message.status === "error" && (
           <div>

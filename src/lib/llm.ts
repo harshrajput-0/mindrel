@@ -35,6 +35,9 @@ function geminiRequest(
         role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.content }],
       })),
+      // Ask Gemini to send a short summary of its thinking (only when streaming to the chat,
+      // so quick helper calls like the search-query writer don't get thoughts mixed in)
+      generationConfig: stream ? { thinkingConfig: { includeThoughts: true } } : undefined,
     },
   };
 }

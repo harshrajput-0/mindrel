@@ -225,6 +225,14 @@ export function useChat() {
           updateMessage(replyId, { kind: "chat" });
         }
 
+        if (event.type === "search") {
+          updateMessage(replyId, { searchQuery: event.query, searchKind: event.kind });
+        }
+
+        if (event.type === "sources") {
+          updateMessage(replyId, { sources: event.sources });
+        }
+
         if (event.type === "thought") {
           thought += event.text;
           updateMessage(replyId, { thought });
