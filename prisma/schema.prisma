@@ -43,6 +43,24 @@ model Run {
   previousRunId String?
   createdAt     DateTime  @default(now())
   finishedAt    DateTime?
+
+  // Who owns this run (an anonymous browser id for now, real users later).
+  // Old runs have no owner: they can be viewed, but not zipped or sent live.
+  ownerId String?
+
+  // Phase 1 writes files only (mode "files"). "Go live" runs the app in a sandbox (mode "sandbox").
+  mode       String  @default("files") // "files" | "sandbox"
+  liveStatus String  @default("idle") // "idle" | "running" | "done" | "error"
+  liveUrl    String?
+  liveError  String?
+
+  @@index([ownerId])
+}
+
+// Settings for one anonymous owner (the browser cookie). Moves to the User model when real login is added.
+model OwnerSettings {
+  ownerId     String  @id
+  liveSandbox Boolean @default(false) // run "go live" automatically after each build
 }
 
 // One row per thing the agent does (create sandbox, write a file, run a command).
