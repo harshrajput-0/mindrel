@@ -14,7 +14,7 @@ function formatTime(seconds?: number) {
 
 // A step is a retry when an earlier step with the same label already failed.
 // attempt = 1 for the first try, 2 for the first retry, and so on.
-function withAttempts(steps: BuildStep[]) {
+export function withAttempts(steps: BuildStep[]) {
   const failed: Record<string, number> = {};
   return steps.map((step) => {
     const attempt = (failed[step.label] ?? 0) + 1;
@@ -24,7 +24,7 @@ function withAttempts(steps: BuildStep[]) {
 }
 
 // One line: icon + label. Click to see the command output, code, or error.
-function StepRow({ step, attempt }: { step: BuildStep; attempt: number }) {
+export function StepRow({ step, attempt }: { step: BuildStep; attempt: number }) {
   const isError = step.status === "error";
   const [open, setOpen] = useState(isError);
   const [prevIsError, setPrevIsError] = useState(isError);

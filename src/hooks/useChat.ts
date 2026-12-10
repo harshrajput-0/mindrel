@@ -4,7 +4,7 @@ import { useTRPC } from "@/trpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_MODEL_ID, ModelId } from "@/lib/data/models";
 import { readChatEvents } from "@/lib/chat-events";
-import { GIVE_UP_AFTER_MS, POLL_EVERY_MS } from "@/lib/constants";
+import { GIVE_UP_AFTER_MS, LIVE_GIVE_UP_AFTER_MS, POLL_EVERY_MS } from "@/lib/constants";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -74,6 +74,7 @@ export function useChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [modelId, setModelId] = useState<ModelId>(DEFAULT_MODEL_ID);
   const currentRef = useRef<CurrentReply | null>(null);
+  const followingLiveRef = useRef(new Set<string>()); // runs whose "go live" we are already watching
 
   // For artifact
   const [openId, setOpenId] = useState<string | null>(null);
@@ -104,6 +105,62 @@ export function useChat() {
     );
   };
 
+  // Shows a "go live" problem on the artifact
+  const setLiveError = (messageId: string, message: string) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.artifact
+          ? { ...m, artifact: { ...m.artifact, liveStatus: "error", liveError: message } }
+          : m,
+      ),
+    );
+  };
+
+  // Phase 2: after the build is done, keep asking while the app is going live
+  // (installing, building, fixing errors, starting the server).
+  const followLive = async (messageId: string, runId: string) => {
+    if (followingLiveRef.current.has(runId)) return; // already watching this run
+    followingLiveRef.current.add(runId);
+
+    try {
+      const startedAt = Date.now();
+      while (Date.now() - startedAt < LIVE_GIVE_UP_AFTER_MS) {
+        await sleep(POLL_EVERY_MS);
+        const run = await queryClient.fetchQuery(
+          trpc.chat.getRun.queryOptions({ runId }, { staleTime: 0 }),
+        );
+
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId && m.artifact
+              ? {
+                  ...m,
+                  steps: run.steps,
+                  artifact: {
+                    ...m.artifact,
+                    files: run.files,
+                    liveStatus: run.liveStatus,
+                    liveUrl: run.liveUrl,
+                    liveError: run.liveError,
+                    liveSteps: run.liveSteps,
+                  },
+                }
+              : m,
+          ),
+        );
+
+        if (run.liveStatus !== "running") return;
+      }
+
+      // The server never finished. Show an error with a "Try again" button instead of "running" forever.
+      setLiveError(messageId, "Going live is taking too long. Please try again.");
+    } catch {
+      setLiveError(messageId, "Lost the connection while going live. Please try again.");
+    } finally {
+      followingLiveRef.current.delete(runId);
+    }
+  };
+
   // Build: the agent runs in the background, so we keep asking how it is going
   const waitForBuild = async (current: CurrentReply, runId: string, prompt: string) => {
     const replyId = current.replyId;
@@ -127,11 +184,17 @@ export function useChat() {
           artifact: {
             runId,
             title: prompt.length > 40 ? `${prompt.slice(0, 40)}...` : prompt,
-            url: run.url ?? "",
             files: run.files,
+            liveStatus: run.liveStatus,
+            liveUrl: run.liveUrl,
+            liveError: run.liveError,
+            liveSteps: run.liveSteps,
+            canManage: run.canManage,
           },
         });
         setOpenId(replyId);
+        // "Live sandbox" is on: the server already started going live, so keep watching it
+        if (run.liveStatus === "running") void followLive(replyId, runId);
         return;
       }
 
@@ -153,6 +216,37 @@ export function useChat() {
       content: "This is taking too long. Please try again.",
     });
   };
+
+  // [Run in sandbox] and [Try again]: ask the server to start going live.
+  // The server checks that this run is yours and that it is not already going live.
+  const runLive = async (messageId: string) => {
+    const message = messages.find((m) => m.id === messageId);
+    const artifact = message?.artifact;
+    if (!artifact || artifact.liveStatus === "running") return;
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.artifact
+          ? {
+              ...m,
+              artifact: { ...m.artifact, liveStatus: "running", liveError: null, liveSteps: [] },
+            }
+          : m,
+      ),
+    );
+
+    try {
+      const res = await fetch(`/api/runs/${artifact.runId}/go-live`, { method: "POST" });
+      if (!res.ok) throw new Error("Could not start");
+      await followLive(messageId, artifact.runId);
+    } catch {
+      setLiveError(messageId, "Could not start the sandbox. Please try again.");
+    }
+  };
+
+  // [Not now]: hide the question under the artifact (the panel still offers "Run live")
+  const dismissLiveQuestion = (messageId: string) =>
+    updateMessage(messageId, { liveQuestionHidden: true });
 
   // "base" is the conversation before this message (used by retry)
   const sendMessage = async (text: string, files: File[] = [], base: ChatMessage[] = messages) => {
@@ -317,5 +411,7 @@ export function useChat() {
     openId,
     openArtifact,
     setOpenId,
+    runLive,
+    dismissLiveQuestion,
   };
 }

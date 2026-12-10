@@ -1,22 +1,30 @@
 import { DEFAULT_MODEL_ID, isModelId } from "@/lib/data/models";
 import { inngest } from "../client";
 import { NonRetriableError } from "inngest";
-import { createNextjsDockerSandboxSteps } from "@/lib/sandbox";
 import { createState } from "@inngest/agent-kit";
 import { AgentState } from "./type";
 import { createCodeNetwork } from "./code-agent";
 import { prisma } from "@/lib/prisma";
-import { trackStep } from "./steps";
+import { markRunFailed } from "./steps";
+import { STARTER_FILES } from "@/lib/nextjs-starter";
+import { onlySafeFiles } from "@/lib/files";
 
-// What we load from the run before this one
-type PreviousRun = { sandboxId: string; files: Record<string, string> };
-
+// PHASE 1: the agent writes the files. No sandbox, no terminal, so it is fast.
+// The files live in memory while the agent works and are saved on the Run at the end.
+// "Go live" (phase 2, see go-live.ts) is a separate step.
 export const codeAgentFunction = inngest.createFunction(
   {
     id: "code-agent",
     triggers: { event: "code-agent/run" },
     // For Stopping the task
     cancelOn: [{ event: "code-agent/cancel", match: "data.runId" }],
+    // One more try if the function dies in an unexpected way
+    retries: 1,
+    // Runs when the function has failed for good (retries used up). The chat must never hang on "running".
+    onFailure: async ({ event, error, step }) => {
+      const runId: string | undefined = event.data.event.data.runId;
+      await step.run("mark-run-failed", () => markRunFailed(runId, error.message));
+    },
   },
   async ({ event, step }) => {
     const modelId = event.data.modelId ?? DEFAULT_MODEL_ID;
@@ -29,136 +37,96 @@ export const codeAgentFunction = inngest.createFunction(
         throw new NonRetriableError(`Unknown Model: ${modelId}`);
       }
 
-      // Continuing an app? Load the sandbox and files from the run before
+      // Continuing an app? Load the files from the run before.
+      // (The chat route already checked that this run belongs to the same owner.)
       const previousRunId: string | undefined = event.data.previousRunId;
-      const previous: PreviousRun | null = previousRunId
-        ? await step.run("load-previous", async (): Promise<PreviousRun | null> => {
+      const previousFiles: Record<string, string> = previousRunId
+        ? await step.run("load-previous", async () => {
             const r = await prisma.run.findUnique({
               where: { id: previousRunId },
-              select: { sandboxId: true, files: true },
+              select: { files: true },
             });
-            if (!r?.sandboxId) return null;
-            return { sandboxId: r.sandboxId, files: (r.files ?? {}) as Record<string, string> };
+            return onlySafeFiles((r?.files ?? {}) as Record<string, string>);
           })
-        : null;
-      const previousFiles = previous?.files ?? {};
+        : {};
+      const hasPrevious = Object.keys(previousFiles).length > 0;
 
-      // Is the old sandbox still alive? (they time out after a while)
-      const canReuse = previous
-        ? await step.run("check-sandbox", () =>
-            createNextjsDockerSandboxSteps.reuse(previous.sandboxId),
-          )
-        : false;
-
-      let sandboxId: string;
-
-      if (previous && canReuse) {
-        // Same sandbox, same app: just keep building
-        sandboxId = previous.sandboxId;
-        await step.run("reuse-sandbox", () => trackStep(runId, "Reusing sandbox", async () => {}));
-      } else {
-        const created = await step.run("create-sandbox", () =>
-          trackStep(
-            runId,
-            "Creating sandbox",
-            () => createNextjsDockerSandboxSteps.create(),
-            (r) => `sandbox: ${r.sandboxId}`,
-          ),
-        );
-        sandboxId = created.sandboxId;
-
-        await step.run("scaffold-nextjs-app", () =>
-          trackStep(runId, "Setting up Next.js", () =>
-            createNextjsDockerSandboxSteps.scaffold(sandboxId),
-          ),
-        );
-
-        // The old sandbox is gone, so put the saved files back
-        if (previous) {
-          await step.run("restore-files", () =>
-            trackStep(runId, "Restoring your app", () =>
-              createNextjsDockerSandboxSteps.restoreFiles(sandboxId, previousFiles),
-            ),
-          );
-        }
-      }
-
-      // Remember which sandbox this run used, so the next message can reuse it
-      if (runId) {
-        await step.run("save-sandbox", () =>
-          prisma.run.update({ where: { id: runId }, data: { sandboxId } }),
-        );
-      }
+      // Start from the starter project. Earlier files go on top (old runs only saved the files the agent wrote).
+      const startFiles = { ...STARTER_FILES, ...previousFiles };
 
       const state = createState<AgentState>({
-        sandboxId,
         summary: "",
-        files: { ...previousFiles }, // keep earlier files so the app view lists all of them
+        files: { ...startFiles },
         runId,
       });
 
       // For a follow-up, tell the agent the app already exists
-      const prompt = previous
+      const prompt = hasPrevious
         ? `The app already exists in this project (files: ${Object.keys(previousFiles).join(", ")}). ` +
           `Change it as asked below. Keep everything else working and do not start over. ` +
-          `If a package is missing, run npm install.\n\n${event.data.prompt}`
+          `If a package is missing, add it to package.json dependencies.\n\n${event.data.prompt}`
         : event.data.prompt;
 
-      const network = createCodeNetwork(modelId);
+      const network = createCodeNetwork(modelId, "files");
       const result = await network.run(prompt, { state });
 
       // The agent must have written something new, otherwise there is nothing to show
       const files = result.state.data.files;
-      const wroteSomething = Object.entries(files).some(([p, c]) => previousFiles[p] !== c);
+      const wroteSomething = Object.entries(files).some(([p, c]) => startFiles[p] !== c);
       if (!wroteSomething) {
         throw new NonRetriableError("The agent finished without writing any files.");
       }
 
-      await step.run("start-server", () =>
-        trackStep(runId, "Starting server", () =>
-          createNextjsDockerSandboxSteps.startServer(sandboxId),
-        ),
-      );
-
-      const url = await step.run("get-preview-url", () =>
-        trackStep(
-          runId,
-          "Starting preview",
-          () => createNextjsDockerSandboxSteps.getPreviewUrl(sandboxId),
-          (link) => link,
-        ),
-      );
-
       // Remove the <task_summary> tags so the chat shows clean text
       const summary = result.state.data.summary.replace(/<\/?task_summary>/g, "").trim();
 
-      // Save the result so the frontend can pick it up
-      if (runId) {
-        await step.run("save-result", () =>
-          prisma.run.update({
-            where: { id: runId },
-            data: { status: "done", url, summary, files, finishedAt: new Date() },
-          }),
-        );
-      }
+      // Save the files and finish phase 1. The SERVER reads the owner's "Live sandbox"
+      // setting here (never a flag from the browser). If it is on, the run is marked
+      // "running" right away, so the chat never shows the "run it live?" question.
+      const goLiveNow = runId
+        ? await step.run("save-result", async () => {
+            const run = await prisma.run.findUnique({
+              where: { id: runId },
+              select: { ownerId: true },
+            });
+            const settings = run?.ownerId
+              ? await prisma.ownerSettings.findUnique({ where: { ownerId: run.ownerId } })
+              : null;
+            const auto = settings?.liveSandbox === true;
 
-      return { modelId, url, summary, files };
-    } catch (e) {
-      if (runId) {
-        const message = e instanceof Error ? e.message : String(e);
+            await prisma.run.update({
+              where: { id: runId },
+              data: {
+                status: "done",
+                summary,
+                files,
+                finishedAt: new Date(),
+                mode: "files",
+                liveStatus: auto ? "running" : "idle",
+                liveUrl: null,
+                liveError: null,
+              },
+            });
+            return auto;
+          })
+        : false;
 
-        await step.run("save-error", async () => {
-          // Anything still "running" did not finish
-          await prisma.runStep.updateMany({
-            where: { runId, status: "running" },
-            data: { status: "error" },
-          });
-          await prisma.run.update({
-            where: { id: runId },
-            data: { status: "error", error: message, finishedAt: new Date() },
-          });
+      if (runId && goLiveNow) {
+        await step.sendEvent("start-go-live", {
+          name: "code-agent/go-live",
+          data: { runId, auto: true },
         });
       }
+
+      return { modelId, summary, files };
+    } catch (e) {
+      // Problems we expect (wrong model, nothing written) get a clear message right away.
+      // Anything unexpected is thrown again so Inngest can retry, and onFailure handles the end.
+      if (e instanceof NonRetriableError) {
+        await step.run("save-error", () => markRunFailed(runId, e.message));
+        return;
+      }
+      throw e;
     }
   },
 );

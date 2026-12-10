@@ -7,6 +7,7 @@ import { CHAT_SYSTEM, streamModel } from "@/lib/llm";
 import { searchWeb, extractPages, resultsToPrompt, pagesToPrompt } from "@/lib/tavily";
 import { wantsWebSearch, makeSearchQuery, findUrls } from "@/lib/web-search";
 import type { ChatEvent } from "@/lib/chat-events";
+import { getOrCreateOwner } from "@/lib/owner";
 
 // export const dynamic = "force-dynamic";
 
@@ -31,6 +32,9 @@ export async function POST(req: Request) {
     return Response.json({ error: "Unknown model" }, { status: 400 });
   }
 
+  // Who is this? (an anonymous browser id; a new cookie is sent below if there was none)
+  const { ownerId, setCookie } = await getOrCreateOwner();
+
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
@@ -47,13 +51,23 @@ export async function POST(req: Request) {
         if (mode === "build") {
           // Save a "running" Run and start the agent in the background
           const prompt = messages[messages.length - 1].content;
-          // Keep building on the same app (and sandbox) unless the user asks for a new one
-          const previousRunId =
+          // Keep building on the same app unless the user asks for a new one.
+          // The browser sends this id, so only accept a run that belongs to this owner.
+          let previousRunId =
             parsed.data.previousRunId && !wantsNewApp(prompt)
               ? parsed.data.previousRunId
               : undefined;
+          if (previousRunId) {
+            const mine = await prisma.run.findFirst({
+              where: { id: previousRunId, ownerId },
+              select: { id: true },
+            });
+            if (!mine) previousRunId = undefined;
+          }
 
-          const run = await prisma.run.create({ data: { prompt, modelId, previousRunId } });
+          const run = await prisma.run.create({
+            data: { prompt, modelId, previousRunId, ownerId },
+          });
           await inngest.send({
             name: "code-agent/run",
             data: { runId: run.id, prompt, modelId, previousRunId },
@@ -112,10 +126,11 @@ export async function POST(req: Request) {
     },
   });
 
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
-    },
+  const headers = new Headers({
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
   });
+  if (setCookie) headers.append("Set-Cookie", setCookie);
+
+  return new Response(stream, { headers });
 }

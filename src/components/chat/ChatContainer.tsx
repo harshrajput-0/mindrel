@@ -17,6 +17,8 @@ export function ChatContainer() {
     openId,
     openArtifact,
     setOpenId,
+    runLive,
+    dismissLiveQuestion,
   } = useChat();
   const hasMessages = messages.length > 0;
 
@@ -57,6 +59,8 @@ export function ChatContainer() {
           openId={openId}
           onOpenArtifact={setOpenId}
           onRetry={retry}
+          onRunLive={runLive}
+          onDismissLiveQuestion={dismissLiveQuestion}
         />
         <div className="bg-background shrink-0 px-4 pt-2 pb-4">
           <div className="mx-auto w-full max-w-3xl">{input}</div>
@@ -68,6 +72,7 @@ export function ChatContainer() {
           key={openArtifact.runId}
           artifact={openArtifact}
           onClose={() => setOpenId(null)}
+          onRunLive={() => openId && runLive(openId)}
         />
       )}
     </div>

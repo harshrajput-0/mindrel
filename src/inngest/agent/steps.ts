@@ -50,3 +50,33 @@ export async function trackStep<T>(
     throw e;
   }
 }
+
+// Marks a run (and any step still "running") as failed, so the chat never hangs on "running".
+// Only touches a run that is still running, so a finished or stopped run is not overwritten.
+export async function markRunFailed(runId: string | undefined, message: string) {
+  if (!runId) return;
+
+  await prisma.runStep.updateMany({
+    where: { runId, status: "running" },
+    data: { status: "error" },
+  });
+  await prisma.run.updateMany({
+    where: { id: runId, status: "running" },
+    data: { status: "error", error: message, finishedAt: new Date() },
+  });
+}
+
+// Marks a "go live" attempt as failed, so the preview card shows the error and a "Try again" button.
+// Only touches a run that is still going live, so a finished one is not overwritten.
+export async function markLiveFailed(runId: string | undefined, message: string) {
+  if (!runId) return;
+
+  await prisma.runStep.updateMany({
+    where: { runId, status: "running" },
+    data: { status: "error" },
+  });
+  await prisma.run.updateMany({
+    where: { id: runId, liveStatus: "running" },
+    data: { liveStatus: "error", liveError: message.slice(0, 2000) },
+  });
+}

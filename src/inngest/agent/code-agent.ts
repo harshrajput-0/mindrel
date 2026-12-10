@@ -1,16 +1,22 @@
 import { createAgent, createNetwork } from "@inngest/agent-kit";
 import { AgentState } from "./type";
-import { PROMPT } from "./prompt";
+import { PROMPT, REPAIR_PROMPT } from "./prompt";
 import { createOrUpdateFiles, readFiles, terminal, webSearch } from "./tools";
 import { getModel } from "./models";
 import type { ModelId } from "@/lib/data/models";
 import { AGENT_MAX_ITERATIONS } from "@/lib/constants";
+import { createOrUpdateFilesInMemory, readFilesInMemory } from "./memory-tools";
 
-export function createCodeNetwork(modelId: ModelId) {
+export type AgentMode = "files" | "sandbox";
+
+export function createCodeNetwork(modelId: ModelId, mode: AgentMode = "files") {
   const codeAgent = createAgent<AgentState>({
     name: "code-agent",
-    description: "An expert coding agent working in a sandbox",
-    system: PROMPT,
+    description:
+      mode === "files"
+        ? "An expert coding agent that writes the files of a Next.js app"
+        : "An expert coding agent fixing a build error in a sandbox",
+    system: mode === "files" ? PROMPT : REPAIR_PROMPT,
 
     // Model for single
     //   model: openai({
@@ -21,7 +27,10 @@ export function createCodeNetwork(modelId: ModelId) {
 
     model: getModel(modelId),
 
-    tools: [terminal, createOrUpdateFiles, readFiles, webSearch],
+    tools:
+      mode === "files"
+        ? [createOrUpdateFilesInMemory, readFilesInMemory, webSearch] // no terminal in phase 1
+        : [terminal, createOrUpdateFiles, readFiles, webSearch],
 
     lifecycle: {
       onResponse: async ({ result, network }) => {

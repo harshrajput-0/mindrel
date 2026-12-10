@@ -6,9 +6,12 @@ import { prisma } from "@/lib/prisma";
 export const chatRouter = createTRPCRouter({
   // The chat asks every second or two: "how is the build going?"
   // (Sending messages happens in src/app/api/chat/route.ts so it can stream.)
-  getRun: baseProcedure.input(z.object({ runId: z.string() })).query(async ({ input }) => {
+  getRun: baseProcedure.input(z.object({ runId: z.string() })).query(async ({ input, ctx }) => {
     const run = await prisma.run.findUnique({ where: { id: input.runId } });
     if (!run) throw new TRPCError({ code: "NOT_FOUND" });
+
+    const isOldRun = run.ownerId === null;
+    if (!isOldRun && run.ownerId !== ctx.ownerId) throw new TRPCError({ code: "NOT_FOUND" });
 
     const steps = await prisma.runStep.findMany({
       where: { runId: input.runId },
@@ -19,6 +22,21 @@ export const chatRouter = createTRPCRouter({
       ? Math.round((run.finishedAt.getTime() - run.createdAt.getTime()) / 1000)
       : null;
 
+    const toStep = (s: (typeof steps)[number]) => ({
+      id: s.id,
+      label: s.label,
+      detail: s.detail,
+      status: s.status as "running" | "done" | "error",
+    });
+
+    const liveStatus = (isOldRun ? "done" : run.liveStatus) as
+      "idle" | "running" | "done" | "error";
+    const liveUrl = run.liveUrl ?? (isOldRun ? run.url : null);
+
+    const liveSteps = run.finishedAt
+      ? steps.filter((s) => s.createdAt.getTime() > run.finishedAt!.getTime()).map(toStep)
+      : [];
+
     return {
       status: run.status,
       url: run.url,
@@ -26,12 +44,12 @@ export const chatRouter = createTRPCRouter({
       error: run.error,
       seconds,
       files: (run.files ?? {}) as Record<string, string>,
-      steps: steps.map((s) => ({
-        id: s.id,
-        label: s.label,
-        detail: s.detail,
-        status: s.status as "running" | "done" | "error",
-      })),
+      steps: steps.map(toStep),
+      liveStatus,
+      liveUrl,
+      liveError: run.liveError,
+      liveSteps,
+      canManage: !isOldRun,
     };
   }),
 });

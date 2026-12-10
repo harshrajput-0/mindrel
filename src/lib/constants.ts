@@ -13,11 +13,19 @@ export const APP_PORT = 3000;
 
 export const SCAFFOLD_TIMEOUT_MS = 2 * MINUTE; // Next.js app
 export const DOCKER_BUILD_TIMEOUT_MS = 3 * MINUTE; // Docker build
+// E2B stops a command after 60s unless we say otherwise, which kills npm install and builds.
+// So every sandbox command passes its own timeout.
+export const INSTALL_BUILD_TIMEOUT_MS = 4 * MINUTE; // npm install, npm run build, agent terminal
+export const QUICK_COMMAND_TIMEOUT_MS = 30_000; // short commands (pkill, ls, reading a log)
 
 // FOR SERVER PREVIEW
 export const SERVER_START_TIMEOUT_MS = 90_000; // Server to become availbale for preview
 export const SERVER_CHECK_TRIES = 30; // Attempt to check server availability
 export const SERVER_CHECK_EVERY_SEC = 2; // Delay between chek
+
+// ---------- Go live (phase 2) ----------
+export const MAX_REPAIR_ROUNDS = 3; // How many times the agent may try to fix a failing build
+export const BUILD_ERROR_TAIL_LINES = 40; // Last lines of the build output we keep
 
 // ---------- Agent ----------
 export const AGENT_MAX_ITERATIONS = 15; // Max steps the agent can take
@@ -29,3 +37,5 @@ export const STEP_DETAIL_MAX_CHARS = 3000; // Max limit for any step detail in t
 // ---------- Chat (browser) ----------
 export const POLL_EVERY_MS = 1500; // Interval for asking "how is the build going?"
 export const GIVE_UP_AFTER_MS = 10 * MINUTE; // Stop waiting for a build after this long
+export const LIVE_GIVE_UP_AFTER_MS = 25 * MINUTE; // Stop waiting for "go live" (install + build + fixes) after this long
+export const PREVIEW_HOST_SUFFIX = ".e2b.app"; // Only sandbox addresses are shown in the preview iframe

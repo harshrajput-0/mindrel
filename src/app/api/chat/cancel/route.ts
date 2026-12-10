@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { inngest } from "@/inngest/client";
 import { prisma } from "@/lib/prisma";
+import { getOwnedRun } from "@/lib/owner";
 
 // Called when the user presses stop during a build.
 export async function POST(req: Request) {
@@ -9,6 +10,11 @@ export async function POST(req: Request) {
     return Response.json({ error: "Bad request" }, { status: 400 });
   }
   const { runId } = parsed.data;
+
+  // Only the owner of the run can stop it
+  if (!(await getOwnedRun(runId))) {
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
 
   // Cancel the Inngest run. Inngest stops it before its next step starts
   // (see cancelOn in inngest/agent/function.ts).

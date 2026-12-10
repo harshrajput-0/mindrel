@@ -20,13 +20,12 @@ export async function getOrCreateOwner(): Promise<{ ownerId: string; setCookie: 
 
   const ownerId = crypto.randomUUID();
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  const setCookie = `${COOKIE_NAME}=${ownerId}; Path=/; Max-Age=${COOKIE_MAX_AGE_SEC}; HttpOnly: SameSite=Lax${secure}`;
-
+  const setCookie = `${COOKIE_NAME}=${ownerId}; Path=/; Max-Age=${COOKIE_MAX_AGE_SEC}; HttpOnly; SameSite=Lax${secure}`;
   return { ownerId, setCookie };
 }
 
 // Find run belong to owner (browser) otherwise return null
-export async function getOwnerRun(runId: string) {
+export async function getOwnedRun(runId: string) {
   const ownerId = await getOwnerId();
   if (!ownerId) return null;
 

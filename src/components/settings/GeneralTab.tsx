@@ -6,6 +6,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 interface GeneralTabProps {
   name: string;
@@ -14,6 +15,9 @@ interface GeneralTabProps {
   onAvatarChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onAvatarRemove: () => void;
   avatarError?: string | null;
+  liveSandbox: boolean;
+  onLiveSandboxChange: (checked: boolean) => void;
+  liveSandboxError?: string | null;
 }
 
 export function GeneralTab({
@@ -23,6 +27,9 @@ export function GeneralTab({
   onAvatarChange,
   onAvatarRemove,
   avatarError,
+  liveSandbox,
+  onLiveSandboxChange,
+  liveSandboxError,
 }: GeneralTabProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -87,6 +94,24 @@ export function GeneralTab({
         <div className="border-border bg-card text-foreground rounded-lg border px-3 py-2.5 text-sm">
           English (US)
         </div>
+      </div>
+
+      <div className="border-border flex items-center justify-between gap-4 border-t pt-4">
+        <div>
+          <Label htmlFor="settings-live-sandbox" className="text-foreground text-sm font-normal">
+            Live sandbox
+          </Label>
+          <p className="text-sub text-xs">
+            Run the app in a sandbox after each build so you can preview it and the AI can fix build
+            errors. Slower.
+          </p>
+          {liveSandboxError && <p className="text-destructive mt-1 text-xs">{liveSandboxError}</p>}
+        </div>
+        <Switch
+          id="settings-live-sandbox"
+          checked={liveSandbox}
+          onCheckedChange={onLiveSandboxChange}
+        />
       </div>
     </div>
   );

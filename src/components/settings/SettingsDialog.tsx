@@ -48,6 +48,9 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
     setDensity,
     accent,
     setAccent,
+    liveSandbox,
+    updateLiveSandbox,
+    liveSandboxError,
   } = settings;
 
   const body = (
@@ -72,6 +75,9 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
           onAvatarChange={updateAvatar}
           onAvatarRemove={removeAvatar}
           avatarError={avatarError}
+          liveSandbox={liveSandbox}
+          onLiveSandboxChange={updateLiveSandbox}
+          liveSandboxError={liveSandboxError}
         />
       </TabsContent>
 

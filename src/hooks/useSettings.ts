@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent, useEffect } from "react";
 import { useTheme } from "./useTheme";
 import type { Density, NotifPrefs, SettingsTabDef } from "@/lib/types";
 
@@ -17,7 +17,46 @@ export function useSettings() {
   const [accent, setAccent] = useState("#000000");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [liveSandbox, setLiveSandbox] = useState(false);
+  const [liveSandboxError, setLiveSandboxError] = useState<string | null>(null);
   const theme = useTheme();
+
+  // Load "Live sandbox" switch when settings open, it was saved in server
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+
+    fetch("/api/settings/live-sandbox")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setLiveSandbox(data.liveSandbox === true);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  // Show new values, then save it.
+  // If save fails, go back to old value.
+  async function updateLiveSandbox(next: boolean) {
+    setLiveSandbox(next);
+    setLiveSandboxError(null);
+
+    try {
+      const res = await fetch("/api/settings/live-sandbox", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ liveSandbox: next }),
+      });
+
+      if (!res.ok) throw new Error("Save failed");
+    } catch {
+      setLiveSandbox(!next);
+      setLiveSandboxError("Could not save this setting. Please try again");
+    }
+  }
 
   function updateName(e: ChangeEvent<HTMLInputElement>) {
     setName(e.target.value);
@@ -76,6 +115,9 @@ export function useSettings() {
     updateAvatar,
     removeAvatar,
     avatarError,
+    liveSandbox,
+    updateLiveSandbox,
+    liveSandboxError,
     ...theme,
   };
 }

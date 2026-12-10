@@ -69,11 +69,18 @@ export interface ChatAttachment {
   previewUrl?: string; // only set for images
 }
 
+// "idle" = files only, not run yet. "running" = going live now.
+export type LiveStatus = "idle" | "running" | "done" | "error";
+
 export interface ChatArtifact {
   runId: string;
   title: string;
-  url: string; // live preview URL from the sandbox
   files: Record<string, string>; // path -> file content
+  liveStatus: LiveStatus; // phase 2: running the app in a sandbox
+  liveUrl: string | null; // preview address, once the app is live
+  liveError: string | null; // why going live failed
+  liveSteps: BuildStep[]; // what going live is doing right now
+  canManage: boolean; // false for old runs: they have no owner, so no .zip and no "go live"
 }
 
 // One line of build activity (create sandbox, write a file, ...)
@@ -98,6 +105,7 @@ export interface ChatMessage {
   steps?: BuildStep[]; // build activity
   buildSeconds?: number; // how long the build took
   stopped?: boolean; // the user pressed stop
+  liveQuestionHidden?: boolean; // the user pressed "Not now" on "Want to see it running live?"
   searchQuery?: string; // what we searched the web for (or the link we read)
   searchKind?: "search" | "read";
   sources?: SourceLink[]; // web pages the answer is based on

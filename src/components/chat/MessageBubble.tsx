@@ -9,6 +9,7 @@ import { File, Globe, Link2 } from "lucide-react";
 import type { ChatMessage } from "@/lib/types";
 import { MODELS } from "@/lib/data/models";
 import { ArtifactCard } from "./ArtifactCard";
+import { LiveQuestion } from "./LiveQuestion";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { ThinkingBlock } from "./ThinkingBlock";
 import { SourcesList } from "./SourcesList";
@@ -21,9 +22,18 @@ interface MessageBubbleProps {
   openId?: string | null;
   onOpenArtifact?: (messageId: string) => void;
   onRetry?: (messageId: string) => void;
+  onRunLive?: (messageId: string) => void;
+  onDismissLiveQuestion?: (messageId: string) => void;
 }
 
-export function MessageBubble({ message, openId, onOpenArtifact, onRetry }: MessageBubbleProps) {
+export function MessageBubble({
+  message,
+  openId,
+  onOpenArtifact,
+  onRetry,
+  onRunLive,
+  onDismissLiveQuestion,
+}: MessageBubbleProps) {
   const isUser = message.role === "user";
 
   const attachmentsBlock = message.attachments && message.attachments.length > 0 && (
@@ -131,6 +141,18 @@ export function MessageBubble({ message, openId, onOpenArtifact, onRetry }: Mess
             onClick={() => onOpenArtifact?.(message.id)}
           />
         )}
+
+        {/* After a files-only build: ask if the person wants to see it running live.
+            Hidden once it is going live / live, or after "Not now". Only for runs you own. */}
+        {message.artifact &&
+          message.artifact.canManage &&
+          message.artifact.liveStatus === "idle" &&
+          !message.liveQuestionHidden && (
+            <LiveQuestion
+              onRun={() => onRunLive?.(message.id)}
+              onDismiss={() => onDismissLiveQuestion?.(message.id)}
+            />
+          )}
 
         {message.modelId && message.status !== "working" && (
           <span className="text-muted-foreground text-xs">

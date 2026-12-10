@@ -10,11 +10,20 @@ interface MessageListProps {
   openId?: string | null;
   onOpenArtifact?: (messageId: string) => void;
   onRetry?: (messageId: string) => void;
+  onRunLive?: (messageId: string) => void;
+  onDismissLiveQuestion?: (messageId: string) => void;
 }
 
 const NEAR_BOTTOM_PX = 80; // closer than this to the bottom = "at the bottom"
 
-export function MessageList({ messages, openId, onOpenArtifact, onRetry }: MessageListProps) {
+export function MessageList({
+  messages,
+  openId,
+  onOpenArtifact,
+  onRetry,
+  onRunLive,
+  onDismissLiveQuestion,
+}: MessageListProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -117,6 +126,8 @@ export function MessageList({ messages, openId, onOpenArtifact, onRetry }: Messa
             openId={openId}
             onOpenArtifact={onOpenArtifact}
             onRetry={onRetry}
+            onRunLive={onRunLive}
+            onDismissLiveQuestion={onDismissLiveQuestion}
           />
         ))}
       </div>

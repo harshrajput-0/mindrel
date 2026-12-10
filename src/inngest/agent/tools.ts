@@ -9,7 +9,9 @@ import {
   STEP_FILE_MAX_CHARS,
   STEP_LOG_MAX_CHARS,
   TOOL_OUTPUT_MAX_CHARS,
+  INSTALL_BUILD_TIMEOUT_MS,
 } from "@/lib/constants";
+import { cleanPath } from "@/lib/files";
 
 const ROOT = APP_DIR;
 const resolvePath = (p: string) => (p.startsWith("/") ? p : `${ROOT}/${p}`);
@@ -21,13 +23,18 @@ function truncateTail(text: string, max = TOOL_OUTPUT_MAX_CHARS) {
 }
 
 // Short label for a long command
-const shorten = (text: string, max = 50) =>
+export const shorten = (text: string, max = 50) =>
   text.length > max ? `${text.slice(0, max - 3)}...` : text;
 
 // Keep the START of long file content
-function truncateHead(text: string, max = TOOL_OUTPUT_MAX_CHARS) {
+export function truncateHead(text: string, max = TOOL_OUTPUT_MAX_CHARS) {
   if (text.length <= max) return text;
   return text.slice(0, max) + `\n...[truncated ${text.length - max} chars]...`;
+}
+
+function sandboxIdOf(state: { sandboxId?: string }): string {
+  if (!state.sandboxId) throw new Error("There is no sandbox in this mode");
+  return state.sandboxId;
 }
 
 export const terminal = createTool({
@@ -44,9 +51,10 @@ export const terminal = createTool({
       const buffers = { stdout: "", stderr: "" };
 
       try {
-        const sbx = await getSandbox(network.state.data.sandboxId);
+        const sbx = await getSandbox(sandboxIdOf(network.state.data));
         const result = await sbx.commands.run(command, {
           cwd: ROOT,
+          timeoutMs: INSTALL_BUILD_TIMEOUT_MS,
           onStdout: (d: string) => {
             buffers.stdout += d;
           },
@@ -98,12 +106,15 @@ export const createOrUpdateFiles = createTool({
       let currentStep: number | null = null; // the file being written right now
 
       try {
-        const sbx = await getSandbox(state.sandboxId);
+        const sbx = await getSandbox(sandboxIdOf(state));
 
         for (const f of files) {
-          currentStep = await startStep(runId, `Writing ${f.path}`, `Retrying ${f.path}`);
-          await sbx.files.write(resolvePath(f.path), f.content);
-          next[f.path] = f.content;
+          const path = cleanPath(f.path);
+          if (!path) throw new Error(`Not a valid path: ${f.path}`);
+
+          currentStep = await startStep(runId, `Writing ${path}`, `Retrying ${path}`);
+          await sbx.files.write(resolvePath(path), f.content);
+          next[path] = f.content;
           await finishStep(currentStep, "done", truncateHead(f.content, STEP_FILE_MAX_CHARS));
           currentStep = null;
         }
@@ -136,12 +147,16 @@ export const readFiles = createTool({
       );
 
       try {
-        const sbx = await getSandbox(network.state.data.sandboxId);
-        const out = [];
+        const sbx = await getSandbox(sandboxIdOf(network.state.data));
+        const out: { path: string; content?: string; error?: string }[] = [];
 
         for (const path of files) {
-          const content = await sbx.files.read(resolvePath(path));
-          out.push({ path, content: truncateHead(content) });
+          try {
+            const content = await sbx.files.read(resolvePath(path));
+            out.push({ path, content: truncateHead(content) });
+          } catch {
+            out.push({ path, error: "File not found" });
+          }
         }
 
         await finishStep(stepId, "done");
