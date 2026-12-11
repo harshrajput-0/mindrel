@@ -11,26 +11,20 @@ const STATIC_STARTER_FILES: Record<string, string> = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>My site</title>
-    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+    <style type="text/tailwindcss">
+      /* custom CSS, keyframes or @theme tokens go here */
+    </style>
   </head>
-  <body>
-    <main>
-      <h1>Hello</h1>
+  <body class="bg-white text-gray-900">
+    <main class="p-6">
+      <h1 class="text-2xl font-bold">Hello</h1>
     </main>
-    <script src="script.js"></script>
+    <script>
+      // Your JavaScript goes here
+    </script>
   </body>
 </html>
-`,
-  "style.css": `* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-`,
-  "script.js": `// Your JavaScript goes here
 `,
 };
 
