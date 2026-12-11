@@ -1,16 +1,30 @@
 import { createAgent, createNetwork } from "@inngest/agent-kit";
 import { AgentState } from "./type";
-import { PROMPT } from "./prompt";
+import { promptFor, repairPromptFor } from "./prompt";
+import type { ProjectKind } from "@/lib/kind";
 import { createOrUpdateFiles, readFiles, terminal, webSearch } from "./tools";
+import { createOrUpdateFilesInMemory, createPlan, readFilesInMemory } from "./memory-tools";
 import { getModel } from "./models";
 import type { ModelId } from "@/lib/data/models";
 import { AGENT_MAX_ITERATIONS } from "@/lib/constants";
 
-export function createCodeNetwork(modelId: ModelId) {
+// "files": phase 1, files only (no sandbox, no terminal).
+// "sandbox": phase 2 repair, the agent works inside the sandbox with a terminal.
+export type AgentMode = "files" | "sandbox";
+
+// `kind` picks the prompt: the build prompt in "files" mode, the repair prompt in "sandbox" mode.
+export function createCodeNetwork(
+  modelId: ModelId,
+  mode: AgentMode = "files",
+  kind: ProjectKind = "next",
+) {
   const codeAgent = createAgent<AgentState>({
     name: "code-agent",
-    description: "An expert coding agent working in a sandbox",
-    system: PROMPT,
+    description:
+      mode === "files"
+        ? "An expert coding agent that writes the files of a web project"
+        : "An expert coding agent fixing a build error in a sandbox",
+    system: mode === "files" ? promptFor(kind) : repairPromptFor(kind),
 
     // Model for single
     //   model: openai({
@@ -21,7 +35,16 @@ export function createCodeNetwork(modelId: ModelId) {
 
     model: getModel(modelId),
 
-    tools: [terminal, createOrUpdateFiles, readFiles, webSearch],
+    tools:
+      mode === "files"
+        ? [
+            // React, Express and Next.js builds make a plan first. Websites are small, so no plan.
+            ...(kind === "static" ? [] : [createPlan]),
+            createOrUpdateFilesInMemory,
+            readFilesInMemory,
+            webSearch, // no terminal in phase 1
+          ]
+        : [terminal, createOrUpdateFiles, readFiles, webSearch],
 
     lifecycle: {
       onResponse: async ({ result, network }) => {

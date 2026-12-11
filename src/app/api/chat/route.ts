@@ -3,10 +3,13 @@ import { inngest } from "@/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { isModelId } from "@/lib/data/models";
 import { decideMode, wantsNewApp } from "@/lib/chat-router";
+import { parseBuildCommand } from "@/lib/build-command";
 import { CHAT_SYSTEM, streamModel } from "@/lib/llm";
 import { searchWeb, extractPages, resultsToPrompt, pagesToPrompt } from "@/lib/tavily";
 import { wantsWebSearch, makeSearchQuery, findUrls } from "@/lib/web-search";
 import type { ChatEvent } from "@/lib/chat-events";
+import { getOrCreateOwner } from "@/lib/owner";
+import { detectKind, isProjectKind, type ProjectKind } from "@/lib/kind";
 
 // export const dynamic = "force-dynamic";
 
@@ -25,11 +28,19 @@ export async function POST(req: Request) {
     return Response.json({ error: "Bad request" }, { status: 400 });
   }
 
-  const { messages, hasApp } = parsed.data;
+  const { hasApp } = parsed.data;
+  // "/build make a todo app": the command starts a build. The agent only sees the text after it.
+  const command = parseBuildCommand(parsed.data.messages[parsed.data.messages.length - 1].content);
+  const messages = command.isBuild
+    ? [...parsed.data.messages.slice(0, -1), { role: "user" as const, content: command.prompt }]
+    : parsed.data.messages;
   const modelId = parsed.data.modelId;
   if (!isModelId(modelId)) {
     return Response.json({ error: "Unknown model" }, { status: 400 });
   }
+
+  // Who is this? (an anonymous browser id; a new cookie is sent below if there was none)
+  const { ownerId, setCookie } = await getOrCreateOwner();
 
   const encoder = new TextEncoder();
 
@@ -41,22 +52,56 @@ export async function POST(req: Request) {
       };
 
       try {
-        const mode = await decideMode(messages, hasApp);
+        if (command.isBuild && !command.prompt) {
+          send({
+            type: "error",
+            message: "Add a description after /build, for example: /build a pricing page.",
+          });
+          return;
+        }
+
+        // Chat is the default. Only "/build" starts a build, unless AUTO_BUILD=true (the old automatic routing).
+        const mode = command.isBuild
+          ? "build"
+          : process.env.AUTO_BUILD === "true"
+            ? await decideMode(messages, hasApp)
+            : "chat";
         if (req.signal.aborted) return; // the user pressed stop already
 
         if (mode === "build") {
           // Save a "running" Run and start the agent in the background
           const prompt = messages[messages.length - 1].content;
-          // Keep building on the same app (and sandbox) unless the user asks for a new one
-          const previousRunId =
+          // Keep building on the same app unless the user asks for a new one.
+          // The browser sends this id, so only accept a run that belongs to this owner.
+          let previousRunId =
             parsed.data.previousRunId && !wantsNewApp(prompt)
               ? parsed.data.previousRunId
               : undefined;
+          // What kind of project is it? A follow-up keeps the kind it has. A new app is a plain
+          // website unless the prompt says React or Next.js / full stack.
+          const asked = detectKind(prompt);
+          let previousKind: ProjectKind | null = null;
+          if (previousRunId) {
+            const mine = await prisma.run.findFirst({
+              where: { id: previousRunId, ownerId },
+              select: { id: true, kind: true },
+            });
+            const kindBefore = mine && isProjectKind(mine.kind) ? mine.kind : null;
+            if (!kindBefore || (asked && asked !== kindBefore)) {
+              // Not yours, or the prompt asks for a different kind: start a new app
+              previousRunId = undefined;
+            } else {
+              previousKind = kindBefore;
+            }
+          }
+          const kind: ProjectKind = previousKind ?? asked ?? "static";
 
-          const run = await prisma.run.create({ data: { prompt, modelId, previousRunId } });
+          const run = await prisma.run.create({
+            data: { prompt, modelId, previousRunId, ownerId, kind },
+          });
           await inngest.send({
             name: "code-agent/run",
-            data: { runId: run.id, prompt, modelId, previousRunId },
+            data: { runId: run.id, prompt, modelId, previousRunId, kind },
           });
           send({ type: "mode", mode: "build", runId: run.id });
         } else {
@@ -112,10 +157,11 @@ export async function POST(req: Request) {
     },
   });
 
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
-    },
+  const headers = new Headers({
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
   });
+  if (setCookie) headers.append("Set-Cookie", setCookie);
+
+  return new Response(stream, { headers });
 }

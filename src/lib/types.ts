@@ -1,3 +1,5 @@
+import type { ProjectKind } from "@/lib/kind";
+import { PlanView } from "./plan";
 // Shared content types. Keep these in sync with lib/data/*.ts — pages and
 // components import types from here, never redefine shapes inline.
 
@@ -69,11 +71,22 @@ export interface ChatAttachment {
   previewUrl?: string; // only set for images
 }
 
+// "idle" = files only, not run yet. "running" = going live now.
+export type LiveStatus = "idle" | "running" | "done" | "error";
+
 export interface ChatArtifact {
   runId: string;
+  kind: ProjectKind; // website, React app (both preview in the browser) or Next.js app (sandbox)
   title: string;
-  url: string; // live preview URL from the sandbox
   files: Record<string, string>; // path -> file content
+  liveStatus: LiveStatus; // phase 2: running the app in a sandbox
+  liveUrl: string | null; // preview address, once the app is live
+  liveError: string | null; // why going live failed
+  liveSteps: BuildStep[]; // what going live is doing right now
+  canManage: boolean; // false for old runs: they have no owner, so no .zip and no "go live"
+  incomplete: boolean; // the build stopped before it finished (the files so far are saved)
+  canContinue: boolean; // an incomplete build that can be continued
+  progress: { done: number; total: number } | null; // plan files written so far
 }
 
 // One line of build activity (create sandbox, write a file, ...)
@@ -89,15 +102,18 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   attachments?: ChatAttachment[];
-  status?: "working" | "done" | "error"; // assistant messages only
+  status?: "working" | "done" | "error" | "incomplete"; // assistant messages only ("incomplete" = stopped, can be continued)
   kind?: "chat" | "build"; // what the assistant is doing (known once the server decides)
   modelId?: ModelId; // which model answered
   artifact?: ChatArtifact; // the app the agent built
   thought?: string; // the model's thinking (not sent back to the model)
   thoughtSeconds?: number; // how long it thought
   steps?: BuildStep[]; // build activity
+  plan?: PlanView; // the agent's build plan and how far it is
+  projectKind?: ProjectKind; // known once the build starts (the artifact only exists later)
   buildSeconds?: number; // how long the build took
   stopped?: boolean; // the user pressed stop
+  liveQuestionHidden?: boolean; // the user pressed "Not now" on "Want to see it running live?"
   searchQuery?: string; // what we searched the web for (or the link we read)
   searchKind?: "search" | "read";
   sources?: SourceLink[]; // web pages the answer is based on

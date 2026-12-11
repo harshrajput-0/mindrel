@@ -1,22 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { X, ExternalLink, RefreshCw } from "lucide-react";
+import { X, Download, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ChatArtifact } from "@/lib/types";
+import { HybridPreview } from "./HybridPreview";
+import { InstantPreview } from "./InstantPreview";
+import { BackendCard } from "./BackendCard";
 
 interface ArtifactPanelProps {
   artifact: ChatArtifact;
   onClose: () => void;
+  onRunLive: () => void;
+  onContinue: () => void;
 }
 
 // Right-hand panel: "Preview" shows the live app, "Code" shows the files.
 // On mobile it covers the whole screen; on desktop it sits beside the chat.
-export function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps) {
+export function ArtifactPanel({ artifact, onClose, onRunLive, onContinue }: ArtifactPanelProps) {
   const filePaths = Object.keys(artifact.files);
   const [selectedFile, setSelectedFile] = useState(filePaths[0] ?? "");
-  const [reloadCount, setReloadCount] = useState(0); // changing this reloads the iframe
 
   return (
     <aside className="bg-background md:border-border fixed inset-0 z-50 flex flex-col md:sticky md:top-13 md:z-auto md:h-[calc(100svh-3.25rem)] md:w-1/2 md:max-w-3xl md:self-start md:border-l">
@@ -27,52 +31,49 @@ export function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps) {
             <X />
           </Button>
           <p className="min-w-0 flex-1 truncate text-sm font-medium">{artifact.title}</p>
+          {/* The server only allows the zip for runs you own, old runs have no owner */}
+          {artifact.canManage && filePaths.length > 0 && (
+            <Button variant="outline" size="sm" asChild>
+              <a href={`/api/runs/${artifact.runId}/zip`} download>
+                <Download />
+                <span className="hidden sm:inline">Download .zip</span>
+              </a>
+            </Button>
+          )}
           <TabsList>
             <TabsTrigger value="preview">Preview</TabsTrigger>
             <TabsTrigger value="code">Code</TabsTrigger>
           </TabsList>
         </div>
 
-        {/* Preview tab */}
-        <TabsContent value="preview" className="flex min-h-0 flex-1 flex-col">
-          <div className="border-border flex shrink-0 items-center gap-2 border-b px-3 py-2">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setReloadCount((n) => n + 1)}
-              aria-label="Reload preview"
-            >
-              <RefreshCw />
-            </Button>
-            <p className="bg-muted text-muted-foreground min-w-0 flex-1 truncate rounded-md px-2.5 py-1 font-mono text-xs">
-              {artifact.url || "No preview available"}
-            </p>
-            {artifact.url && (
-              <Button variant="ghost" size="icon-sm" asChild>
-                <a
-                  href={artifact.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Open in new tab"
-                >
-                  <ExternalLink />
-                </a>
+        {/* A build that stopped early: the files so far are here, the preview may not work yet */}
+        {artifact.incomplete && (
+          <div className="flex shrink-0 items-center gap-2 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-400">
+            <TriangleAlert className="size-3.5 shrink-0" />
+            <span className="min-w-0 flex-1">
+              Incomplete
+              {artifact.progress
+                ? `: ${artifact.progress.done} of ${artifact.progress.total} files`
+                : ""}
+              . The preview may not work yet.
+            </span>
+            {artifact.canContinue && (
+              <Button size="xs" variant="outline" onClick={onContinue}>
+                Continue building
               </Button>
             )}
           </div>
+        )}
 
-          {artifact.url ? (
-            <iframe
-              key={reloadCount}
-              src={artifact.url}
-              title={artifact.title}
-              className="min-h-0 w-full flex-1 bg-white"
-            />
-          ) : (
-            <p className="text-muted-foreground p-6 text-sm">
-              The agent did not return a preview link.
-            </p>
+        {/* Preview tab */}
+        <TabsContent value="preview" className="flex min-h-0 flex-1 flex-col">
+          {/* Websites preview right away. React and Next.js apps have an in-browser preview AND a real
+              sandbox build. A backend is only code to download and run. */}
+          {artifact.kind === "static" && <InstantPreview artifact={artifact} />}
+          {(artifact.kind === "react" || artifact.kind === "next") && (
+            <HybridPreview artifact={artifact} onRunLive={onRunLive} />
           )}
+          {artifact.kind === "express" && <BackendCard artifact={artifact} />}
         </TabsContent>
 
         {/* Code tab */}

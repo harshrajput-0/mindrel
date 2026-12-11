@@ -1,8 +1,10 @@
 "use client";
 
-import { Paperclip, X, ArrowUp, File, Square } from "lucide-react";
+import { Paperclip, X, ArrowUp, File, Square, Hammer } from "lucide-react";
 import { usePromptInput } from "@/hooks/usePromptInput";
+import { useLiveSandbox } from "@/hooks/useLiveSandbox";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Attachment,
   AttachmentGroup,
@@ -14,6 +16,7 @@ import {
 } from "@/components/ui/attachment";
 import { ModelId } from "@/lib/data/models";
 import { ModelSelect } from "./ModelSelect";
+import { CommandMenu } from "./CommandMenu";
 
 interface PromptInputProps {
   onSubmit: (value: string, files: File[]) => void;
@@ -32,12 +35,19 @@ export function PromptInput({
   onModelChange,
   isResponding = false,
   onStop,
-  placeholder = "Type your message...",
+  placeholder = "Ask anything, or type / for commands",
   maxFiles = 5,
   maxFileSizeMB = 10,
 }: PromptInputProps) {
+  const { liveSandbox, updateLiveSandbox, liveSandboxError } = useLiveSandbox();
+
   const {
     value,
+    inputValue,
+    menuOpen,
+    commands,
+    activeIndex,
+    buildBadge,
     attachments,
     error,
     isExpanded,
@@ -45,6 +55,9 @@ export function PromptInput({
     fileInputRef,
     handleChange,
     handleKeyDown,
+    handleBlur,
+    setActiveIndex,
+    activateCommand,
     handleFileButtonClick,
     handleFileChange,
     removeAttachment,
@@ -56,6 +69,8 @@ export function PromptInput({
     maxFiles,
     maxFileSizeMB,
     disabled: isResponding,
+    liveSandbox,
+    onLiveSandboxChange: updateLiveSandbox,
   });
 
   const attachButton = (
@@ -71,7 +86,7 @@ export function PromptInput({
     </Button>
   );
 
-  const canSend = value.trim().length > 0 || attachments.length > 0;
+  const canSend = !menuOpen && (value.trim().length > 0 || attachments.length > 0);
 
   // While a reply is being written, the send button becomes a stop button
   const sendButton = isResponding ? (
@@ -106,14 +121,39 @@ export function PromptInput({
   const textarea = (
     <textarea
       ref={textareaRef}
-      value={value}
+      value={inputValue}
       onChange={handleChange}
       onKeyDown={handleKeyDown}
-      placeholder={placeholder}
+      onBlur={handleBlur}
+      placeholder={menuOpen ? "Type to filter" : placeholder}
       rows={1}
       className="text-foreground placeholder:text-muted-foreground field-sizing-content max-h-48 w-full resize-none bg-transparent px-1.5 py-1.5 text-sm leading-6 outline-none"
     />
   );
+
+  // "/" in front of the filter text while the menu is open
+  const slashPrefix = menuOpen ? (
+    <span className="text-muted-foreground pl-1.5 text-sm leading-6 select-none">/</span>
+  ) : null;
+
+  // Small badges: a "/build" message, and the "Go live" switch being on
+  const hasBadges = buildBadge !== null || liveSandbox;
+  const badges = hasBadges ? (
+    <>
+      {buildBadge && (
+        <Badge variant="outline" className="bg-background">
+          <Hammer />
+          {buildBadge}
+        </Badge>
+      )}
+      {liveSandbox && (
+        <Badge variant="outline" className="bg-background">
+          <span className="size-1.5 rounded-full bg-green-500" />
+          Live
+        </Badge>
+      )}
+    </>
+  ) : null;
 
   const attachmentsBlock = attachments.length > 0 && (
     <AttachmentGroup>
@@ -143,9 +183,21 @@ export function PromptInput({
     </AttachmentGroup>
   );
 
+  const shownError = error ?? liveSandboxError;
+
   return (
-    <div onDrop={handleDrop} onDragOver={handleDragOver} className="w-full">
-      {error && <p className="text-destructive mb-1.5 px-1 text-xs">{error}</p>}
+    <div onDrop={handleDrop} onDragOver={handleDragOver} className="relative w-full">
+      {menuOpen && (
+        <CommandMenu
+          commands={commands}
+          activeIndex={activeIndex}
+          liveSandbox={liveSandbox}
+          onHover={setActiveIndex}
+          onSelect={activateCommand}
+        />
+      )}
+
+      {shownError && <p className="text-destructive mb-1.5 px-1 text-xs">{shownError}</p>}
 
       {hiddenFileInput}
 
@@ -154,6 +206,8 @@ export function PromptInput({
         // normal search bar — attach, text, send, all vertically centered.
         <div className="border-input bg-muted focus-within:ring-ring/50 flex items-center gap-1 rounded-full border p-1.5 shadow-sm focus-within:ring-3">
           {attachButton}
+          {badges}
+          {slashPrefix}
           {textarea}
           {modelSelect}
           {sendButton}
@@ -164,7 +218,11 @@ export function PromptInput({
         // the icon row drops to the bottom with blank space beside them.
         <div className="border-input bg-muted focus-within:ring-ring/50 flex flex-col gap-2 rounded-3xl border p-2 shadow-sm focus-within:ring-3">
           {attachmentsBlock}
-          {textarea}
+          {hasBadges && <div className="flex flex-wrap gap-1 px-1">{badges}</div>}
+          <div className="flex items-center">
+            {slashPrefix}
+            {textarea}
+          </div>
           <div className="flex items-center justify-between">
             {attachButton}
             <div className="flex items-center gap-1">

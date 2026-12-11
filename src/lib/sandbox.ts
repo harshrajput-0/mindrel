@@ -1,9 +1,13 @@
 import "server-only";
 import { Sandbox } from "@e2b/code-interpreter";
+import { CommandExitError, NotFoundError } from "e2b";
 import {
   APP_DIR,
   APP_PORT,
+  BUILD_ERROR_TAIL_LINES,
   DOCKER_BUILD_TIMEOUT_MS,
+  INSTALL_BUILD_TIMEOUT_MS,
+  QUICK_COMMAND_TIMEOUT_MS,
   SANDBOX_TEMPLATE,
   SANDBOX_TIMEOUT_MS,
   SCAFFOLD_TIMEOUT_MS,
@@ -145,23 +149,98 @@ CMD ["npm", "start"]`,
     return `https://${host}`;
   },
 
-  async startServer(sandboxId: string) {
+  // Builds the app (in the foreground, with a long timeout), then starts only
+  // `npm run start` in the background and waits for the port.
+  // Go live passes { build: false } because it has just built the app itself.
+  async startServer(
+    sandboxId: string,
+    options: { build?: boolean; runner?: "next" | "vite" } = {},
+  ) {
     const sbx = await getSandbox(sandboxId);
 
     // Stop the server from the previous run (if any) so the new one can use the app port.
     // The [n] trick stops pkill from matching its own command.
     await sbx.commands.run(
-      "pkill -f '[n]ext-server' || true; pkill -f '[n]pm run start' || true; sleep 1",
+      "pkill -f '[n]ext-server' || true; pkill -f '[v]ite preview' || true; pkill -f '[n]pm run start' || true; sleep 1",
+      { timeoutMs: QUICK_COMMAND_TIMEOUT_MS },
     );
 
-    await sbx.commands.run(
-      `cd ${APP_DIR} && npm run build && npm run start -- -H 0.0.0.0 -p ${APP_PORT} > /tmp/dev.log 2>&1`,
-      { background: true, timeoutMs: 0 },
-    );
+    if (options.build !== false) {
+      const built = await buildApp(sandboxId);
+      if (!built.ok) throw new Error(`The build failed:\n${built.tail}`);
+    }
 
+    // Only the server runs in the background. The build is NOT hidden in here.
+    const startCommand =
+      options.runner === "vite" ? "npm run start" : `npm run start -- -H 0.0.0.0 -p ${APP_PORT}`;
+    await sbx.commands.run(`cd ${APP_DIR} && ${startCommand} > /tmp/dev.log 2>&1`, {
+      background: true,
+      timeoutMs: 0,
+    });
+
+    // Wait up to about 60 seconds for the port to answer
     await sbx.commands.run(
-      `for i in $(seq 1 ${SERVER_CHECK_TRIES}); do curl -sf localhost:${APP_PORT} >/dev/null && exit 0; sleep ${SERVER_CHECK_EVERY_SEC}; done; echo 'server did not start'; cat /tmp/dev.log; exit 1`,
+      `for i in $(seq 1 ${SERVER_CHECK_TRIES}); do curl -sf localhost:${APP_PORT} >/dev/null && exit 0; sleep ${SERVER_CHECK_EVERY_SEC}; done; echo 'server did not start'; tail -n ${BUILD_ERROR_TAIL_LINES} /tmp/dev.log; exit 1`,
       { timeoutMs: SERVER_START_TIMEOUT_MS },
     );
+  },
+};
+
+// ---------- Go live (phase 2) helpers ----------
+
+// Runs `npm run build` and tells us if it passed, with the last lines of output.
+// A failing build is a normal result here (the agent will try to fix it), not an exception.
+export async function buildApp(sandboxId: string): Promise<{ ok: boolean; tail: string }> {
+  const sbx = await getSandbox(sandboxId);
+  const command =
+    `cd ${APP_DIR} && npm run build > /tmp/build.log 2>&1; code=$?; ` +
+    `tail -n ${BUILD_ERROR_TAIL_LINES} /tmp/build.log; exit $code`;
+
+  try {
+    const result = await sbx.commands.run(command, { timeoutMs: INSTALL_BUILD_TIMEOUT_MS });
+    return { ok: true, tail: result.stdout };
+  } catch (e) {
+    // A non-zero exit code means the build failed. The output is on the error.
+    if (e instanceof CommandExitError)
+      return { ok: false, tail: e.stdout || e.stderr || e.error || "" };
+    throw e; // a real problem (timeout, sandbox gone, ...)
+  }
+}
+
+export const goLiveSandboxSteps = {
+  // Writes every file into the app folder (parent folders are created for us)
+  async writeFiles(sandboxId: string, files: Record<string, string>) {
+    const sbx = await getSandbox(sandboxId);
+    const entries = Object.entries(files).map(([path, data]) => ({
+      path: `${APP_DIR}/${path}`,
+      data,
+    }));
+    await sbx.files.write(entries);
+  },
+
+  async installPackages(sandboxId: string) {
+    const sbx = await getSandbox(sandboxId);
+    await sbx.commands.run(`cd ${APP_DIR} && npm install --silent --no-audit --no-fund`, {
+      timeoutMs: INSTALL_BUILD_TIMEOUT_MS,
+    });
+  },
+
+  // Copies the files back from the sandbox, so the saved copy matches what the agent left there
+  // (it may have edited files or run npm install in the terminal).
+  // A file that is gone from the sandbox is removed. Any other read problem is an error,
+  // so a flaky read can never delete a good file.
+  async readFilesBack(sandboxId: string, files: Record<string, string>) {
+    const sbx = await getSandbox(sandboxId);
+    const result: Record<string, string> = {};
+
+    for (const path of Object.keys(files)) {
+      try {
+        result[path] = await sbx.files.read(`${APP_DIR}/${path}`);
+      } catch (e) {
+        if (e instanceof NotFoundError) continue; // deleted in the sandbox
+        throw e;
+      }
+    }
+    return result;
   },
 };

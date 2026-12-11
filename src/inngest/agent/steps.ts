@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { STEP_DETAIL_MAX_CHARS } from "@/lib/constants";
+import { isPlan, planProgress } from "@/lib/plan";
 
 // These save what the agent is doing so the chat can show it.
 // If there is no runId (for example a test trigger) they do nothing.
@@ -49,4 +50,46 @@ export async function trackStep<T>(
     await finishStep(id, "error", e instanceof Error ? e.message : String(e));
     throw e;
   }
+}
+
+// Marks a run (and any step still "running") as failed, so the chat never hangs on "running".
+// Only touches a run that is still running, so a finished or stopped run is not overwritten.
+export async function markRunFailed(runId: string | undefined, message: string) {
+  if (!runId) return;
+
+  await prisma.runStep.updateMany({
+    where: { runId, status: "running" },
+    data: { status: "error" },
+  });
+
+  const run = await prisma.run.findUnique({
+    where: { id: runId },
+    select: { plan: true, files: true },
+  });
+
+  const progress =
+    run && isPlan(run.plan)
+      ? planProgress(run.plan, (run.files ?? {}) as Record<string, string>)
+      : null;
+  const canContinue = progress !== null && progress.done > 0;
+
+  await prisma.run.updateMany({
+    where: { id: runId, status: "running" },
+    data: { status: canContinue ? "incomplete" : "error", error: message, finishedAt: new Date() },
+  });
+}
+
+// Marks a "go live" attempt as failed, so the preview card shows the error and a "Try again" button.
+// Only touches a run that is still going live, so a finished one is not overwritten.
+export async function markLiveFailed(runId: string | undefined, message: string) {
+  if (!runId) return;
+
+  await prisma.runStep.updateMany({
+    where: { runId, status: "running" },
+    data: { status: "error" },
+  });
+  await prisma.run.updateMany({
+    where: { id: runId, liveStatus: "running" },
+    data: { liveStatus: "error", liveError: message.slice(0, 2000) },
+  });
 }

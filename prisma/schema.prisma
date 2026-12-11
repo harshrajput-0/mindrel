@@ -34,7 +34,7 @@ model Run {
   id            String    @id @default(cuid())
   prompt        String
   modelId       String
-  status        String    @default("running") // "running" | "done" | "error"
+  status        String    @default("running") // "running" | "done" | "error" | "incomplete"
   url           String?
   summary       String?
   files         Json?
@@ -43,6 +43,33 @@ model Run {
   previousRunId String?
   createdAt     DateTime  @default(now())
   finishedAt    DateTime?
+
+  // Who owns this run (an anonymous browser id for now, real users later).
+  // Old runs have no owner: they can be viewed, but not zipped or sent live.
+  ownerId String?
+
+  // What kind of project: "static" (HTML/CSS/JS), "react" (runs in the browser) or "next" (needs a sandbox).
+  // Runs from before this field existed were Next.js apps, so "next" is the default.
+  kind String @default("next")
+
+  // The agent's build plan (see lib/plan.ts) and how many times the build was continued.
+  // status can also be "incomplete": stopped or failed, but the files so far are saved and it can be continued.
+  plan        Json?
+  resumeCount Int   @default(0)
+
+  // Phase 1 writes files only (mode "files"). "Go live" runs the app in a sandbox (mode "sandbox").
+  mode       String  @default("files") // "files" | "sandbox"
+  liveStatus String  @default("idle") // "idle" | "running" | "done" | "error"
+  liveUrl    String?
+  liveError  String?
+
+  @@index([ownerId])
+}
+
+// Settings for one anonymous owner (the browser cookie). Moves to the User model when real login is added.
+model OwnerSettings {
+  ownerId     String  @id
+  liveSandbox Boolean @default(false) // run "go live" automatically after each build
 }
 
 // One row per thing the agent does (create sandbox, write a file, run a command).
