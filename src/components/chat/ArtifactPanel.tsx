@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, Download } from "lucide-react";
+import { X, Download, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ChatArtifact } from "@/lib/types";
@@ -13,11 +13,12 @@ interface ArtifactPanelProps {
   artifact: ChatArtifact;
   onClose: () => void;
   onRunLive: () => void;
+  onContinue: () => void;
 }
 
 // Right-hand panel: "Preview" shows the live app, "Code" shows the files.
 // On mobile it covers the whole screen; on desktop it sits beside the chat.
-export function ArtifactPanel({ artifact, onClose, onRunLive }: ArtifactPanelProps) {
+export function ArtifactPanel({ artifact, onClose, onRunLive, onContinue }: ArtifactPanelProps) {
   const filePaths = Object.keys(artifact.files);
   const [selectedFile, setSelectedFile] = useState(filePaths[0] ?? "");
 
@@ -45,6 +46,25 @@ export function ArtifactPanel({ artifact, onClose, onRunLive }: ArtifactPanelPro
           </TabsList>
         </div>
 
+        {/* A build that stopped early: the files so far are here, the preview may not work yet */}
+        {artifact.incomplete && (
+          <div className="flex shrink-0 items-center gap-2 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-400">
+            <TriangleAlert className="size-3.5 shrink-0" />
+            <span className="min-w-0 flex-1">
+              Incomplete
+              {artifact.progress
+                ? `: ${artifact.progress.done} of ${artifact.progress.total} files`
+                : ""}
+              . The preview may not work yet.
+            </span>
+            {artifact.canContinue && (
+              <Button size="xs" variant="outline" onClick={onContinue}>
+                Continue building
+              </Button>
+            )}
+          </div>
+        )}
+
         {/* Preview tab */}
         <TabsContent value="preview" className="flex min-h-0 flex-1 flex-col">
           {/* Websites preview right away. React and Next.js apps have an in-browser preview AND a real
@@ -69,10 +89,11 @@ export function ArtifactPanel({ artifact, onClose, onRunLive }: ArtifactPanelPro
                     type="button"
                     onClick={() => setSelectedFile(path)}
                     title={path}
-                    className={`block w-full truncate rounded-md px-2 py-1 text-left font-mono text-xs ${path === selectedFile
+                    className={`block w-full truncate rounded-md px-2 py-1 text-left font-mono text-xs ${
+                      path === selectedFile
                         ? "bg-muted text-foreground"
                         : "text-muted-foreground hover:bg-accent"
-                      }`}
+                    }`}
                   >
                     {path}
                   </button>

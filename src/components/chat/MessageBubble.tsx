@@ -5,7 +5,7 @@ import {
   AttachmentContent,
   AttachmentTitle,
 } from "@/components/ui/attachment";
-import { File, Globe, Link2 } from "lucide-react";
+import { Download, File, Globe, Link2, Play } from "lucide-react";
 import type { ChatMessage } from "@/lib/types";
 import { MODELS } from "@/lib/data/models";
 import { ArtifactCard } from "./ArtifactCard";
@@ -14,8 +14,22 @@ import { MarkdownMessage } from "./MarkdownMessage";
 import { ThinkingBlock } from "./ThinkingBlock";
 import { SourcesList } from "./SourcesList";
 import { BuildActivity } from "./BuildActivity";
+import { PlanCard, type GoLiveStage } from "./PlanCard";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+// Where the last stage ("go live") is. It needs every file, so it stays locked until the build is finished.
+// Websites and Express backends never go live, so they have no such stage.
+function goLiveStage(message: ChatMessage): GoLiveStage | undefined {
+  const kind = message.artifact?.kind ?? message.projectKind;
+  if (kind !== "next" && kind !== "react") return undefined;
+
+  const artifact = message.artifact;
+  if (message.status !== "done" || !artifact) return "locked";
+  if (artifact.liveStatus === "running") return "running";
+  if (artifact.liveStatus === "done") return "live";
+  return "ready";
+}
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -24,6 +38,7 @@ interface MessageBubbleProps {
   onRetry?: (messageId: string) => void;
   onRunLive?: (messageId: string) => void;
   onDismissLiveQuestion?: (messageId: string) => void;
+  onContinue?: (messageId: string) => void;
 }
 
 export function MessageBubble({
@@ -33,6 +48,7 @@ export function MessageBubble({
   onRetry,
   onRunLive,
   onDismissLiveQuestion,
+  onContinue,
 }: MessageBubbleProps) {
   const isUser = message.role === "user";
 
@@ -107,8 +123,17 @@ export function MessageBubble({
           />
         )}
 
+        {/* Build: the agent's plan, ticked as files are saved. Going live is its last stage. */}
+        {isBuild && message.plan && (
+          <PlanCard plan={message.plan} working={isWorking} goLive={goLiveStage(message)} />
+        )}
+
         {message.content &&
-          (message.status === "error" ? (
+          (message.status === "incomplete" ? (
+            <div className="text-muted-foreground text-sm leading-relaxed whitespace-pre-wrap">
+              {message.content}
+            </div>
+          ) : message.status === "error" ? (
             <div
               className={cn(
                 "text-sm leading-relaxed whitespace-pre-wrap",
@@ -124,6 +149,36 @@ export function MessageBubble({
         {/* Web search: the pages the answer is based on */}
         {message.sources && message.sources.length > 0 && message.status !== "working" && (
           <SourcesList sources={message.sources} />
+        )}
+
+        {/* Stopped or failed with files saved: nothing is lost, the build can be continued */}
+        {message.status === "incomplete" && message.artifact && (
+          <div className="border-border bg-card flex w-full max-w-md flex-col gap-2.5 rounded-xl border p-3">
+            <p className="text-sm font-medium">
+              {message.artifact.progress
+                ? `${message.artifact.progress.done} of ${message.artifact.progress.total} files are saved. Nothing is lost.`
+                : "The files so far are saved. Nothing is lost."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {message.artifact.canContinue && (
+                <Button size="sm" onClick={() => onContinue?.(message.id)}>
+                  <Play />
+                  Continue building
+                </Button>
+              )}
+              {message.artifact.canManage && (
+                <Button size="sm" variant="outline" asChild>
+                  <a href={`/api/runs/${message.artifact.runId}/zip`} download>
+                    <Download />
+                    Partial .zip
+                  </a>
+                </Button>
+              )}
+            </div>
+            <p className="text-muted-foreground text-xs">
+              Or type a change. It will be applied, and then the remaining files are finished.
+            </p>
+          </div>
         )}
 
         {message.status === "error" && (
@@ -147,6 +202,7 @@ export function MessageBubble({
         {message.artifact &&
           (message.artifact.kind === "next" || message.artifact.kind === "react") &&
           message.artifact.canManage &&
+          !message.artifact.incomplete &&
           message.artifact.liveStatus === "idle" &&
           !message.liveQuestionHidden && (
             <LiveQuestion

@@ -1,5 +1,10 @@
 import type { ProjectKind } from "@/lib/kind";
 
+// Added to the React, Express and Next.js build prompts: make a plan first, in a saved list
+const PLAN_RULES = `
+Plan first: before you write any file, call createPlan once. Give it a short title and the list of files you will create or change, each with a one-line purpose, in the order you will write them. Order them so that what other files need comes first (config and data, then components, then pages and styles). Keep to what the request needs (at most 25 files). The plan is saved: if the build stops, it is continued later from your saved files and this plan. Then write the files in that order. If you find you need a file that is not in the plan, just write it.
+`;
+
 // Phase 1 for Next.js apps: the agent writes the files fast. There is no sandbox and no terminal.
 export const NEXT_PROMPT = `
 You are a senior engineer building features in a Next.js (App Router, TypeScript, Tailwind) project.
@@ -28,6 +33,7 @@ Rules:
 
 Build a complete, polished feature, not a stub: realistic layout, working interactivity (add/edit/delete, filters, empty states), responsive and accessible. Split larger UIs into components in app/components (kebab-case files, named exports). Update the title and description in app/layout.tsx, but keep its <html>/<body> structure.
 
+${PLAN_RULES}
 When completely finished, reply with exactly this and nothing else:
 <task_summary>
 A short summary of what was built.
@@ -133,6 +139,7 @@ Rules:
 
 Build a complete, polished app, not a stub: realistic layout, working interactivity (add/edit/delete, filters, empty states).
 
+${PLAN_RULES}
 When completely finished, reply with exactly this and nothing else:
 <task_summary>
 A short summary of what was built.
@@ -173,6 +180,7 @@ Rules for the small frontend (only if the request needs one, otherwise leave the
 
 Also write README.md: what the project does, how to run it (npm install, copy .env.example to .env, npm start, open the address), the environment variables, and a table of every endpoint with an example request.
 
+${PLAN_RULES}
 When completely finished, reply with exactly this and nothing else:
 <task_summary>
 A short summary of what was built.

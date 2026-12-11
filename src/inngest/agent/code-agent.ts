@@ -1,15 +1,18 @@
 import { createAgent, createNetwork } from "@inngest/agent-kit";
 import { AgentState } from "./type";
 import { promptFor, repairPromptFor } from "./prompt";
+import type { ProjectKind } from "@/lib/kind";
 import { createOrUpdateFiles, readFiles, terminal, webSearch } from "./tools";
+import { createOrUpdateFilesInMemory, createPlan, readFilesInMemory } from "./memory-tools";
 import { getModel } from "./models";
 import type { ModelId } from "@/lib/data/models";
 import { AGENT_MAX_ITERATIONS } from "@/lib/constants";
-import { createOrUpdateFilesInMemory, readFilesInMemory } from "./memory-tools";
-import { ProjectKind } from "@/lib/kind";
 
+// "files": phase 1, files only (no sandbox, no terminal).
+// "sandbox": phase 2 repair, the agent works inside the sandbox with a terminal.
 export type AgentMode = "files" | "sandbox";
 
+// `kind` picks the prompt: the build prompt in "files" mode, the repair prompt in "sandbox" mode.
 export function createCodeNetwork(
   modelId: ModelId,
   mode: AgentMode = "files",
@@ -34,7 +37,13 @@ export function createCodeNetwork(
 
     tools:
       mode === "files"
-        ? [createOrUpdateFilesInMemory, readFilesInMemory, webSearch] // no terminal in phase 1
+        ? [
+            // React, Express and Next.js builds make a plan first. Websites are small, so no plan.
+            ...(kind === "static" ? [] : [createPlan]),
+            createOrUpdateFilesInMemory,
+            readFilesInMemory,
+            webSearch, // no terminal in phase 1
+          ]
         : [terminal, createOrUpdateFiles, readFiles, webSearch],
 
     lifecycle: {

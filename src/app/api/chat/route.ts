@@ -3,6 +3,7 @@ import { inngest } from "@/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { isModelId } from "@/lib/data/models";
 import { decideMode, wantsNewApp } from "@/lib/chat-router";
+import { parseBuildCommand } from "@/lib/build-command";
 import { CHAT_SYSTEM, streamModel } from "@/lib/llm";
 import { searchWeb, extractPages, resultsToPrompt, pagesToPrompt } from "@/lib/tavily";
 import { wantsWebSearch, makeSearchQuery, findUrls } from "@/lib/web-search";
@@ -27,7 +28,12 @@ export async function POST(req: Request) {
     return Response.json({ error: "Bad request" }, { status: 400 });
   }
 
-  const { messages, hasApp } = parsed.data;
+  const { hasApp } = parsed.data;
+  // "/build make a todo app": the command starts a build. The agent only sees the text after it.
+  const command = parseBuildCommand(parsed.data.messages[parsed.data.messages.length - 1].content);
+  const messages = command.isBuild
+    ? [...parsed.data.messages.slice(0, -1), { role: "user" as const, content: command.prompt }]
+    : parsed.data.messages;
   const modelId = parsed.data.modelId;
   if (!isModelId(modelId)) {
     return Response.json({ error: "Unknown model" }, { status: 400 });
@@ -46,7 +52,20 @@ export async function POST(req: Request) {
       };
 
       try {
-        const mode = await decideMode(messages, hasApp);
+        if (command.isBuild && !command.prompt) {
+          send({
+            type: "error",
+            message: "Add a description after /build, for example: /build a pricing page.",
+          });
+          return;
+        }
+
+        // Chat is the default. Only "/build" starts a build, unless AUTO_BUILD=true (the old automatic routing).
+        const mode = command.isBuild
+          ? "build"
+          : process.env.AUTO_BUILD === "true"
+            ? await decideMode(messages, hasApp)
+            : "chat";
         if (req.signal.aborted) return; // the user pressed stop already
 
         if (mode === "build") {

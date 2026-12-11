@@ -23,6 +23,9 @@ export const SERVER_START_TIMEOUT_MS = 90_000; // Server to become availbale for
 export const SERVER_CHECK_TRIES = 30; // Attempt to check server availability
 export const SERVER_CHECK_EVERY_SEC = 2; // Delay between chek
 
+// ---------- Continue a stopped build ----------
+export const MAX_RESUMES = 5; // How many times one build can be continued
+
 // ---------- Go live (phase 2) ----------
 export const MAX_REPAIR_ROUNDS = 3; // How many times the agent may try to fix a failing build
 export const BUILD_ERROR_TAIL_LINES = 40; // Last lines of the build output we keep

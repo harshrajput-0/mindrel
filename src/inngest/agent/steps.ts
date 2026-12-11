@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { STEP_DETAIL_MAX_CHARS } from "@/lib/constants";
+import { isPlan, planProgress } from "@/lib/plan";
 
 // These save what the agent is doing so the chat can show it.
 // If there is no runId (for example a test trigger) they do nothing.
@@ -60,9 +61,21 @@ export async function markRunFailed(runId: string | undefined, message: string) 
     where: { runId, status: "running" },
     data: { status: "error" },
   });
+
+  const run = await prisma.run.findUnique({
+    where: { id: runId },
+    select: { plan: true, files: true },
+  });
+
+  const progress =
+    run && isPlan(run.plan)
+      ? planProgress(run.plan, (run.files ?? {}) as Record<string, string>)
+      : null;
+  const canContinue = progress !== null && progress.done > 0;
+
   await prisma.run.updateMany({
     where: { id: runId, status: "running" },
-    data: { status: "error", error: message, finishedAt: new Date() },
+    data: { status: canContinue ? "incomplete" : "error", error: message, finishedAt: new Date() },
   });
 }
 

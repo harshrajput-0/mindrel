@@ -12,6 +12,7 @@ interface MessageListProps {
   onRetry?: (messageId: string) => void;
   onRunLive?: (messageId: string) => void;
   onDismissLiveQuestion?: (messageId: string) => void;
+  onContinue?: (messageId: string) => void;
 }
 
 const NEAR_BOTTOM_PX = 80; // closer than this to the bottom = "at the bottom"
@@ -23,6 +24,7 @@ export function MessageList({
   onRetry,
   onRunLive,
   onDismissLiveQuestion,
+  onContinue,
 }: MessageListProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -128,6 +130,7 @@ export function MessageList({
             onRetry={onRetry}
             onRunLive={onRunLive}
             onDismissLiveQuestion={onDismissLiveQuestion}
+            onContinue={onContinue}
           />
         ))}
       </div>

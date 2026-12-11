@@ -23,21 +23,23 @@ export function HybridPreview({ artifact, onRunLive }: HybridPreviewProps) {
   const isReact = artifact.kind === "react";
   const words = isReact
     ? {
-      hint: "Only react, react-dom and lucide-react work in this preview.",
-      button: "Build as real project",
-      running: "Building the real project…",
-      failed: "Could not build the real project",
-      live: "Real build",
-    }
+        hint: "Only react, react-dom and lucide-react work in this preview.",
+        button: "Build as real project",
+        running: "Building the real project…",
+        failed: "Could not build the real project",
+        live: "Real build",
+      }
     : {
-      hint: "Quick preview: pages and client features only. Server features need the sandbox.",
-      button: "Run in sandbox",
-      running: "Going live…",
-      failed: "Could not run the app live",
-      live: "Live",
-    };
+        hint: "Quick preview: pages and client features only. Server features need the sandbox.",
+        button: "Run in sandbox",
+        running: "Going live…",
+        failed: "Could not run the app live",
+        live: "Live",
+      };
 
-  const { liveStatus, liveUrl, liveError, liveSteps, canManage } = artifact;
+  // Going live needs every file, so an incomplete build cannot start it yet
+  const { liveStatus, liveUrl, liveError, liveSteps } = artifact;
+  const canManage = artifact.canManage && !artifact.incomplete;
   const liveAddress = liveStatus === "done" && isSafePreviewUrl(liveUrl) ? liveUrl : null;
   const showLive = liveAddress !== null && view === "live";
 

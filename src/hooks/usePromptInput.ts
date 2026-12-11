@@ -1,4 +1,7 @@
 import { useState, useRef, useEffect, ChangeEvent, KeyboardEvent } from "react";
+import { filterCommands, type CommandId } from "@/lib/commands";
+import { parseBuildCommand } from "@/lib/build-command";
+import { detectKind, KIND_LABELS } from "@/lib/kind";
 
 export interface AttachedFile {
   id: string;
@@ -11,6 +14,8 @@ interface UsePromptInputOptions {
   maxFiles?: number;
   maxFileSizeMB?: number;
   disabled?: boolean; // true while a reply is being written: Enter does nothing
+  liveSandbox?: boolean; // the "Go live" switch in the "/" menu
+  onLiveSandboxChange?: (next: boolean) => void;
 }
 
 export function usePromptInput({
@@ -18,8 +23,14 @@ export function usePromptInput({
   maxFiles = 5,
   maxFileSizeMB = 10,
   disabled = false,
+  liveSandbox = false,
+  onLiveSandboxChange,
 }: UsePromptInputOptions) {
   const [value, setValue] = useState("");
+  // The "/" menu. While it is open the box shows the filter text, not the message.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
   const [attachments, setAttachments] = useState<AttachedFile[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isMultiline, setIsMultiline] = useState(false);
@@ -50,9 +61,55 @@ export function usePromptInput({
     el.setSelectionRange(el.value.length, el.value.length);
   }, [isExpanded]);
 
+  // ---- "/" menu ----
+
+  const commands = menuOpen ? filterCommands(filter) : [];
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setFilter("");
+    setActiveIndex(0);
+  };
+
+  const activateCommand = (id: CommandId) => {
+    if (id === "live") {
+      // The switch flips and the menu stays open
+      onLiveSandboxChange?.(!liveSandbox);
+      return;
+    }
+    closeMenu();
+    if (id === "files") {
+      fileInputRef.current?.click();
+    } else {
+      setValue("/build ");
+      textareaRef.current?.focus();
+    }
+  };
+
+  // "/build make a todo app": show a badge, and the stack when the text names one
+  const buildCommand = menuOpen ? null : parseBuildCommand(value);
+  let buildBadge: string | null = null;
+  if (buildCommand?.isBuild) {
+    const kind = detectKind(buildCommand.prompt);
+    buildBadge = kind ? `Build: ${KIND_LABELS[kind]}` : "Build";
+  }
+
   // ---- Text input ----
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+    if (menuOpen) {
+      setFilter(e.target.value.replace(/\n/g, ""));
+      setActiveIndex(0);
+      return;
+    }
+    // A "/" typed into an empty box opens the menu
+    if (e.target.value === "/" && value === "") {
+      setMenuOpen(true);
+      setFilter("");
+      setActiveIndex(0);
+      return;
+    }
+
     setValue(e.target.value);
 
     const el = textareaRef.current;
@@ -70,6 +127,23 @@ export function usePromptInput({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (menuOpen) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (commands.length === 0) return;
+        const step = e.key === "ArrowDown" ? 1 : -1;
+        setActiveIndex((i) => (i + step + commands.length) % commands.length);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const command = commands[activeIndex];
+        if (command) activateCommand(command.id);
+      } else if (e.key === "Escape" || (e.key === "Backspace" && filter === "")) {
+        e.preventDefault();
+        closeMenu();
+      }
+      return;
+    }
+
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSubmit();
@@ -138,8 +212,16 @@ export function usePromptInput({
   const handleSubmit = () => {
     if (disabled) return;
 
+    if (menuOpen) return;
+
     const trimmed = value.trim();
     if (!trimmed && attachments.length === 0) return;
+
+    // "/build" alone has nothing to build
+    if (buildCommand?.isBuild && !buildCommand.prompt) {
+      setError("Add a description after /build, for example: /build a pricing page.");
+      return;
+    }
 
     onSubmit(
       trimmed,
@@ -162,6 +244,11 @@ export function usePromptInput({
   return {
     // state
     value,
+    inputValue: menuOpen ? filter : value, // what the textarea shows
+    menuOpen,
+    commands,
+    activeIndex,
+    buildBadge,
     attachments,
     error,
     isExpanded,
@@ -171,6 +258,9 @@ export function usePromptInput({
     // handlers
     handleChange,
     handleKeyDown,
+    handleBlur: closeMenu,
+    setActiveIndex,
+    activateCommand,
     handleFileButtonClick,
     handleFileChange,
     removeAttachment,

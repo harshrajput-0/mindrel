@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronRight, X } from "lucide-react";
+import { Check, ChevronRight, Pause, X } from "lucide-react";
 import { AssembleLoader, DrawLoader } from "@/components/brand";
 import { cn } from "@/lib/utils";
 import type { BuildStep } from "@/lib/types";
@@ -78,7 +78,7 @@ export function StepRow({ step, attempt }: { step: BuildStep; attempt: number })
 
 interface BuildActivityProps {
   steps: BuildStep[];
-  status: "working" | "done" | "error";
+  status: "working" | "done" | "error" | "incomplete";
   seconds?: number;
   stopped?: boolean;
 }
@@ -109,12 +109,14 @@ export function BuildActivity({ steps, status, seconds, stopped }: BuildActivity
         {status === "working" && <AssembleLoader />}
         {status === "done" && <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />}
         {status === "error" && <X className="text-destructive size-3.5" />}
+        {status === "incomplete" && <Pause className="size-3.5" />}
         <span>
           {/* Header: "Working..." until a step exists, then the current step; "Retrying..." on a retry */}
           {status === "working" &&
             (isRetrying ? "Retrying..." : current ? current.step.label : "Working...")}
           {status === "done" && `Built in ${formatTime(seconds)}`.trim()}
           {status === "error" && (stopped ? "Stopped" : "Build failed")}
+          {status === "incomplete" && (stopped ? "Stopped" : "Stopped before it finished")}
         </span>
         <ChevronRight
           className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")}

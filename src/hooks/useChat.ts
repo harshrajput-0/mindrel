@@ -12,6 +12,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 interface CurrentReply {
   replyId: string;
   runId?: string; // set when the message turns out to be a build
+  title?: string; // the name of the app (used for its artifact)
   stopped: boolean;
   controller: AbortController; // cancels the streaming request
 }
@@ -161,8 +162,50 @@ export function useChat() {
     }
   };
 
+  // The artifact (code, preview, zip) for a run. An incomplete build has one too, with the files saved so far.
+  const artifactFrom = (
+    runId: string,
+    title: string,
+    run: Awaited<ReturnType<typeof fetchRun>>,
+  ): NonNullable<ChatMessage["artifact"]> => ({
+    runId,
+    kind: run.kind,
+    title,
+    files: run.files,
+    liveStatus: run.liveStatus,
+    liveUrl: run.liveUrl,
+    liveError: run.liveError,
+    liveSteps: run.liveSteps,
+    canManage: run.canManage,
+    incomplete: run.status === "incomplete",
+    canContinue: run.canContinue,
+    progress: run.plan ? { done: run.plan.done, total: run.plan.total } : null,
+  });
+
+  const fetchRun = (runId: string) =>
+    queryClient.fetchQuery(trpc.chat.getRun.queryOptions({ runId }, { staleTime: 0 }));
+
+  // A stopped or failed build whose files are saved: show what exists and offer "Continue building"
+  const showIncomplete = (
+    replyId: string,
+    runId: string,
+    title: string,
+    run: Awaited<ReturnType<typeof fetchRun>>,
+  ) => {
+    const stopped = run.error === "Stopped";
+    updateMessage(replyId, {
+      status: "incomplete",
+      stopped,
+      content: stopped ? "Stopped." : run.error || "The build stopped before it finished.",
+      steps: run.steps,
+      plan: run.plan ?? undefined,
+      projectKind: run.kind,
+      artifact: artifactFrom(runId, title, run),
+    });
+  };
+
   // Build: the agent runs in the background, so we keep asking how it is going
-  const waitForBuild = async (current: CurrentReply, runId: string, prompt: string) => {
+  const waitForBuild = async (current: CurrentReply, runId: string, title: string) => {
     const replyId = current.replyId;
     const startedAt = Date.now();
 
@@ -170,32 +213,29 @@ export function useChat() {
       await sleep(POLL_EVERY_MS);
       if (current.stopped) return; // the stop button already updated the message
 
-      const run = await queryClient.fetchQuery(
-        trpc.chat.getRun.queryOptions({ runId }, { staleTime: 0 }),
-      );
+      const run = await fetchRun(runId);
       if (current.stopped) return;
 
       if (run.status === "done") {
         updateMessage(replyId, {
           status: "done",
+          stopped: false,
           content: run.summary || "Your app is ready.",
           steps: run.steps,
+          plan: run.plan ?? undefined,
+          projectKind: run.kind,
           buildSeconds: run.seconds ?? undefined,
-          artifact: {
-            runId,
-            kind: run.kind,
-            title: prompt.length > 40 ? `${prompt.slice(0, 40)}...` : prompt,
-            files: run.files,
-            liveStatus: run.liveStatus,
-            liveUrl: run.liveUrl,
-            liveError: run.liveError,
-            liveSteps: run.liveSteps,
-            canManage: run.canManage,
-          },
+          artifact: artifactFrom(runId, title, run),
         });
         setOpenId(replyId);
         // "Live sandbox" is on: the server already started going live, so keep watching it
         if (run.liveStatus === "running") void followLive(replyId, runId);
+        return;
+      }
+
+      // Stopped or failed, but the files so far are saved: it can be continued
+      if (run.status === "incomplete") {
+        showIncomplete(replyId, runId, title, run);
         return;
       }
 
@@ -204,12 +244,17 @@ export function useChat() {
           status: "error",
           content: run.error || "The agent ran into an error.",
           steps: run.steps,
+          plan: run.plan ?? undefined,
         });
         return;
       }
 
-      // Still running: show the newest steps
-      updateMessage(replyId, { steps: run.steps });
+      // Still running: show the newest steps and how far the plan is
+      updateMessage(replyId, {
+        steps: run.steps,
+        plan: run.plan ?? undefined,
+        projectKind: run.kind,
+      });
     }
 
     updateMessage(replyId, {
@@ -242,6 +287,42 @@ export function useChat() {
       await followLive(messageId, artifact.runId);
     } catch {
       setLiveError(messageId, "Could not start the sandbox. Please try again.");
+    }
+  };
+
+  // [Continue building]: restart a stopped build from its saved files and its plan.
+  // The server checks that the run is yours and starts it only once, even on a double click.
+  const continueBuild = async (messageId: string) => {
+    const message = messages.find((m) => m.id === messageId);
+    const artifact = message?.artifact;
+    if (!message || !artifact || message.status !== "incomplete") return;
+
+    // Show it as working again (the plan and the steps stay)
+    updateMessage(messageId, { status: "working", stopped: false, content: "" });
+
+    const current: CurrentReply = {
+      replyId: messageId,
+      runId: artifact.runId,
+      title: artifact.title,
+      stopped: false,
+      controller: new AbortController(),
+    };
+    currentRef.current = current;
+
+    try {
+      const res = await fetch(`/api/runs/${artifact.runId}/continue`, { method: "POST" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "Could not continue the build.");
+      }
+      await waitForBuild(current, artifact.runId, artifact.title);
+    } catch (err) {
+      updateMessage(messageId, {
+        status: "incomplete",
+        content: err instanceof Error ? err.message : "Could not continue the build.",
+      });
+    } finally {
+      if (currentRef.current === current) currentRef.current = null;
     }
   };
 
@@ -289,7 +370,13 @@ export function useChat() {
     try {
       // Send the whole conversation so the model remembers earlier messages
       const history = [...base, userMessage]
-        .filter((m) => m.content && m.status !== "working" && m.status !== "error")
+        .filter(
+          (m) =>
+            m.content &&
+            m.status !== "working" &&
+            m.status !== "error" &&
+            m.status !== "incomplete",
+        )
         .map((m) => ({ role: m.role, content: m.content }));
 
       const res = await fetch("/api/chat", {
@@ -314,7 +401,8 @@ export function useChat() {
           if (event.mode === "build") {
             current.runId = event.runId;
             updateMessage(replyId, { kind: "build", steps: [] });
-            await waitForBuild(current, event.runId, text);
+            current.title = text.length > 40 ? `${text.slice(0, 40)}...` : text;
+            await waitForBuild(current, event.runId, current.title);
             return;
           }
           updateMessage(replyId, { kind: "chat" });
@@ -378,13 +466,21 @@ export function useChat() {
     current.stopped = true;
 
     if (current.runId) {
-      // Build: tell the server to stop the agent and show it as stopped now
+      // Build: tell the server to stop the agent and show it as stopped now.
+      // If some files are already saved, the build becomes "incomplete" and can be continued.
+      const { runId, replyId } = current;
+      const title = current.title ?? "App";
+      markBuildStopped(replyId);
       fetch("/api/chat/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ runId: current.runId }),
-      });
-      markBuildStopped(current.replyId);
+        body: JSON.stringify({ runId }),
+      })
+        .then(() => fetchRun(runId))
+        .then((run) => {
+          if (run.status === "incomplete") showIncomplete(replyId, runId, title, run);
+        })
+        .catch(() => {}); // the message already shows "Stopped"
     }
 
     current.controller.abort();
@@ -414,5 +510,6 @@ export function useChat() {
     setOpenId,
     runLive,
     dismissLiveQuestion,
+    continueBuild,
   };
 }
