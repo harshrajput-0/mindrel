@@ -5,7 +5,9 @@ import { X, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ChatArtifact } from "@/lib/types";
-import { LivePreview } from "./LivePreview";
+import { HybridPreview } from "./HybridPreview";
+import { InstantPreview } from "./InstantPreview";
+import { BackendCard } from "./BackendCard";
 
 interface ArtifactPanelProps {
   artifact: ChatArtifact;
@@ -45,7 +47,13 @@ export function ArtifactPanel({ artifact, onClose, onRunLive }: ArtifactPanelPro
 
         {/* Preview tab */}
         <TabsContent value="preview" className="flex min-h-0 flex-1 flex-col">
-          <LivePreview artifact={artifact} onRunLive={onRunLive} />
+          {/* Websites preview right away. React and Next.js apps have an in-browser preview AND a real
+              sandbox build. A backend is only code to download and run. */}
+          {artifact.kind === "static" && <InstantPreview artifact={artifact} />}
+          {(artifact.kind === "react" || artifact.kind === "next") && (
+            <HybridPreview artifact={artifact} onRunLive={onRunLive} />
+          )}
+          {artifact.kind === "express" && <BackendCard artifact={artifact} />}
         </TabsContent>
 
         {/* Code tab */}

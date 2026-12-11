@@ -183,6 +183,7 @@ export function useChat() {
           buildSeconds: run.seconds ?? undefined,
           artifact: {
             runId,
+            kind: run.kind,
             title: prompt.length > 40 ? `${prompt.slice(0, 40)}...` : prompt,
             files: run.files,
             liveStatus: run.liveStatus,

@@ -1,5 +1,6 @@
 import { AppWindow, ChevronRight } from "lucide-react";
 import type { ChatArtifact } from "@/lib/types";
+import { KIND_LABELS } from "@/lib/kind";
 
 interface ArtifactCardProps {
   artifact: ChatArtifact;
@@ -24,7 +25,7 @@ export function ArtifactCard({ artifact, isActive, onClick }: ArtifactCardProps)
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{artifact.title}</span>
         <span className="text-muted-foreground block text-xs">
-          App · {fileCount} {fileCount === 1 ? "file" : "files"}
+          {KIND_LABELS[artifact.kind]} · {fileCount} {fileCount === 1 ? "file" : "files"}
           {artifact.liveStatus === "running" && " · going live…"}
           {artifact.liveStatus === "done" && " · live"}
         </span>

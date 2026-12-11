@@ -6,7 +6,8 @@ import { isModelId } from "@/lib/data/models";
 import { buildApp, createNextjsDockerSandboxSteps, goLiveSandboxSteps } from "@/lib/sandbox";
 import { onlySafeFiles } from "@/lib/files";
 import { findMissingPackages, addPackagesToPackageJson } from "@/lib/imports";
-import { STARTER_FILES } from "@/lib/nextjs-starter";
+import { getStarterFiles } from "@/lib/starters";
+import { toViteProject } from "@/lib/vite-project";
 import { MAX_REPAIR_ROUNDS, TOOL_OUTPUT_MAX_CHARS } from "@/lib/constants";
 import { createCodeNetwork } from "./code-agent";
 import { finishStep, markLiveFailed, startStep, trackStep } from "./steps";
@@ -49,17 +50,35 @@ export const goLiveFunction = inngest.createFunction(
         const r = await prisma.run.findUnique({ where: { id: runId } });
         // Only a finished build, with an owner, that is marked "running". Anything else does nothing.
         if (!r || !r.ownerId || r.status !== "done" || r.liveStatus !== "running") return null;
+        // Only Next.js apps and React apps (as a real Vite project) can go live
+        if (r.kind !== "next" && r.kind !== "react") return null;
+        const saved = onlySafeFiles((r.files ?? {}) as Record<string, string>);
         return {
+          kind: r.kind === "react" ? ("react" as const) : ("next" as const),
           modelId: r.modelId,
           sandboxId: r.sandboxId,
-          // The starter files are already inside Run.files. The starter is merged in only as a safety net.
-          files: { ...STARTER_FILES, ...onlySafeFiles((r.files ?? {}) as Record<string, string>) },
+          // Next.js: the starter files are already inside Run.files. The starter is merged in only as a safety net.
+          files: r.kind === "next" ? { ...getStarterFiles("next"), ...saved } : saved,
         };
       });
       if (!run) return { skipped: true };
       if (!isModelId(run.modelId)) throw new NonRetriableError(`Unknown model: ${run.modelId}`);
       const modelId = run.modelId;
+      const kind = run.kind;
       let files = run.files;
+
+      // A React app only has App.jsx and its components. Add the files a real Vite project needs.
+      if (kind === "react") {
+        const project = await step.run("add-project-files", () =>
+          trackStep(
+            runId,
+            "Adding project files",
+            async () => toViteProject(files),
+            (p) => (p.added.length ? p.added.join(", ") : "already there"),
+          ),
+        );
+        files = project.files;
+      }
 
       // 2. Use the sandbox of this run if it is still alive, otherwise make a new one
       const oldSandboxId = run.sandboxId;
@@ -155,7 +174,7 @@ export const goLiveFunction = inngest.createFunction(
           `Do not redesign, rename, or rewrite working code. Finish by running the build.\n\n` +
           `Build output (last lines):\n\`\`\`\n${build.tail.slice(-TOOL_OUTPUT_MAX_CHARS)}\n\`\`\``;
 
-        const result = await createCodeNetwork(modelId, "sandbox").run(prompt, { state });
+        const result = await createCodeNetwork(modelId, "sandbox", kind).run(prompt, { state });
         files = { ...files, ...result.state.data.files };
 
         await step.run(`repair-end-${round}`, () => finishStep(markerId, "done"));
@@ -175,7 +194,10 @@ export const goLiveFunction = inngest.createFunction(
         const alive = await createNextjsDockerSandboxSteps.reuse(sandboxId);
         if (!alive) throw new NonRetriableError("The sandbox expired. Please try again.");
         await trackStep(runId, "Starting server", () =>
-          createNextjsDockerSandboxSteps.startServer(sandboxId, { build: false }),
+          createNextjsDockerSandboxSteps.startServer(sandboxId, {
+            build: false,
+            runner: kind === "react" ? "vite" : "next",
+          }),
         );
       });
       const url = await step.run("get-preview-url", () =>

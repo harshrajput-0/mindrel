@@ -8,6 +8,7 @@ import { searchWeb, extractPages, resultsToPrompt, pagesToPrompt } from "@/lib/t
 import { wantsWebSearch, makeSearchQuery, findUrls } from "@/lib/web-search";
 import type { ChatEvent } from "@/lib/chat-events";
 import { getOrCreateOwner } from "@/lib/owner";
+import { detectKind, isProjectKind, type ProjectKind } from "@/lib/kind";
 
 // export const dynamic = "force-dynamic";
 
@@ -57,20 +58,31 @@ export async function POST(req: Request) {
             parsed.data.previousRunId && !wantsNewApp(prompt)
               ? parsed.data.previousRunId
               : undefined;
+          // What kind of project is it? A follow-up keeps the kind it has. A new app is a plain
+          // website unless the prompt says React or Next.js / full stack.
+          const asked = detectKind(prompt);
+          let previousKind: ProjectKind | null = null;
           if (previousRunId) {
             const mine = await prisma.run.findFirst({
               where: { id: previousRunId, ownerId },
-              select: { id: true },
+              select: { id: true, kind: true },
             });
-            if (!mine) previousRunId = undefined;
+            const kindBefore = mine && isProjectKind(mine.kind) ? mine.kind : null;
+            if (!kindBefore || (asked && asked !== kindBefore)) {
+              // Not yours, or the prompt asks for a different kind: start a new app
+              previousRunId = undefined;
+            } else {
+              previousKind = kindBefore;
+            }
           }
+          const kind: ProjectKind = previousKind ?? asked ?? "static";
 
           const run = await prisma.run.create({
-            data: { prompt, modelId, previousRunId, ownerId },
+            data: { prompt, modelId, previousRunId, ownerId, kind },
           });
           await inngest.send({
             name: "code-agent/run",
-            data: { runId: run.id, prompt, modelId, previousRunId },
+            data: { runId: run.id, prompt, modelId, previousRunId, kind },
           });
           send({ type: "mode", mode: "build", runId: run.id });
         } else {

@@ -48,6 +48,10 @@ model Run {
   // Old runs have no owner: they can be viewed, but not zipped or sent live.
   ownerId String?
 
+  // What kind of project: "static" (HTML/CSS/JS), "react" (runs in the browser) or "next" (needs a sandbox).
+  // Runs from before this field existed were Next.js apps, so "next" is the default.
+  kind String @default("next")
+
   // Phase 1 writes files only (mode "files"). "Go live" runs the app in a sandbox (mode "sandbox").
   mode       String  @default("files") // "files" | "sandbox"
   liveStatus String  @default("idle") // "idle" | "running" | "done" | "error"

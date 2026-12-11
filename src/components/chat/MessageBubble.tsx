@@ -145,10 +145,12 @@ export function MessageBubble({
         {/* After a files-only build: ask if the person wants to see it running live.
             Hidden once it is going live / live, or after "Not now". Only for runs you own. */}
         {message.artifact &&
+          (message.artifact.kind === "next" || message.artifact.kind === "react") &&
           message.artifact.canManage &&
           message.artifact.liveStatus === "idle" &&
           !message.liveQuestionHidden && (
             <LiveQuestion
+              kind={message.artifact.kind}
               onRun={() => onRunLive?.(message.id)}
               onDismiss={() => onDismissLiveQuestion?.(message.id)}
             />

@@ -15,6 +15,11 @@ export async function POST(_req: Request, { params }: { params: Promise<{ runId:
     return Response.json({ error: "The build is not finished yet" }, { status: 409 });
   }
 
+  // Only Next.js apps and React apps (built as a real project) can run in a sandbox
+  if (run.kind !== "next" && run.kind !== "react") {
+    return Response.json({ error: "This kind of app does not run in a sandbox" }, { status: 409 });
+  }
+
   // Claim: idle or error -> running. The database lets only ONE request change it.
   let claimed = await prisma.run.updateMany({
     where: { id: runId, liveStatus: { in: ["idle", "error"] } },

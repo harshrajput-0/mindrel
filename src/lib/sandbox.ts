@@ -152,13 +152,16 @@ CMD ["npm", "start"]`,
   // Builds the app (in the foreground, with a long timeout), then starts only
   // `npm run start` in the background and waits for the port.
   // Go live passes { build: false } because it has just built the app itself.
-  async startServer(sandboxId: string, options: { build?: boolean } = {}) {
+  async startServer(
+    sandboxId: string,
+    options: { build?: boolean; runner?: "next" | "vite" } = {},
+  ) {
     const sbx = await getSandbox(sandboxId);
 
     // Stop the server from the previous run (if any) so the new one can use the app port.
     // The [n] trick stops pkill from matching its own command.
     await sbx.commands.run(
-      "pkill -f '[n]ext-server' || true; pkill -f '[n]pm run start' || true; sleep 1",
+      "pkill -f '[n]ext-server' || true; pkill -f '[v]ite preview' || true; pkill -f '[n]pm run start' || true; sleep 1",
       { timeoutMs: QUICK_COMMAND_TIMEOUT_MS },
     );
 
@@ -168,10 +171,12 @@ CMD ["npm", "start"]`,
     }
 
     // Only the server runs in the background. The build is NOT hidden in here.
-    await sbx.commands.run(
-      `cd ${APP_DIR} && npm run start -- -H 0.0.0.0 -p ${APP_PORT} > /tmp/dev.log 2>&1`,
-      { background: true, timeoutMs: 0 },
-    );
+    const startCommand =
+      options.runner === "vite" ? "npm run start" : `npm run start -- -H 0.0.0.0 -p ${APP_PORT}`;
+    await sbx.commands.run(`cd ${APP_DIR} && ${startCommand} > /tmp/dev.log 2>&1`, {
+      background: true,
+      timeoutMs: 0,
+    });
 
     // Wait up to about 60 seconds for the port to answer
     await sbx.commands.run(

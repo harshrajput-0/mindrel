@@ -1,3 +1,4 @@
+import { ProjectKind } from "./kind";
 // Shared content types. Keep these in sync with lib/data/*.ts — pages and
 // components import types from here, never redefine shapes inline.
 
@@ -74,6 +75,7 @@ export type LiveStatus = "idle" | "running" | "done" | "error";
 
 export interface ChatArtifact {
   runId: string;
+  kind: ProjectKind;
   title: string;
   files: Record<string, string>; // path -> file content
   liveStatus: LiveStatus; // phase 2: running the app in a sandbox

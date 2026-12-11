@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { baseProcedure, createTRPCRouter } from "../init";
 import { prisma } from "@/lib/prisma";
+import { isProjectKind } from "@/lib/kind";
 
 export const chatRouter = createTRPCRouter({
   // The chat asks every second or two: "how is the build going?"
@@ -39,6 +40,7 @@ export const chatRouter = createTRPCRouter({
 
     return {
       status: run.status,
+      kind: isProjectKind(run.kind) ? run.kind : ("next" as const),
       url: run.url,
       summary: run.summary,
       error: run.error,

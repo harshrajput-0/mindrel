@@ -1,22 +1,27 @@
 import { createAgent, createNetwork } from "@inngest/agent-kit";
 import { AgentState } from "./type";
-import { PROMPT, REPAIR_PROMPT } from "./prompt";
+import { promptFor, repairPromptFor } from "./prompt";
 import { createOrUpdateFiles, readFiles, terminal, webSearch } from "./tools";
 import { getModel } from "./models";
 import type { ModelId } from "@/lib/data/models";
 import { AGENT_MAX_ITERATIONS } from "@/lib/constants";
 import { createOrUpdateFilesInMemory, readFilesInMemory } from "./memory-tools";
+import { ProjectKind } from "@/lib/kind";
 
 export type AgentMode = "files" | "sandbox";
 
-export function createCodeNetwork(modelId: ModelId, mode: AgentMode = "files") {
+export function createCodeNetwork(
+  modelId: ModelId,
+  mode: AgentMode = "files",
+  kind: ProjectKind = "next",
+) {
   const codeAgent = createAgent<AgentState>({
     name: "code-agent",
     description:
       mode === "files"
-        ? "An expert coding agent that writes the files of a Next.js app"
+        ? "An expert coding agent that writes the files of a web project"
         : "An expert coding agent fixing a build error in a sandbox",
-    system: mode === "files" ? PROMPT : REPAIR_PROMPT,
+    system: mode === "files" ? promptFor(kind) : repairPromptFor(kind),
 
     // Model for single
     //   model: openai({
