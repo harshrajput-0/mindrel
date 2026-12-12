@@ -6,7 +6,7 @@ import { useTheme } from "@/hooks/useTheme";
 
 // Reads/writes the shared useTheme() hook — see that file for the
 // localStorage + <html class="dark"> logic. The Settings dialog's
-// Appearance tab reads from the same hook, so the two never drift.
+// Preferences tab reads from the same hook, so the two never drift.
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, toggleTheme } = useTheme();
 

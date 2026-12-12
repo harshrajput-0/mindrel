@@ -56,7 +56,7 @@ export interface NotifPrefs {
 }
 
 export interface SettingsTabDef {
-  id: "general" | "notifications" | "appearance" | "account";
+  id: "general" | "notifications" | "preferences" | "account";
   label: string;
 }
 

@@ -12,8 +12,10 @@ export function ChatContainer() {
     sendMessage,
     stop,
     retry,
-    modelId,
-    setModelId,
+    chatModelId,
+    setChatModelId,
+    codingModelId,
+    setCodingModelId,
     openId,
     openArtifact,
     setOpenId,
@@ -27,8 +29,10 @@ export function ChatContainer() {
   const input = (
     <PromptInput
       onSubmit={sendMessage}
-      modelId={modelId}
-      onModelChange={setModelId}
+      chatModelId={chatModelId}
+      codingModelId={codingModelId}
+      onChatModelChange={setChatModelId}
+      onCodingModelChange={setCodingModelId}
       isResponding={isResponding}
       onStop={stop}
     />

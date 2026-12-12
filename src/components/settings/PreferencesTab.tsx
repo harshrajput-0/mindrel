@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Theme } from "@/hooks/useTheme";
 import type { Density } from "@/lib/types";
 
-interface AppearanceTabProps {
+interface PreferencesTabProps {
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   density: Density;
@@ -16,14 +16,14 @@ interface AppearanceTabProps {
   onAccentChange: (accent: string) => void;
 }
 
-export function AppearanceTab({
+export function PreferencesTab({
   theme,
   onThemeChange,
   density,
   onDensityChange,
   accent,
   onAccentChange,
-}: AppearanceTabProps) {
+}: PreferencesTabProps) {
   return (
     <div className="flex flex-col gap-6 py-4">
       <div>

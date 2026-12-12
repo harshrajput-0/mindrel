@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { ChatMessage, ChatAttachment } from "@/lib/types";
 import { useTRPC } from "@/trpc/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { DEFAULT_MODEL_ID, ModelId } from "@/lib/data/models";
+import { DEFAULT_CHAT_MODEL_ID, DEFAULT_CODING_MODEL_ID, ModelId } from "@/lib/data/models";
 import { readChatEvents } from "@/lib/chat-events";
 import { parseResearchCommand } from "@/lib/research-command";
 import { GIVE_UP_AFTER_MS, LIVE_GIVE_UP_AFTER_MS, POLL_EVERY_MS } from "@/lib/constants";
@@ -74,7 +74,9 @@ export function useChat() {
   const queryClient = useQueryClient();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [modelId, setModelId] = useState<ModelId>(DEFAULT_MODEL_ID);
+  // Two choices: one for normal conversation, one for /build (the user picks both)
+  const [chatModelId, setChatModelId] = useState<ModelId>(DEFAULT_CHAT_MODEL_ID);
+  const [codingModelId, setCodingModelId] = useState<ModelId>(DEFAULT_CODING_MODEL_ID);
   const currentRef = useRef<CurrentReply | null>(null);
   const followingLiveRef = useRef(new Set<string>()); // runs whose "go live" we are already watching
 
@@ -348,7 +350,7 @@ export function useChat() {
       role: "assistant",
       content: "",
       status: "working",
-      modelId,
+      modelId: chatModelId, // becomes the coding model if the server turns out to start a build
       createdAt: Date.now(),
     };
 
@@ -392,7 +394,8 @@ export function useChat() {
         signal: current.controller.signal,
         body: JSON.stringify({
           messages: history,
-          modelId,
+          modelId: chatModelId,
+          codingModelId,
           hasApp: base.some((m) => m.artifact),
           // The newest app in this chat, so the agent can keep building on it
           previousRunId: [...base].reverse().find((m) => m.artifact)?.artifact?.runId,
@@ -407,7 +410,7 @@ export function useChat() {
         if (event.type === "mode") {
           if (event.mode === "build") {
             current.runId = event.runId;
-            updateMessage(replyId, { kind: "build", steps: [] });
+            updateMessage(replyId, { kind: "build", steps: [], modelId: codingModelId });
             current.title = text.length > 40 ? `${text.slice(0, 40)}...` : text;
             await waitForBuild(current, event.runId, current.title);
             return;
@@ -529,8 +532,10 @@ export function useChat() {
     sendMessage,
     stop,
     retry,
-    modelId,
-    setModelId,
+    chatModelId,
+    setChatModelId,
+    codingModelId,
+    setCodingModelId,
     openId,
     openArtifact,
     setOpenId,

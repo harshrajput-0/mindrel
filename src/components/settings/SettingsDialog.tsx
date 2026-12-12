@@ -9,7 +9,7 @@ import type { useSettings } from "@/hooks/useSettings";
 import type { SettingsTabDef } from "@/lib/types";
 import { GeneralTab } from "./GeneralTab";
 import { NotificationsTab } from "./NotificationsTab";
-import { AppearanceTab } from "./AppearanceTab";
+import { PreferencesTab } from "./PreferencesTab";
 import { AccountTab } from "./AccountTab";
 
 interface SettingsDialogProps {
@@ -85,8 +85,8 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
         <NotificationsTab notifPrefs={notifPrefs} onToggle={toggleNotif} />
       </TabsContent>
 
-      <TabsContent value="appearance" className={scrollableTab}>
-        <AppearanceTab
+      <TabsContent value="preferences" className={scrollableTab}>
+        <PreferencesTab
           theme={theme}
           onThemeChange={setTheme}
           density={density}

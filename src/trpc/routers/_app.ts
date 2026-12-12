@@ -3,6 +3,7 @@ import { baseProcedure, createTRPCRouter } from "../init";
 import { inngest } from "@/inngest/client";
 import { TRPCError } from "@trpc/server";
 import { chatRouter } from "./chat";
+import { listGeminiModelsToCheck } from "@/lib/data/voice-models";
 
 // Disables provider testing in production to prevent public quota abuse.
 function assertNotProduction() {
@@ -82,6 +83,35 @@ export const appRouter = createTRPCRouter({
       }
       return { model, text: data.choices?.[0]?.message?.content ?? "" };
     }),
+
+  // Asks Google "does this model name exist?" for every Gemini model the app uses.
+  // (models.get costs no tokens.) Use it to confirm names like gemini-4-hydrogen.
+  checkModels: baseProcedure.mutation(async () => {
+    assertNotProduction(); // PRODUCTION CHECK
+
+    return Promise.all(
+      listGeminiModelsToCheck().map(async ({ model, usedFor }) => {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}?key=${process.env.GEMINI_API_KEY}`,
+          );
+          const data = await res.json().catch(() => null);
+          if (!res.ok) {
+            return {
+              model,
+              usedFor,
+              ok: false,
+              note: data?.error?.message ?? `Error ${res.status}`,
+            };
+          }
+          const methods: string[] = data?.supportedGenerationMethods ?? [];
+          return { model, usedFor, ok: true, note: methods.join(", ") };
+        } catch {
+          return { model, usedFor, ok: false, note: "Could not reach Google" };
+        }
+      }),
+    );
+  }),
 
   // Fire-and-forget: sends an event to Inngest, which runs the provider call
   // as a durable step (with retries). Does NOT return the model's reply —

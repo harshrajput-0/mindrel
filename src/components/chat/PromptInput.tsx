@@ -20,8 +20,10 @@ import { CommandMenu } from "./CommandMenu";
 
 interface PromptInputProps {
   onSubmit: (value: string, files: File[]) => void;
-  modelId: ModelId;
-  onModelChange: (id: ModelId) => void;
+  chatModelId: ModelId; // model for normal conversation
+  codingModelId: ModelId; // model for /build
+  onChatModelChange: (id: ModelId) => void;
+  onCodingModelChange: (id: ModelId) => void;
   isResponding?: boolean; // true while a reply is being written
   onStop?: () => void;
   placeholder?: string;
@@ -31,8 +33,10 @@ interface PromptInputProps {
 
 export function PromptInput({
   onSubmit,
-  modelId,
-  onModelChange,
+  chatModelId,
+  codingModelId,
+  onChatModelChange,
+  onCodingModelChange,
   isResponding = false,
   onStop,
   placeholder = "Ask anything, or type / for commands",
@@ -113,7 +117,16 @@ export function PromptInput({
     </Button>
   );
 
-  const modelSelect = <ModelSelect value={modelId} onChange={onModelChange} />;
+  // While you are writing a "/build ..." message, the button shows the coding model
+  const modelSelect = (
+    <ModelSelect
+      chatValue={chatModelId}
+      codingValue={codingModelId}
+      onChatChange={onChatModelChange}
+      onCodingChange={onCodingModelChange}
+      active={buildBadge !== null ? "coding" : "chat"}
+    />
+  );
 
   const hiddenFileInput = (
     <input ref={fileInputRef} type="file" multiple hidden onChange={handleFileChange} />

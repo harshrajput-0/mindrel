@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { inngest } from "@/inngest/client";
 import { prisma } from "@/lib/prisma";
-import { isModelId } from "@/lib/data/models";
+import { isModelId, supportsTask } from "@/lib/data/models";
 import { decideMode, wantsNewApp } from "@/lib/chat-router";
 import { parseBuildCommand } from "@/lib/build-command";
 import { CHAT_SYSTEM, streamModel } from "@/lib/llm";
@@ -17,7 +17,8 @@ import { detectKind, isProjectKind, type ProjectKind } from "@/lib/kind";
 
 const bodySchema = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).min(1),
-  modelId: z.string(),
+  modelId: z.string(), // the chat model
+  codingModelId: z.string().optional(), // the model for builds
   hasApp: z.boolean(), // was an app already built in this chat?
   previousRunId: z.string().optional(),
 });
@@ -41,8 +42,13 @@ export async function POST(req: Request) {
     parsed.data.messages[parsed.data.messages.length - 1].content,
   );
   const modelId = parsed.data.modelId;
-  if (!isModelId(modelId)) {
+  if (!isModelId(modelId) || !supportsTask(modelId, "chat")) {
     return Response.json({ error: "Unknown model" }, { status: 400 });
+  }
+  // Builds use the coding model the user picked (the chat model if none was sent)
+  const codingModelId = parsed.data.codingModelId ?? modelId;
+  if (!isModelId(codingModelId) || !supportsTask(codingModelId, "coding")) {
+    return Response.json({ error: "Unknown coding model" }, { status: 400 });
   }
 
   // Who is this? (an anonymous browser id; a new cookie is sent below if there was none)
@@ -127,11 +133,11 @@ export async function POST(req: Request) {
           const kind: ProjectKind = previousKind ?? asked ?? "static";
 
           const run = await prisma.run.create({
-            data: { prompt, modelId, previousRunId, ownerId, kind },
+            data: { prompt, modelId: codingModelId, previousRunId, ownerId, kind },
           });
           await inngest.send({
             name: "code-agent/run",
-            data: { runId: run.id, prompt, modelId, previousRunId, kind },
+            data: { runId: run.id, prompt, modelId: codingModelId, previousRunId, kind },
           });
           send({ type: "mode", mode: "build", runId: run.id });
         } else {
