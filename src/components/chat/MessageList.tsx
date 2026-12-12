@@ -13,6 +13,7 @@ interface MessageListProps {
   onRunLive?: (messageId: string) => void;
   onDismissLiveQuestion?: (messageId: string) => void;
   onContinue?: (messageId: string) => void;
+  onFindSimilar?: (url: string) => void;
 }
 
 const NEAR_BOTTOM_PX = 80; // closer than this to the bottom = "at the bottom"
@@ -25,6 +26,7 @@ export function MessageList({
   onRunLive,
   onDismissLiveQuestion,
   onContinue,
+  onFindSimilar,
 }: MessageListProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -131,6 +133,7 @@ export function MessageList({
             onRunLive={onRunLive}
             onDismissLiveQuestion={onDismissLiveQuestion}
             onContinue={onContinue}
+            onFindSimilar={onFindSimilar}
           />
         ))}
       </div>

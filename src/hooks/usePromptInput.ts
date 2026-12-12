@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import { filterCommands, type CommandId } from "@/lib/commands";
 import { parseBuildCommand } from "@/lib/build-command";
+import { parseResearchCommand } from "@/lib/research-command";
 import { detectKind, KIND_LABELS } from "@/lib/kind";
 
 export interface AttachedFile {
@@ -80,6 +81,9 @@ export function usePromptInput({
     closeMenu();
     if (id === "files") {
       fileInputRef.current?.click();
+    } else if (id === "research") {
+      setValue("/research ");
+      textareaRef.current?.focus();
     } else {
       setValue("/build ");
       textareaRef.current?.focus();
@@ -93,6 +97,10 @@ export function usePromptInput({
     const kind = detectKind(buildCommand.prompt);
     buildBadge = kind ? `Build: ${KIND_LABELS[kind]}` : "Build";
   }
+
+  // "/research RAG evaluation methods": show a badge
+  const researchCommand = menuOpen ? null : parseResearchCommand(value);
+  const researchBadge = researchCommand?.isResearch ?? false;
 
   // ---- Text input ----
 
@@ -223,6 +231,12 @@ export function usePromptInput({
       return;
     }
 
+    // "/research" alone has nothing to search for
+    if (researchCommand?.isResearch && !researchCommand.query) {
+      setError("Add what to search for, for example: /research RAG evaluation methods.");
+      return;
+    }
+
     onSubmit(
       trimmed,
       attachments.map((a) => a.file),
@@ -249,6 +263,7 @@ export function usePromptInput({
     commands,
     activeIndex,
     buildBadge,
+    researchBadge,
     attachments,
     error,
     isExpanded,

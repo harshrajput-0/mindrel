@@ -6,7 +6,7 @@ import type { SourceLink } from "@/lib/chat-events";
 import { cn } from "@/lib/utils";
 
 // "https://www.medium.com/post" -> "medium.com"
-function getDomain(url: string) {
+export function getDomain(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
@@ -15,7 +15,7 @@ function getDomain(url: string) {
 }
 
 // The site's little logo. If it can't load, show the first letter instead.
-function SiteIcon({ url, size }: { url: string; size: number }) {
+export function SiteIcon({ url, size }: { url: string; size: number }) {
   const [failed, setFailed] = useState(false);
   const domain = getDomain(url);
 

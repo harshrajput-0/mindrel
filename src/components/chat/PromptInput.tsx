@@ -1,6 +1,6 @@
 "use client";
 
-import { Paperclip, X, ArrowUp, File, Square, Hammer } from "lucide-react";
+import { Paperclip, X, ArrowUp, File, Square, Hammer, Search } from "lucide-react";
 import { usePromptInput } from "@/hooks/usePromptInput";
 import { useLiveSandbox } from "@/hooks/useLiveSandbox";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ export function PromptInput({
     commands,
     activeIndex,
     buildBadge,
+    researchBadge,
     attachments,
     error,
     isExpanded,
@@ -137,13 +138,19 @@ export function PromptInput({
   ) : null;
 
   // Small badges: a "/build" message, and the "Go live" switch being on
-  const hasBadges = buildBadge !== null || liveSandbox;
+  const hasBadges = buildBadge !== null || researchBadge || liveSandbox;
   const badges = hasBadges ? (
     <>
       {buildBadge && (
         <Badge variant="outline" className="bg-background">
           <Hammer />
           {buildBadge}
+        </Badge>
+      )}
+      {researchBadge && (
+        <Badge variant="outline" className="bg-background">
+          <Search />
+          Research
         </Badge>
       )}
       {liveSandbox && (

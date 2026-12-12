@@ -1,5 +1,5 @@
 // The commands in the "/" menu of the prompt box.
-export type CommandId = "files" | "build" | "live";
+export type CommandId = "files" | "build" | "research" | "live";
 
 export interface CommandItem {
   id: CommandId;
@@ -12,6 +12,12 @@ export interface CommandItem {
 export const COMMANDS: CommandItem[] = [
   { id: "files", label: "Add files", hint: "Images and documents", keywords: "attach upload file" },
   { id: "build", label: "Build an app", hint: "/build", keywords: "create website app page" },
+  {
+    id: "research",
+    label: "Research",
+    hint: "/research · Powered by Exa",
+    keywords: "search web papers exa find sources",
+  },
   {
     id: "live",
     label: "Go live",

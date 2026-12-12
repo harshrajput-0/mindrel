@@ -13,6 +13,7 @@ import { LiveQuestion } from "./LiveQuestion";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { ThinkingBlock } from "./ThinkingBlock";
 import { SourcesList } from "./SourcesList";
+import { ResearchResults } from "./ResearchResults";
 import { BuildActivity } from "./BuildActivity";
 import { PlanCard, type GoLiveStage } from "./PlanCard";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ interface MessageBubbleProps {
   onRunLive?: (messageId: string) => void;
   onDismissLiveQuestion?: (messageId: string) => void;
   onContinue?: (messageId: string) => void;
+  onFindSimilar?: (url: string) => void;
 }
 
 export function MessageBubble({
@@ -49,6 +51,7 @@ export function MessageBubble({
   onRunLive,
   onDismissLiveQuestion,
   onContinue,
+  onFindSimilar,
 }: MessageBubbleProps) {
   const isUser = message.role === "user";
 
@@ -77,12 +80,14 @@ export function MessageBubble({
   if (!isUser) {
     const isWorking = message.status === "working";
     const isBuild = message.kind === "build";
+    const isResearch = message.kind === "research";
     // Waiting for the first word of the answer
-    const isThinking = isWorking && !isBuild && !message.content;
+    const isThinking = isWorking && !isBuild && !isResearch && !message.content;
     const isStreaming = isWorking && !isBuild && !!message.content;
     // If we searched the web and the model sent no thoughts, the search row replaces "Thinking..."
     const searchReplacesThinking = !!message.searchQuery && !message.thought;
-    const showThoughts = !isBuild && !searchReplacesThinking && (isThinking || !!message.thought);
+    const showThoughts =
+      !isBuild && !isResearch && !searchReplacesThinking && (isThinking || !!message.thought);
 
     return (
       <div className="flex w-full flex-col gap-3">
@@ -95,6 +100,17 @@ export function MessageBubble({
             seconds={message.thoughtSeconds}
             isThinking={isThinking}
           />
+        )}
+
+        {/* /research: Exa results as an inline feed (no AI) */}
+        {isResearch && isWorking && (
+          <div className="text-muted-foreground flex items-center gap-2 text-[13px]">
+            <Globe className="size-3.5 shrink-0 animate-pulse" />
+            <span>Searching Exa…</span>
+          </div>
+        )}
+        {message.research && (
+          <ResearchResults data={message.research} onFindSimilar={onFindSimilar} />
         )}
 
         {/* Web search: what we are searching for */}
@@ -212,7 +228,7 @@ export function MessageBubble({
             />
           )}
 
-        {message.modelId && message.status !== "working" && (
+        {message.modelId && !isResearch && message.status !== "working" && (
           <span className="text-muted-foreground text-xs">
             {MODELS[message.modelId].label}
             {message.stopped && " · stopped"}

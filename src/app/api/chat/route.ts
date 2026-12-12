@@ -9,6 +9,8 @@ import { searchWeb, extractPages, resultsToPrompt, pagesToPrompt } from "@/lib/t
 import { wantsWebSearch, makeSearchQuery, findUrls } from "@/lib/web-search";
 import type { ChatEvent } from "@/lib/chat-events";
 import { getOrCreateOwner } from "@/lib/owner";
+import { parseResearchCommand } from "@/lib/research-command";
+import { searchExa, findSimilarExa } from "@/lib/exa";
 import { detectKind, isProjectKind, type ProjectKind } from "@/lib/kind";
 
 // export const dynamic = "force-dynamic";
@@ -34,6 +36,10 @@ export async function POST(req: Request) {
   const messages = command.isBuild
     ? [...parsed.data.messages.slice(0, -1), { role: "user" as const, content: command.prompt }]
     : parsed.data.messages;
+  // "/research ...": search with Exa and show the results as they are. No AI model is used.
+  const research = parseResearchCommand(
+    parsed.data.messages[parsed.data.messages.length - 1].content,
+  );
   const modelId = parsed.data.modelId;
   if (!isModelId(modelId)) {
     return Response.json({ error: "Unknown model" }, { status: 400 });
@@ -56,6 +62,30 @@ export async function POST(req: Request) {
           send({
             type: "error",
             message: "Add a description after /build, for example: /build a pricing page.",
+          });
+          return;
+        }
+
+        if (research.isResearch) {
+          if (!research.query) {
+            send({
+              type: "error",
+              message: "Add what to search for, for example: /research RAG evaluation methods.",
+            });
+            return;
+          }
+          send({ type: "mode", mode: "research" });
+          const started = Date.now();
+          const { results, cost } = research.similarTo
+            ? await findSimilarExa(research.similarTo, req.signal)
+            : await searchExa(research.query, req.signal);
+          send({
+            type: "research",
+            query: research.similarTo ?? research.query,
+            similarTo: research.similarTo,
+            results,
+            ms: Date.now() - started,
+            cost,
           });
           return;
         }

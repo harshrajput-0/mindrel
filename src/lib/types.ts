@@ -5,7 +5,7 @@ import { PlanView } from "./plan";
 
 import type { LucideIcon } from "lucide-react";
 import type { ModelId } from "@/lib/data/models";
-import type { SourceLink } from "@/lib/chat-events";
+import type { SourceLink, ResearchResult } from "@/lib/chat-events";
 
 export interface NavLink {
   label: string;
@@ -97,13 +97,22 @@ export interface BuildStep {
   status: "running" | "done" | "error";
 }
 
+// A /research answer: Exa results shown as an inline feed
+export interface ResearchData {
+  query: string;
+  similarTo?: string;
+  results: ResearchResult[];
+  ms: number;
+  cost: number | null;
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   attachments?: ChatAttachment[];
   status?: "working" | "done" | "error" | "incomplete"; // assistant messages only ("incomplete" = stopped, can be continued)
-  kind?: "chat" | "build"; // what the assistant is doing (known once the server decides)
+  kind?: "chat" | "build" | "research"; // what the assistant is doing (known once the server decides)
   modelId?: ModelId; // which model answered
   artifact?: ChatArtifact; // the app the agent built
   thought?: string; // the model's thinking (not sent back to the model)
@@ -116,6 +125,7 @@ export interface ChatMessage {
   liveQuestionHidden?: boolean; // the user pressed "Not now" on "Want to see it running live?"
   searchQuery?: string; // what we searched the web for (or the link we read)
   searchKind?: "search" | "read";
+  research?: ResearchData; // /research results (no AI)
   sources?: SourceLink[]; // web pages the answer is based on
   createdAt: number;
 }

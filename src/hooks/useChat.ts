@@ -4,6 +4,7 @@ import { useTRPC } from "@/trpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_MODEL_ID, ModelId } from "@/lib/data/models";
 import { readChatEvents } from "@/lib/chat-events";
+import { parseResearchCommand } from "@/lib/research-command";
 import { GIVE_UP_AFTER_MS, LIVE_GIVE_UP_AFTER_MS, POLL_EVERY_MS } from "@/lib/constants";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -369,15 +370,21 @@ export function useChat() {
 
     try {
       // Send the whole conversation so the model remembers earlier messages
-      const history = [...base, userMessage]
-        .filter(
-          (m) =>
-            m.content &&
-            m.status !== "working" &&
-            m.status !== "error" &&
-            m.status !== "incomplete",
-        )
-        .map((m) => ({ role: m.role, content: m.content }));
+      // Earlier messages only: /research searches are left out (the model never sees them).
+      // The message being sent always goes last, so the list is never empty.
+      const history = [
+        ...base
+          .filter(
+            (m) =>
+              m.content &&
+              !(m.role === "user" && parseResearchCommand(m.content).isResearch) &&
+              m.status !== "working" &&
+              m.status !== "error" &&
+              m.status !== "incomplete",
+          )
+          .map((m) => ({ role: m.role, content: m.content })),
+        { role: userMessage.role, content: userMessage.content },
+      ];
 
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -405,7 +412,21 @@ export function useChat() {
             await waitForBuild(current, event.runId, current.title);
             return;
           }
-          updateMessage(replyId, { kind: "chat" });
+          updateMessage(replyId, { kind: event.mode === "research" ? "research" : "chat" });
+        }
+
+        if (event.type === "research") {
+          updateMessage(replyId, {
+            status: "done",
+            research: {
+              query: event.query,
+              similarTo: event.similarTo,
+              results: event.results,
+              ms: event.ms,
+              cost: event.cost,
+            },
+          });
+          return; // no model answer to wait for
         }
 
         if (event.type === "search") {
@@ -457,6 +478,11 @@ export function useChat() {
     } finally {
       if (currentRef.current === current) currentRef.current = null;
     }
+  };
+
+  // "Find similar" on a result: another /research, using that page
+  const findSimilar = (url: string) => {
+    if (!isResponding) void sendMessage(`/research similar ${url}`);
   };
 
   // Stop button: cancels the streaming request, or the build
@@ -511,5 +537,6 @@ export function useChat() {
     runLive,
     dismissLiveQuestion,
     continueBuild,
+    findSimilar,
   };
 }

@@ -20,6 +20,7 @@ export function ChatContainer() {
     runLive,
     dismissLiveQuestion,
     continueBuild,
+    findSimilar,
   } = useChat();
   const hasMessages = messages.length > 0;
 
@@ -63,6 +64,7 @@ export function ChatContainer() {
           onRunLive={runLive}
           onDismissLiveQuestion={dismissLiveQuestion}
           onContinue={continueBuild}
+          onFindSimilar={findSimilar}
         />
         <div className="bg-background shrink-0 px-4 pt-2 pb-4">
           <div className="mx-auto w-full max-w-3xl">{input}</div>
