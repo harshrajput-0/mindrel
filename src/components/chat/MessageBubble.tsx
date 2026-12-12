@@ -11,6 +11,7 @@ import { MODELS } from "@/lib/data/models";
 import { ArtifactCard } from "./ArtifactCard";
 import { LiveQuestion } from "./LiveQuestion";
 import { MarkdownMessage } from "./MarkdownMessage";
+import { SpeakButton } from "./SpeakButton";
 import { ThinkingBlock } from "./ThinkingBlock";
 import { SourcesList } from "./SourcesList";
 import { ResearchResults } from "./ResearchResults";
@@ -229,10 +230,16 @@ export function MessageBubble({
           )}
 
         {message.modelId && !isResearch && message.status !== "working" && (
-          <span className="text-muted-foreground text-xs">
-            {MODELS[message.modelId].label}
-            {message.stopped && " · stopped"}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {/* Read the reply out loud (only for finished, real answers) */}
+            {message.content && message.status === "done" && (
+              <SpeakButton messageId={message.id} text={message.content} />
+            )}
+            <span className="text-muted-foreground text-xs">
+              {MODELS[message.modelId].label}
+              {message.stopped && " · stopped"}
+            </span>
+          </div>
         )}
       </div>
     );

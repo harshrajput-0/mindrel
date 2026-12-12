@@ -4,6 +4,7 @@ import { Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { accentSwatches } from "@/lib/data/settings";
 import { cn } from "@/lib/utils";
+import { ReadAloudSettings } from "./ReadAloudSettings";
 import type { Theme } from "@/hooks/useTheme";
 import type { Density } from "@/lib/types";
 
@@ -92,6 +93,8 @@ export function PreferencesTab({
           ))}
         </div>
       </div>
+
+      <ReadAloudSettings />
     </div>
   );
 }
