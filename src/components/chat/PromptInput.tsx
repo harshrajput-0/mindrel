@@ -1,8 +1,21 @@
 "use client";
 
-import { Paperclip, X, ArrowUp, File, Square, Hammer, Search } from "lucide-react";
+import {
+  Paperclip,
+  X,
+  ArrowUp,
+  File,
+  Square,
+  Hammer,
+  Search,
+  Mic,
+  Captions,
+  LoaderCircle,
+} from "lucide-react";
 import { usePromptInput } from "@/hooks/usePromptInput";
 import { useLiveSandbox } from "@/hooks/useLiveSandbox";
+import { useDictation } from "@/hooks/useDictation";
+import { getFileKind } from "@/lib/attachments";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -18,6 +31,7 @@ import { ModelId } from "@/lib/data/models";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENT_MB } from "@/lib/constants";
 import { ModelSelect } from "./ModelSelect";
 import { CommandMenu } from "./CommandMenu";
+import { DictationBar } from "./DictationBar";
 
 interface PromptInputProps {
   onSubmit: (value: string, files: File[]) => void;
@@ -68,6 +82,8 @@ export function PromptInput({
     handleFileButtonClick,
     handleFileChange,
     removeAttachment,
+    transcribingId,
+    transcribeAttachment,
     handleDrop,
     handleDragOver,
     handleSubmit,
@@ -81,6 +97,9 @@ export function PromptInput({
     onLiveSandboxChange: updateLiveSandbox,
   });
 
+  // The mic button: records, then sends the message
+  const dictation = useDictation({ chatModelId, onSend: onSubmit });
+
   const attachButton = (
     <Button
       type="button"
@@ -93,6 +112,28 @@ export function PromptInput({
       <Paperclip />
     </Button>
   );
+
+  // The mic only shows while the box is empty (like in your mockup)
+  const showMic =
+    dictation.supported &&
+    !isResponding &&
+    !menuOpen &&
+    value.trim() === "" &&
+    attachments.length === 0;
+
+  const micButton = showMic ? (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      className="shrink-0 rounded-full"
+      onClick={dictation.start}
+      aria-label="Dictate"
+      title="Dictate"
+    >
+      <Mic />
+    </Button>
+  ) : null;
 
   const canSend = !menuOpen && !fileProblem && (value.trim().length > 0 || attachments.length > 0);
 
@@ -194,6 +235,21 @@ export function PromptInput({
             <AttachmentTitle>{att.file.name}</AttachmentTitle>
           </AttachmentContent>
           <AttachmentActions>
+            {/* Audio files can be turned into text */}
+            {getFileKind(att.file.name, att.file.type) === "audio" && (
+              <AttachmentAction
+                aria-label={`Transcribe ${att.file.name}`}
+                title="Transcribe"
+                disabled={transcribingId !== null}
+                onClick={() => transcribeAttachment(att.id)}
+              >
+                {transcribingId === att.id ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <Captions />
+                )}
+              </AttachmentAction>
+            )}
             <AttachmentAction
               aria-label={`Remove ${att.file.name}`}
               onClick={() => removeAttachment(att.id)}
@@ -206,7 +262,7 @@ export function PromptInput({
     </AttachmentGroup>
   );
 
-  const shownError = error ?? fileProblem ?? liveSandboxError;
+  const shownError = error ?? dictation.error ?? fileProblem ?? liveSandboxError;
 
   return (
     <div onDrop={handleDrop} onDragOver={handleDragOver} className="relative w-full">
@@ -224,7 +280,15 @@ export function PromptInput({
 
       {hiddenFileInput}
 
-      {!isExpanded ? (
+      {dictation.status !== "idle" ? (
+        // Recording: the waveform takes the place of the text box
+        <DictationBar
+          status={dictation.status}
+          levels={dictation.levels}
+          onCancel={dictation.cancel}
+          onSend={dictation.finish}
+        />
+      ) : !isExpanded ? (
         // Short message, no attachments: everything on one row, like a
         // normal search bar — attach, text, send, all vertically centered.
         <div className="border-input bg-muted focus-within:ring-ring/50 flex items-center gap-1 rounded-full border p-1.5 shadow-sm focus-within:ring-3">
@@ -233,6 +297,7 @@ export function PromptInput({
           {slashPrefix}
           {textarea}
           {modelSelect}
+          {micButton}
           {sendButton}
         </div>
       ) : (

@@ -13,6 +13,7 @@ export function shouldTryNext(err: unknown): boolean {
 export async function tryInOrder<M, R>(
   models: readonly M[],
   run: (model: M) => Promise<R>,
+  canTryNext: (err: unknown) => boolean = shouldTryNext, // decides if the next model is tried after an error
 ): Promise<{ result: R; used: M }> {
   let lastError: unknown = new Error("No models to try.");
 
@@ -21,7 +22,7 @@ export async function tryInOrder<M, R>(
       return { result: await run(model), used: model };
     } catch (err) {
       lastError = err;
-      if (!shouldTryNext(err)) throw err; // a different model would not help
+      if (!canTryNext(err)) throw err; // a different model would not help
     }
   }
 

@@ -5,6 +5,7 @@ import { parseResearchCommand } from "@/lib/research-command";
 import { detectKind, KIND_LABELS } from "@/lib/kind";
 import { findFileProblem } from "@/lib/file-check";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENT_MB } from "@/lib/constants";
+import { transcribeFile } from "@/lib/transcribe-client";
 import type { ModelId } from "@/lib/data/models";
 
 export interface AttachedFile {
@@ -40,6 +41,7 @@ export function usePromptInput({
   const [attachments, setAttachments] = useState<AttachedFile[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isMultiline, setIsMultiline] = useState(false);
+  const [transcribingId, setTranscribingId] = useState<string | null>(null); // audio file being turned into text
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -217,6 +219,27 @@ export function usePromptInput({
     });
   };
 
+  // "Transcribe" on an audio file: the file is replaced by what is said in it, as text in the box
+  const transcribeAttachment = async (id: string) => {
+    const target = attachments.find((a) => a.id === id);
+    if (!target) return;
+
+    setError(null);
+    setTranscribingId(id);
+    try {
+      const text = (await transcribeFile(target.file)).trim();
+      if (!text) throw new Error("I could not make out any words in this audio.");
+
+      removeAttachment(id);
+      setValue((prev) => (prev.trim() ? `${prev.trim()}\n\n${text}` : text));
+      if (text.length > 60 || text.includes("\n")) setIsMultiline(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Transcription failed.");
+    } finally {
+      setTranscribingId(null);
+    }
+  };
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const dropped = Array.from(e.dataTransfer.files ?? []);
@@ -295,6 +318,8 @@ export function usePromptInput({
     handleFileButtonClick,
     handleFileChange,
     removeAttachment,
+    transcribingId,
+    transcribeAttachment,
     handleDrop,
     handleDragOver,
     handleSubmit,

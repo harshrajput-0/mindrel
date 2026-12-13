@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import {
-  Pause,
-  Volume2
-} from "lucide-react";
+import { Pause, Volume2 } from "lucide-react";
 // import { Pause } from "@filled-lucide/react";
 import { Button } from "@/components/ui/button";
 import { useSpeech } from "@/hooks/useSpeech";

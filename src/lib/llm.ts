@@ -1,5 +1,5 @@
 import { MODELS, type ModelId } from "@/lib/data/models";
-import type { FileKind } from "@/lib/attachments";
+import { isVoiceMessage, type FileKind } from "@/lib/attachments";
 
 // A file attached to a message
 export interface LlmAttachment {
@@ -47,7 +47,9 @@ function prepareMessages(modelId: ModelId, messages: LlmMessage[]): LlmMessage[]
 
     // Google does not accept an empty message
     if (!content.trim() && files.length > 0) {
-      content = "Look at the attached file and tell me what is in it.";
+      content = files.some((f) => isVoiceMessage(f.name))
+        ? "This is a voice message from the user. Listen to it and reply to what they say, like in a normal conversation. Do not describe the recording."
+        : "Look at the attached file and tell me what is in it.";
     }
 
     return { role: m.role, content, attachments: files };

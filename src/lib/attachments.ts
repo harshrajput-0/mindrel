@@ -49,6 +49,14 @@ const TEXT_EXTENSIONS = [
   "sh",
 ];
 
+// The recording made by the mic button gets this name. When it is sent
+// without any text, the model is told to answer what was said.
+export const VOICE_MESSAGE_NAME = "voice-message.wav";
+
+export function isVoiceMessage(name: string): boolean {
+  return name === VOICE_MESSAGE_NAME;
+}
+
 // How each kind is called in messages shown to the user
 export const FILE_KIND_LABELS: Record<FileKind, string> = {
   image: "images",
