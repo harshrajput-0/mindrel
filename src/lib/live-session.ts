@@ -77,6 +77,13 @@ const SPEECH_LEVEL = 0.02; // louder than this counts as the user talking
 const THINKING_AFTER_MS = 900; // this long after you stop talking, with no answer yet: "Thinking"
 const THINKING_MAX_MS = 8000; // "Thinking" never lasts longer than this
 const IDLE_DELAY_MS = 400; // the voice must be silent this long before we say "Listening" again
+
+// Cutting in while the AI talks. Gemini sends its answer faster than it is spoken, so the
+// browser often holds seconds of voice that the server knows nothing about. The server
+// cannot stop that: the browser must notice you talking and stop playing by itself.
+const CUT_IN_LEVEL = 0.05; // your voice must be at least this loud...
+const CUT_IN_RATIO = 0.8; // ...and louder than this share of the AI's own voice (its echo in your microphone is quieter)
+const CUT_IN_MS = 200; // ...for this long (a cough or a click is shorter)
 const TICK_MS = 100;
 const RECONNECT_TRIES = 2;
 
@@ -107,6 +114,10 @@ export class LiveSession {
   private micLevel = 0;
   private lastSpeechAt = 0;
   private waitingForAnswer = false; // you spoke and the AI has not answered yet
+  private turnOpen = false; // the AI is in the middle of an answer: the server may still be sending voice
+  private dropAudio = false; // you cut in: the rest of that answer is thrown away
+  private loudSince = 0; // since when your voice has been loud enough to cut in (0 = not loud)
+  private lastLoudAt = 0;
   private thinkingSince = 0;
 
   constructor(
@@ -277,6 +288,8 @@ export class LiveSession {
     if (content.interrupted) {
       this.player?.interrupt();
       this.clearIdleTimer();
+      this.turnOpen = false;
+      this.dropAudio = false;
       this.waitingForAnswer = false;
       this.setPhase("listening");
       this.callbacks.onTurnEnd();
@@ -291,6 +304,8 @@ export class LiveSession {
     for (const part of content.modelTurn?.parts ?? []) {
       const audio = part.inlineData;
       if (audio?.data && (audio.mimeType ?? "").startsWith("audio/")) {
+        if (this.dropAudio) continue; // the rest of an answer you already cut off
+        this.turnOpen = true;
         this.clearIdleTimer();
         this.waitingForAnswer = false;
         this.setPhase("speaking");
@@ -299,6 +314,8 @@ export class LiveSession {
     }
 
     if (content.turnComplete) {
+      this.turnOpen = false;
+      this.dropAudio = false;
       this.callbacks.onTurnEnd();
       // If the AI said nothing out loud, there is nothing to wait for
       if (!this.player?.isPlaying()) this.setPhase("listening");
@@ -357,12 +374,50 @@ export class LiveSession {
 
   private onMicLevel(level: number) {
     this.micLevel = this.muted ? 0 : level;
+    this.watchForCutIn(level);
 
     if (!this.muted && level > SPEECH_LEVEL && this.phase !== "speaking") {
       this.lastSpeechAt = Date.now();
       this.waitingForAnswer = true;
       if (this.phase === "thinking") this.setPhase("listening"); // you started talking again
     }
+  }
+
+  // While the AI talks: are you talking over it?
+  private watchForCutIn(level: number) {
+    if (this.muted || this.phase !== "speaking" || !this.player) {
+      this.loudSince = 0;
+      return;
+    }
+
+    const now = Date.now();
+    const ownVoice = this.player.getLevel(); // the AI's voice, which also leaks into the microphone
+    const loud = level > CUT_IN_LEVEL && level > ownVoice * CUT_IN_RATIO;
+
+    if (loud) {
+      // A new loud moment after a quiet gap starts counting again from zero
+      if (this.loudSince === 0 || now - this.lastLoudAt > 120) this.loudSince = now;
+      this.lastLoudAt = now;
+      if (now - this.loudSince >= CUT_IN_MS) this.cutIn();
+    } else if (now - this.lastLoudAt > 120) {
+      this.loudSince = 0; // a short dip is normal in speech; a longer quiet means it was not you
+    }
+  }
+
+  // You started talking over the AI: stop its voice right now
+  private cutIn() {
+    this.loudSince = 0;
+    this.player?.interrupt();
+    this.clearIdleTimer();
+
+    // If the server is still sending that answer, throw the rest away.
+    // (If it already finished, there is nothing to throw away.)
+    if (this.turnOpen) this.dropAudio = true;
+
+    this.lastSpeechAt = Date.now();
+    this.waitingForAnswer = true;
+    this.setPhase("listening");
+    this.callbacks.onTurnEnd(); // the AI's message is over; your next words start a new one
   }
 
   // ---- the voice ----
