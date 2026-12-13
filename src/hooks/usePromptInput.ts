@@ -3,6 +3,9 @@ import { filterCommands, type CommandId } from "@/lib/commands";
 import { parseBuildCommand } from "@/lib/build-command";
 import { parseResearchCommand } from "@/lib/research-command";
 import { detectKind, KIND_LABELS } from "@/lib/kind";
+import { findFileProblem } from "@/lib/file-check";
+import { MAX_ATTACHMENTS, MAX_ATTACHMENT_MB } from "@/lib/constants";
+import type { ModelId } from "@/lib/data/models";
 
 export interface AttachedFile {
   id: string;
@@ -12,6 +15,7 @@ export interface AttachedFile {
 
 interface UsePromptInputOptions {
   onSubmit: (value: string, files: File[]) => void;
+  chatModelId: ModelId; // the files must be readable by this model
   maxFiles?: number;
   maxFileSizeMB?: number;
   disabled?: boolean; // true while a reply is being written: Enter does nothing
@@ -21,8 +25,9 @@ interface UsePromptInputOptions {
 
 export function usePromptInput({
   onSubmit,
-  maxFiles = 5,
-  maxFileSizeMB = 10,
+  chatModelId,
+  maxFiles = MAX_ATTACHMENTS,
+  maxFileSizeMB = MAX_ATTACHMENT_MB,
   disabled = false,
   liveSandbox = false,
   onLiveSandboxChange,
@@ -101,6 +106,13 @@ export function usePromptInput({
   // "/research RAG evaluation methods": show a badge
   const researchCommand = menuOpen ? null : parseResearchCommand(value);
   const researchBadge = researchCommand?.isResearch ?? false;
+
+  // Can the chosen model read the attached files? (null = yes)
+  const fileProblem = findFileProblem(
+    attachments.map((a) => ({ name: a.file.name, type: a.file.type })),
+    chatModelId,
+    (buildCommand?.isBuild ?? false) || researchBadge,
+  );
 
   // ---- Text input ----
 
@@ -225,6 +237,9 @@ export function usePromptInput({
     const trimmed = value.trim();
     if (!trimmed && attachments.length === 0) return;
 
+    // The model cannot read a file: the message under the box says why
+    if (fileProblem) return;
+
     // "/build" alone has nothing to build
     if (buildCommand?.isBuild && !buildCommand.prompt) {
       setError("Add a description after /build, for example: /build a pricing page.");
@@ -266,6 +281,7 @@ export function usePromptInput({
     researchBadge,
     attachments,
     error,
+    fileProblem,
     isExpanded,
     // refs (UI needs these to attach to elements)
     textareaRef,

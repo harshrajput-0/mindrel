@@ -69,7 +69,11 @@ export function MessageBubble({
             )}
           </AttachmentMedia>
           <AttachmentContent>
-            <AttachmentTitle>{att.name}</AttachmentTitle>
+            <AttachmentTitle>
+              {att.name}
+              {att.uploadStatus === "uploading" && " · uploading…"}
+              {att.uploadStatus === "error" && " · not uploaded"}
+            </AttachmentTitle>
           </AttachmentContent>
         </Attachment>
       ))}

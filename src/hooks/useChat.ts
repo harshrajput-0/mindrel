@@ -4,6 +4,7 @@ import { useTRPC } from "@/trpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_CHAT_MODEL_ID, DEFAULT_CODING_MODEL_ID, ModelId } from "@/lib/data/models";
 import { readChatEvents } from "@/lib/chat-events";
+import { uploadAttachment } from "@/lib/upload-attachment";
 import { parseResearchCommand } from "@/lib/research-command";
 import { GIVE_UP_AFTER_MS, LIVE_GIVE_UP_AFTER_MS, POLL_EVERY_MS } from "@/lib/constants";
 
@@ -66,7 +67,20 @@ function filesToAttachments(files: File[]): ChatAttachment[] {
     name: file.name,
     type: file.type,
     previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+    uploadStatus: "uploading" as const, // uploaded as soon as the message is sent
   }));
+}
+
+// Uploaded already? (images, PDFs... have an address, text files have their text)
+const isUploaded = (a: ChatAttachment) => a.fileUri !== undefined || a.text !== undefined;
+
+// What the server needs to know about the files of a message
+function attachmentsForServer(attachments: ChatAttachment[] = []) {
+  return attachments.flatMap((a) =>
+    a.kind && isUploaded(a)
+      ? [{ name: a.name, mimeType: a.type, kind: a.kind, fileUri: a.fileUri, text: a.text }]
+      : [],
+  );
 }
 
 export function useChat() {
@@ -79,6 +93,7 @@ export function useChat() {
   const [codingModelId, setCodingModelId] = useState<ModelId>(DEFAULT_CODING_MODEL_ID);
   const currentRef = useRef<CurrentReply | null>(null);
   const followingLiveRef = useRef(new Set<string>()); // runs whose "go live" we are already watching
+  const filesRef = useRef(new Map<string, File>()); // the real files, in case an upload has to be tried again
 
   // For artifact
   const [openId, setOpenId] = useState<string | null>(null);
@@ -334,12 +349,24 @@ export function useChat() {
     updateMessage(messageId, { liveQuestionHidden: true });
 
   // "base" is the conversation before this message (used by retry)
-  const sendMessage = async (text: string, files: File[] = [], base: ChatMessage[] = messages) => {
+  // "keep" = files of the message that were already uploaded before (used by retry)
+  const sendMessage = async (
+    text: string,
+    files: File[] = [],
+    base: ChatMessage[] = messages,
+    keep: ChatAttachment[] = [],
+  ) => {
+    const newAttachments = filesToAttachments(files);
+    files.forEach((file, i) => filesRef.current.set(newAttachments[i].id, file));
+
     const userMessage: ChatMessage = {
       id: `${Date.now()}-${Math.random()}`,
       role: "user",
       content: text,
-      attachments: filesToAttachments(files),
+      attachments: [
+        ...keep.map((a) => (isUploaded(a) ? a : { ...a, uploadStatus: "uploading" as const })),
+        ...newAttachments,
+      ],
       createdAt: Date.now(),
     };
 
@@ -371,6 +398,29 @@ export function useChat() {
     const pacer = createPacer((text) => updateMessage(replyId, { content: text, thoughtSeconds }));
 
     try {
+      // Upload the files first (images, PDFs, audio... go to Google; text files are read).
+      // A file that was uploaded in an earlier message is not uploaded again.
+      const uploaded = await Promise.all(
+        (userMessage.attachments ?? []).map(async (att) => {
+          if (isUploaded(att)) return att;
+
+          const file = filesRef.current.get(att.id);
+          if (!file) throw new Error(`"${att.name}" is not available any more. Attach it again.`);
+
+          const result = await uploadAttachment(file, current.controller.signal);
+          return {
+            ...att,
+            type: result.mimeType,
+            kind: result.kind,
+            fileUri: result.fileUri,
+            text: result.text,
+            uploadStatus: "ready" as const,
+          };
+        }),
+      );
+      userMessage.attachments = uploaded;
+      updateMessage(userMessage.id, { attachments: uploaded });
+
       // Send the whole conversation so the model remembers earlier messages
       // Earlier messages only: /research searches are left out (the model never sees them).
       // The message being sent always goes last, so the list is never empty.
@@ -378,14 +428,22 @@ export function useChat() {
         ...base
           .filter(
             (m) =>
-              m.content &&
+              (m.content || attachmentsForServer(m.attachments).length > 0) &&
               !(m.role === "user" && parseResearchCommand(m.content).isResearch) &&
               m.status !== "working" &&
               m.status !== "error" &&
               m.status !== "incomplete",
           )
-          .map((m) => ({ role: m.role, content: m.content })),
-        { role: userMessage.role, content: userMessage.content },
+          .map((m) => ({
+            role: m.role,
+            content: m.content,
+            attachments: attachmentsForServer(m.attachments),
+          })),
+        {
+          role: userMessage.role,
+          content: userMessage.content,
+          attachments: attachmentsForServer(userMessage.attachments),
+        },
       ];
 
       const res = await fetch("/api/chat", {
@@ -401,7 +459,11 @@ export function useChat() {
           previousRunId: [...base].reverse().find((m) => m.artifact)?.artifact?.runId,
         }),
       });
-      if (!res.ok || !res.body) throw new Error("Could not reach the server.");
+      if (!res.ok || !res.body) {
+        // The server explains what is wrong (for example "this model cannot read .docx files")
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "Could not reach the server.");
+      }
 
       // The server sends events one by one while the model is writing
       for await (const event of readChatEvents(res.body)) {
@@ -478,6 +540,20 @@ export function useChat() {
           content: err instanceof Error ? err.message : "Something went wrong.",
         });
       }
+
+      // Files that did not get uploaded are marked, so "Try again" uploads them again
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === userMessage.id
+            ? {
+                ...m,
+                attachments: m.attachments?.map((a) =>
+                  a.uploadStatus === "uploading" ? { ...a, uploadStatus: "error" as const } : a,
+                ),
+              }
+            : m,
+        ),
+      );
     } finally {
       if (currentRef.current === current) currentRef.current = null;
     }
@@ -523,7 +599,7 @@ export function useChat() {
     const question = messages[index - 1];
     const before = messages.slice(0, index - 1);
     setMessages(before);
-    sendMessage(question.content, [], before);
+    sendMessage(question.content, [], before, question.attachments);
   };
 
   return {

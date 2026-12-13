@@ -1,8 +1,19 @@
 import { MODELS, type ModelId } from "@/lib/data/models";
+import type { FileKind } from "@/lib/attachments";
+
+// A file attached to a message
+export interface LlmAttachment {
+  name: string;
+  mimeType: string;
+  kind: FileKind;
+  fileUri?: string; // images, PDF, audio, video, Office: stored at Google (see gemini-files.ts)
+  text?: string; // text and code files: the content
+}
 
 export interface LlmMessage {
   role: "user" | "assistant";
   content: string;
+  attachments?: LlmAttachment[];
 }
 
 // One piece of a streamed reply: either the model's thinking or its answer
@@ -15,6 +26,33 @@ export const CHAT_SYSTEM =
   "You are Mindrel, a helpful assistant. Keep answers clear and simple. " +
   "Reply in Markdown. Put code in fenced code blocks and always include the language name. " +
   "Use Markdown tables when the user asks for a comparison or a table.";
+
+// ---------- Files ----------
+
+// Text and code files are pasted into the message, so every model can read them.
+// Other files (images, PDF, audio...) are sent as files: only Gemini can do that.
+function prepareMessages(modelId: ModelId, messages: LlmMessage[]): LlmMessage[] {
+  const isGemini = MODELS[modelId].provider === "gemini";
+
+  return messages.map((m) => {
+    const files = (m.attachments ?? []).filter((a) => a.fileUri);
+    const texts = (m.attachments ?? []).filter((a) => a.text !== undefined);
+
+    if (files.length > 0 && !isGemini) {
+      throw new Error(`${MODELS[modelId].label} cannot read files. Choose a Gemini model.`);
+    }
+
+    let content = m.content;
+    for (const t of texts) content += `\n\n--- File: ${t.name} ---\n${t.text}`;
+
+    // Google does not accept an empty message
+    if (!content.trim() && files.length > 0) {
+      content = "Look at the attached file and tell me what is in it.";
+    }
+
+    return { role: m.role, content, attachments: files };
+  });
+}
 
 // ---------- Building the request for each provider ----------
 
@@ -33,7 +71,13 @@ function geminiRequest(
       systemInstruction: system ? { parts: [{ text: system }] } : undefined,
       contents: messages.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: m.content }],
+        // Files go first, then the text (Google's advice)
+        parts: [
+          ...(m.attachments ?? []).map((a) => ({
+            fileData: { mimeType: a.mimeType, fileUri: a.fileUri },
+          })),
+          { text: m.content },
+        ],
       })),
       // Ask Gemini to send a short summary of its thinking (only when streaming to the chat,
       // so quick helper calls like the search-query writer don't get thoughts mixed in)
@@ -60,7 +104,10 @@ function openAiRequest(
     body: {
       model: cfg.model,
       stream,
-      messages: system ? [{ role: "system", content: system }, ...messages] : messages,
+      messages: [
+        ...(system ? [{ role: "system", content: system }] : []),
+        ...messages.map((m) => ({ role: m.role, content: m.content })),
+      ],
     },
   };
 }
@@ -81,6 +128,7 @@ export async function askModel(
   messages: LlmMessage[],
   system?: string,
 ): Promise<string> {
+  messages = prepareMessages(modelId, messages);
   const isGemini = MODELS[modelId].provider === "gemini";
   const req = isGemini
     ? geminiRequest(modelId, messages, system, false)
@@ -164,6 +212,7 @@ export async function* streamModel(
   system?: string,
   signal?: AbortSignal,
 ): AsyncGenerator<StreamPart> {
+  messages = prepareMessages(modelId, messages);
   const provider = MODELS[modelId].provider;
   const isGemini = provider === "gemini";
   const req = isGemini

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { inngest } from "@/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { isModelId, supportsTask } from "@/lib/data/models";
+import { findFileProblem } from "@/lib/file-check";
+import { GEMINI_FILE_PREFIX } from "@/lib/gemini-files";
 import { decideMode, wantsNewApp } from "@/lib/chat-router";
 import { parseBuildCommand } from "@/lib/build-command";
 import { CHAT_SYSTEM, streamModel } from "@/lib/llm";
@@ -15,8 +17,26 @@ import { detectKind, isProjectKind, type ProjectKind } from "@/lib/kind";
 
 // export const dynamic = "force-dynamic";
 
+// A file that was uploaded first (see /api/upload)
+const attachmentSchema = z.object({
+  name: z.string(),
+  mimeType: z.string(),
+  kind: z.enum(["image", "audio", "video", "pdf", "office", "text"]),
+  // Only addresses of files stored at Google are accepted
+  fileUri: z.string().startsWith(GEMINI_FILE_PREFIX).optional(),
+  text: z.string().optional(),
+});
+
 const bodySchema = z.object({
-  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).min(1),
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string(),
+        attachments: z.array(attachmentSchema).max(10).optional(),
+      }),
+    )
+    .min(1),
   modelId: z.string(), // the chat model
   codingModelId: z.string().optional(), // the model for builds
   hasApp: z.boolean(), // was an app already built in this chat?
@@ -49,6 +69,17 @@ export async function POST(req: Request) {
   const codingModelId = parsed.data.codingModelId ?? modelId;
   if (!isModelId(codingModelId) || !supportsTask(codingModelId, "coding")) {
     return Response.json({ error: "Unknown coding model" }, { status: 400 });
+  }
+
+  // Files are only read in normal chat, and only by a model that can read them
+  if (!command.isBuild && !research.isResearch) {
+    for (const m of messages) {
+      const problem = findFileProblem(
+        (m.attachments ?? []).map((a) => ({ name: a.name, type: a.mimeType })),
+        modelId,
+      );
+      if (problem) return Response.json({ error: problem }, { status: 400 });
+    }
   }
 
   // Who is this? (an anonymous browser id; a new cookie is sent below if there was none)

@@ -5,6 +5,7 @@ import { PlanView } from "./plan";
 
 import type { LucideIcon } from "lucide-react";
 import type { ModelId } from "@/lib/data/models";
+import type { FileKind } from "@/lib/attachments";
 import type { SourceLink, ResearchResult } from "@/lib/chat-events";
 
 export interface NavLink {
@@ -69,6 +70,11 @@ export interface ChatAttachment {
   name: string;
   type: string;
   previewUrl?: string; // only set for images
+  // Set when the file is sent to the server (see /api/upload)
+  uploadStatus?: "uploading" | "ready" | "error";
+  kind?: FileKind;
+  fileUri?: string; // images, PDF, audio, video, Office: where Google stores the file
+  text?: string; // text and code files: the content
 }
 
 // "idle" = files only, not run yet. "running" = going live now.

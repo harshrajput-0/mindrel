@@ -15,6 +15,7 @@ import {
   AttachmentAction,
 } from "@/components/ui/attachment";
 import { ModelId } from "@/lib/data/models";
+import { MAX_ATTACHMENTS, MAX_ATTACHMENT_MB } from "@/lib/constants";
 import { ModelSelect } from "./ModelSelect";
 import { CommandMenu } from "./CommandMenu";
 
@@ -40,8 +41,8 @@ export function PromptInput({
   isResponding = false,
   onStop,
   placeholder = "Ask anything, or type / for commands",
-  maxFiles = 5,
-  maxFileSizeMB = 10,
+  maxFiles = MAX_ATTACHMENTS,
+  maxFileSizeMB = MAX_ATTACHMENT_MB,
 }: PromptInputProps) {
   const { liveSandbox, updateLiveSandbox, liveSandboxError } = useLiveSandbox();
 
@@ -55,6 +56,7 @@ export function PromptInput({
     researchBadge,
     attachments,
     error,
+    fileProblem,
     isExpanded,
     textareaRef,
     fileInputRef,
@@ -71,6 +73,7 @@ export function PromptInput({
     handleSubmit,
   } = usePromptInput({
     onSubmit,
+    chatModelId,
     maxFiles,
     maxFileSizeMB,
     disabled: isResponding,
@@ -91,7 +94,7 @@ export function PromptInput({
     </Button>
   );
 
-  const canSend = !menuOpen && (value.trim().length > 0 || attachments.length > 0);
+  const canSend = !menuOpen && !fileProblem && (value.trim().length > 0 || attachments.length > 0);
 
   // While a reply is being written, the send button becomes a stop button
   const sendButton = isResponding ? (
@@ -203,7 +206,7 @@ export function PromptInput({
     </AttachmentGroup>
   );
 
-  const shownError = error ?? liveSandboxError;
+  const shownError = error ?? fileProblem ?? liveSandboxError;
 
   return (
     <div onDrop={handleDrop} onDragOver={handleDragOver} className="relative w-full">
