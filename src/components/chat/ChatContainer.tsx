@@ -3,6 +3,7 @@
 import { PromptInput } from "./PromptInput";
 import { MessageList } from "./MessageList";
 import { useChat } from "@/hooks/useChat";
+import { useLiveVoice } from "@/hooks/useLiveVoice";
 import { ArtifactPanel } from "./ArtifactPanel";
 
 export function ChatContainer() {
@@ -10,6 +11,8 @@ export function ChatContainer() {
     messages,
     isResponding,
     sendMessage,
+    startVoiceMessage,
+    appendVoiceText,
     stop,
     retry,
     chatModelId,
@@ -26,6 +29,10 @@ export function ChatContainer() {
   } = useChat();
   const hasMessages = messages.length > 0;
 
+  // The live conversation is kept here, not in the input: the input is drawn again
+  // when the first message appears, and that would hang up the call.
+  const live = useLiveVoice({ messages, startVoiceMessage, appendVoiceText });
+
   const input = (
     <PromptInput
       onSubmit={sendMessage}
@@ -35,6 +42,7 @@ export function ChatContainer() {
       onCodingModelChange={setCodingModelId}
       isResponding={isResponding}
       onStop={stop}
+      live={live}
     />
   );
 

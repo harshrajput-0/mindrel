@@ -6,7 +6,7 @@ import { joinChunks, downsample, rmsLevel, TARGET_SAMPLE_RATE } from "@/lib/audi
 
 // The worklet runs on the audio thread, so it is plain JavaScript in a string.
 // It collects 2048 samples, then sends them to us.
-const WORKLET_CODE = `
+export const WORKLET_CODE = `
 class MicCapture extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -39,7 +39,7 @@ export function isMicSupported(): boolean {
   );
 }
 
-function micErrorMessage(err: unknown): string {
+export function micErrorMessage(err: unknown): string {
   const name = err instanceof DOMException ? err.name : "";
   if (name === "NotAllowedError" || name === "SecurityError") {
     return "Microphone access is blocked. Allow it in your browser's address bar, then try again.";

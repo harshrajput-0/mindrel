@@ -11,6 +11,7 @@ import {
   Mic,
   Captions,
   LoaderCircle,
+  AudioLines,
 } from "lucide-react";
 import { usePromptInput } from "@/hooks/usePromptInput";
 import { useLiveSandbox } from "@/hooks/useLiveSandbox";
@@ -32,9 +33,13 @@ import { MAX_ATTACHMENTS, MAX_ATTACHMENT_MB } from "@/lib/constants";
 import { ModelSelect } from "./ModelSelect";
 import { CommandMenu } from "./CommandMenu";
 import { DictationBar } from "./DictationBar";
+import { LivePanel } from "./LivePanel";
+import type { LiveVoice } from "@/hooks/useLiveVoice";
+import { useVoicePreferences } from "@/hooks/useVoicePreferences";
 
 interface PromptInputProps {
   onSubmit: (value: string, files: File[]) => void;
+  live: LiveVoice; // the spoken conversation (kept in ChatContainer)
   chatModelId: ModelId; // model for normal conversation
   codingModelId: ModelId; // model for /build
   onChatModelChange: (id: ModelId) => void;
@@ -48,6 +53,7 @@ interface PromptInputProps {
 
 export function PromptInput({
   onSubmit,
+  live,
   chatModelId,
   codingModelId,
   onChatModelChange,
@@ -97,6 +103,8 @@ export function PromptInput({
     onLiveSandboxChange: updateLiveSandbox,
   });
 
+  const { voiceIndicator } = useVoicePreferences();
+
   // The mic button: records, then sends the message
   const dictation = useDictation({ chatModelId, onSend: onSubmit });
 
@@ -132,6 +140,24 @@ export function PromptInput({
       title="Dictate"
     >
       <Mic />
+    </Button>
+  ) : null;
+
+  // The wave button: a spoken conversation. Like the mic, it shows while the box is empty.
+  const showWave =
+    live.supported && !isResponding && !menuOpen && value.trim() === "" && attachments.length === 0;
+
+  const waveButton = showWave ? (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      className="shrink-0 rounded-full"
+      onClick={live.start}
+      aria-label="Start a voice conversation"
+      title="Start a voice conversation"
+    >
+      <AudioLines />
     </Button>
   ) : null;
 
@@ -262,7 +288,7 @@ export function PromptInput({
     </AttachmentGroup>
   );
 
-  const shownError = error ?? dictation.error ?? fileProblem ?? liveSandboxError;
+  const shownError = error ?? dictation.error ?? live.error ?? fileProblem ?? liveSandboxError;
 
   return (
     <div onDrop={handleDrop} onDragOver={handleDragOver} className="relative w-full">
@@ -280,7 +306,18 @@ export function PromptInput({
 
       {hiddenFileInput}
 
-      {dictation.status !== "idle" ? (
+      {live.status !== "idle" ? (
+        // In a live conversation: the moving shape, mute and end
+        <LivePanel
+          kind={voiceIndicator}
+          status={live.status}
+          phase={live.phase}
+          muted={live.muted}
+          getLevel={live.getLevel}
+          onToggleMute={live.toggleMute}
+          onEnd={live.end}
+        />
+      ) : dictation.status !== "idle" ? (
         // Recording: the waveform takes the place of the text box
         <DictationBar
           status={dictation.status}
@@ -298,6 +335,7 @@ export function PromptInput({
           {textarea}
           {modelSelect}
           {micButton}
+          {waveButton}
           {sendButton}
         </div>
       ) : (

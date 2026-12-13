@@ -14,12 +14,17 @@ export function useSettings() {
   const [name, setName] = useState("Jordan Lee");
   const [density, setDensity] = useState<Density>("comfortable");
   const [notifPrefs, setNotifPrefs] = useState<NotifPrefs>(initialNotifPrefs);
-  const [accent, setAccent] = useState("#000000");
+  const [accent, setAccent] = useState("#0070F3");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [liveSandbox, setLiveSandbox] = useState(false);
   const [liveSandboxError, setLiveSandboxError] = useState<string | null>(null);
   const theme = useTheme();
+
+  // The accent colour is also the colour of the voice indicator (see globals.css)
+  useEffect(() => {
+    document.documentElement.style.setProperty("--voice-accent", accent);
+  }, [accent]);
 
   // The "Live sandbox" switch is saved on the server. Load it when Settings opens.
   useEffect(() => {

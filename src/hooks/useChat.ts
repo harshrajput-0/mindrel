@@ -350,6 +350,27 @@ export function useChat() {
 
   // "base" is the conversation before this message (used by retry)
   // "keep" = files of the message that were already uploaded before (used by retry)
+  // ---- Live voice: the words of the conversation are added to the chat as messages ----
+
+  // A new, empty message (its words are added with appendVoiceText)
+  const startVoiceMessage = (role: "user" | "assistant"): string => {
+    const id = `${Date.now()}-${Math.random()}`;
+    const message: ChatMessage =
+      role === "user"
+        ? { id, role, content: "", createdAt: Date.now() }
+        : { id, role, content: "", status: "done", kind: "chat", createdAt: Date.now() };
+    setMessages((prev) => [...prev, message]);
+    return id;
+  };
+
+  const appendVoiceText = (id: string, text: string) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === id ? { ...m, content: m.content ? m.content + text : text.trimStart() } : m,
+      ),
+    );
+  };
+
   const sendMessage = async (
     text: string,
     files: File[] = [],
@@ -606,6 +627,8 @@ export function useChat() {
     messages,
     isResponding,
     sendMessage,
+    startVoiceMessage,
+    appendVoiceText,
     stop,
     retry,
     chatModelId,

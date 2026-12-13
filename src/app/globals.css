@@ -178,6 +178,7 @@
 }
 
 @layer utilities {
+
   /* Hides the browser's default scrollbar (which shows up as a pale line
      against this dark theme) while keeping the element scrollable. */
   .scrollbar-hide {
@@ -193,7 +194,7 @@
 /* ---- Markdown replies (MarkdownMessage.tsx) ---- */
 
 /* Inline code like `useState` */
-.markdown :not(pre) > code {
+.markdown :not(pre)>code {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 12.5px;
   background: var(--muted);
@@ -209,27 +210,32 @@
   --code-number: #b45309;
   --code-comment: #8e8e8e;
 }
+
 .dark .markdown {
   --code-keyword: #c4b5fd;
   --code-string: #86efac;
   --code-number: #fdba74;
   --code-comment: #8e8e8e;
 }
+
 .markdown .hljs-keyword,
 .markdown .hljs-built_in,
 .markdown .hljs-name,
 .markdown .hljs-selector-tag {
   color: var(--code-keyword);
 }
+
 .markdown .hljs-string,
 .markdown .hljs-attr,
 .markdown .hljs-addition {
   color: var(--code-string);
 }
+
 .markdown .hljs-number,
 .markdown .hljs-literal {
   color: var(--code-number);
 }
+
 .markdown .hljs-comment,
 .markdown .hljs-quote {
   color: var(--code-comment);
@@ -247,14 +253,17 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
 /* Comet: a short bright piece runs along a faint track */
 .mk-track {
   opacity: 0.22;
 }
+
 .mk-comet {
   stroke-dasharray: 14 85.23;
   animation: mk-flow 1.3s linear infinite;
 }
+
 @keyframes mk-flow {
   to {
     stroke-dashoffset: -99.23;
@@ -266,16 +275,20 @@
   stroke-dasharray: 67;
   animation: mk-draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
+
 @keyframes mk-draw {
   0% {
     stroke-dashoffset: 67;
   }
+
   40% {
     stroke-dashoffset: 0;
   }
+
   60% {
     stroke-dashoffset: 0;
   }
+
   100% {
     stroke-dashoffset: -67;
   }
@@ -285,39 +298,47 @@
 .mk-seg {
   animation: mk-settle 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
 }
+
 .mk-seg1 {
   --ox: -10px;
   --oy: -6px;
   animation-delay: 0s;
 }
+
 .mk-seg2 {
   --ox: 8px;
   --oy: -10px;
   animation-delay: 0.08s;
 }
+
 .mk-seg3 {
   --ox: -8px;
   --oy: 10px;
   animation-delay: 0.16s;
 }
+
 .mk-seg4 {
   --ox: 10px;
   --oy: 6px;
   animation-delay: 0.24s;
 }
+
 @keyframes mk-settle {
   0% {
     transform: translate(var(--ox), var(--oy));
     opacity: 0;
   }
+
   30% {
     transform: translate(0, 0);
     opacity: 1;
   }
+
   75% {
     transform: translate(0, 0);
     opacity: 1;
   }
+
   100% {
     transform: translate(var(--ox), var(--oy));
     opacity: 0;
@@ -326,6 +347,7 @@
 
 /* People who prefer less motion get a still mark */
 @media (prefers-reduced-motion: reduce) {
+
   .mk-comet,
   .mk-draw,
   .mk-seg {
@@ -334,7 +356,7 @@
 }
 
 /* Blinking cursor at the end of a reply that is still streaming */
-.markdown.streaming > :last-child::after {
+.markdown.streaming> :last-child::after {
   content: "";
   display: inline-block;
   width: 7px;
@@ -344,6 +366,7 @@
   background: currentColor;
   animation: mk-blink 1s steps(2) infinite;
 }
+
 @keyframes mk-blink {
   50% {
     opacity: 0;
@@ -352,12 +375,280 @@
 
 /* A code block inside a list step lines up with the text column,
    not with the list item. (1.75rem = list padding + item padding) */
-.markdown li > .code-block {
+.markdown li>.code-block {
   margin-left: -1.75rem;
 }
-.markdown li li > .code-block {
+
+.markdown li li>.code-block {
   margin-left: -3.5rem;
 }
-.markdown li li li > .code-block {
+
+.markdown li li li>.code-block {
   margin-left: -5.25rem;
+}
+
+/* ---------- Voice indicator (live conversation): orb, rings, blob, dots ----------
+   The colour is --voice-accent (the accent colour in Settings > Preferences).
+   .thinking and .speaking change the animation. */
+
+:root {
+  --voice-accent: #0070f3;
+}
+
+/* The whole shape grows a little with the loudness (--vi-level is 0 to 1) */
+.vi-level {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(calc(1 + var(--vi-level, 0) * 0.3));
+  transition: transform 90ms linear;
+}
+
+.vi-orb {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%,
+      color-mix(in srgb, var(--voice-accent) 20%, white) 0%,
+      color-mix(in srgb, var(--voice-accent) 55%, white) 38%,
+      color-mix(in srgb, var(--voice-accent) 85%, black) 100%);
+  box-shadow: 0 0 18px 4px color-mix(in srgb, var(--voice-accent) 45%, transparent);
+  animation: vi-glow 2.2s ease-in-out infinite;
+}
+
+.vi-orb.thinking {
+  animation: vi-spin 1.3s linear infinite;
+}
+
+@keyframes vi-glow {
+
+  0%,
+  100% {
+    box-shadow: 0 0 14px 3px color-mix(in srgb, var(--voice-accent) 40%, transparent);
+  }
+
+  50% {
+    box-shadow: 0 0 28px 9px color-mix(in srgb, var(--voice-accent) 65%, transparent);
+  }
+}
+
+@keyframes vi-spin {
+  to {
+    filter: hue-rotate(40deg);
+  }
+}
+
+.vi-rings {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.vi-rings .core {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--voice-accent);
+}
+
+.vi-rings .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--voice-accent);
+  opacity: 0;
+  animation: vi-ringpulse 2s ease-out infinite;
+}
+
+.vi-rings.thinking .ring {
+  animation-duration: 0.9s;
+}
+
+.vi-rings.thinking .core {
+  animation: vi-coreshrink 1s ease-in-out infinite;
+}
+
+.vi-rings.speaking .ring {
+  animation-duration: 0.6s;
+}
+
+.vi-rings .ring:nth-child(2) {
+  animation-delay: 0.5s !important;
+}
+
+@keyframes vi-ringpulse {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.6;
+  }
+
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes vi-coreshrink {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(0.7);
+  }
+}
+
+.vi-blob {
+  width: 58px;
+  height: 58px;
+  background: var(--voice-accent);
+  border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  animation: vi-breathe 3s ease-in-out infinite;
+}
+
+.vi-blob.thinking {
+  animation: vi-morph 1.3s ease-in-out infinite;
+}
+
+.vi-blob.speaking {
+  animation: vi-breathe 1s ease-in-out infinite;
+}
+
+@keyframes vi-breathe {
+
+  0%,
+  100% {
+    transform: scale(1);
+    border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  }
+
+  50% {
+    transform: scale(1.18);
+    border-radius: 58% 42% 37% 63% / 54% 60% 40% 46%;
+  }
+}
+
+@keyframes vi-morph {
+  0% {
+    border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  }
+
+  50% {
+    border-radius: 63% 37% 54% 46% / 37% 63% 37% 63%;
+  }
+
+  100% {
+    border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  }
+}
+
+.vi-dots {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.vi-dots .center {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--voice-accent);
+}
+
+.vi-dots .dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  border-radius: 50%;
+  background: var(--voice-accent);
+  opacity: 0.85;
+  animation: vi-orbit 3s linear infinite;
+}
+
+.vi-dots.thinking .dot {
+  animation-duration: 0.9s;
+}
+
+.vi-dots.speaking .dot {
+  animation: vi-orbit-speak 1.1s ease-in-out infinite;
+}
+
+.vi-dots .dot:nth-child(3) {
+  animation-delay: -1s;
+}
+
+.vi-dots .dot:nth-child(4) {
+  animation-delay: -2s;
+}
+
+.vi-dots.speaking .dot:nth-child(3) {
+  animation-delay: -0.37s;
+}
+
+.vi-dots.speaking .dot:nth-child(4) {
+  animation-delay: -0.74s;
+}
+
+.vi-dots.speaking .center {
+  animation: vi-coreshrink 0.55s ease-in-out infinite;
+}
+
+@keyframes vi-orbit {
+  from {
+    transform: rotate(0deg) translateX(24px) rotate(0deg) scale(1);
+  }
+
+  to {
+    transform: rotate(360deg) translateX(24px) rotate(-360deg) scale(1);
+  }
+}
+
+@keyframes vi-orbit-speak {
+  0% {
+    transform: rotate(0deg) translateX(16px) rotate(0deg) scale(0.8);
+  }
+
+  25% {
+    transform: rotate(90deg) translateX(30px) rotate(-90deg) scale(1.3);
+  }
+
+  50% {
+    transform: rotate(180deg) translateX(14px) rotate(-180deg) scale(0.7);
+  }
+
+  75% {
+    transform: rotate(270deg) translateX(28px) rotate(-270deg) scale(1.2);
+  }
+
+  100% {
+    transform: rotate(360deg) translateX(16px) rotate(-360deg) scale(0.8);
+  }
+}
+
+/* People who asked their system for less motion get a still shape */
+@media (prefers-reduced-motion: reduce) {
+
+  .vi-orb,
+  .vi-rings .ring,
+  .vi-rings .core,
+  .vi-blob,
+  .vi-dots .dot,
+  .vi-dots .center {
+    animation: none !important;
+  }
+
+  .vi-rings .ring {
+    opacity: 0.4;
+  }
 }
