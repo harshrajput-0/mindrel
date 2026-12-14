@@ -10,6 +10,7 @@
 import { Modality, type LiveConnectConfig, type LiveServerMessage } from "@google/genai";
 import { tryInOrder } from "@/lib/model-fallback";
 import { rateFromMimeType } from "@/lib/live-audio";
+import { explainCallEnded, explainLiveReason, explainStartFailure } from "@/lib/live-errors";
 import type { VoiceModel } from "@/lib/data/voice-models";
 
 // ---- what the outside world gives us ----
@@ -90,6 +91,9 @@ const RECONNECT_TRIES = 2;
 // Reasons that mean "this model does not exist or is not available", not "our settings are wrong"
 const MODEL_LEVEL_ERROR = /not found|404|permission|403|quota|429|exhausted|unavailable|503/i;
 
+// Getting the token failed. Every model would fail the same way, so we stop at once.
+class TokenError extends Error {}
+
 interface Attempt {
   model: VoiceModel;
   minimal: boolean; // true: only the basic settings (in case an extra setting is not accepted)
@@ -149,7 +153,7 @@ export class LiveSession {
       const { result: conn, used } = await tryInOrder(
         this.buildAttempts(),
         (attempt) => this.tryOnce(attempt),
-        () => !this.ended,
+        (err) => !this.ended && !(err instanceof TokenError),
       );
 
       if (this.ended) {
@@ -163,7 +167,7 @@ export class LiveSession {
       this.tickTimer = setInterval(() => this.tick(), TICK_MS);
     } catch (err) {
       if (this.ended) return;
-      this.finish(`Could not start the live conversation. ${this.explainFailure(err)}`);
+      this.finish(this.explainFailure(err));
     }
   }
 
@@ -175,17 +179,22 @@ export class LiveSession {
     ]);
   }
 
-  // "Gemini 4 Live: not found. Gemini 3.1 Flash Live: ..." (one short reason per model)
+  // Why the call could not start (see live-errors.ts)
   private explainFailure(err: unknown): string {
-    if (this.failures.size === 0) return err instanceof Error ? err.message : "Unknown error.";
+    if (err instanceof TokenError) {
+      const reason = explainLiveReason(err.message) ?? err.message;
+      return `Could not start the live conversation. ${reason}`;
+    }
 
-    return this.options.models
-      .filter((model) => this.failures.has(model.id))
-      .map((model) => {
-        const reason = this.failures.get(model.id) ?? "";
-        return `${model.label}: ${reason.length > 140 ? `${reason.slice(0, 140)}…` : reason}`;
-      })
-      .join(" · ");
+    if (this.failures.size === 0) {
+      return `Could not start the live conversation. ${err instanceof Error ? err.message : "Unknown error."}`;
+    }
+
+    return explainStartFailure(
+      this.options.models
+        .filter((model) => this.failures.has(model.id))
+        .map((model) => ({ label: model.label, reason: this.failures.get(model.id) ?? "" })),
+    );
   }
 
   private buildConfig(minimal: boolean, resumeHandle: string | null): LiveConnectConfig {
@@ -213,7 +222,12 @@ export class LiveSession {
       throw new Error(`${attempt.model.label} is not available.`);
     }
 
-    const token = await this.deps.getToken();
+    let token: string;
+    try {
+      token = await this.deps.getToken();
+    } catch (err) {
+      throw new TokenError(err instanceof Error ? err.message : "Could not get a voice token.");
+    }
     const config = this.buildConfig(attempt.minimal, resumeHandle);
 
     let setupDone!: () => void;
@@ -330,7 +344,7 @@ export class LiveSession {
     if (this.resumeHandle && this.used) {
       void this.reconnect();
     } else {
-      this.finish(`The conversation closed${info.reason ? `: ${info.reason}` : "."}`);
+      this.finish(explainCallEnded(info.reason));
     }
   }
 
@@ -358,7 +372,9 @@ export class LiveSession {
       }
     }
 
-    this.finish("The connection was lost and could not be restored.");
+    this.finish(
+      "The connection was lost and could not be restored. Check your internet connection and start a new conversation.",
+    );
   }
 
   // ---- microphone ----

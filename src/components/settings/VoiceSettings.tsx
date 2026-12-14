@@ -30,7 +30,7 @@ export function VoiceSettings() {
               )}
             >
               <span className="flex h-[68px] w-full items-center justify-center overflow-hidden">
-                <span className="inline-block scale-[0.7]">
+                <span className="vi-preview inline-block scale-[0.7]">
                   <VoiceIndicator kind={item.id} state="listening" />
                 </span>
               </span>

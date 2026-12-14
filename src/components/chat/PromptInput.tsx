@@ -16,6 +16,7 @@ import {
 import { usePromptInput } from "@/hooks/usePromptInput";
 import { useLiveSandbox } from "@/hooks/useLiveSandbox";
 import { useDictation } from "@/hooks/useDictation";
+import { useIsNarrow } from "@/hooks/useIsNarrow";
 import { getFileKind } from "@/lib/attachments";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -104,6 +105,11 @@ export function PromptInput({
   });
 
   const { voiceIndicator } = useVoicePreferences();
+
+  // On a phone the text box gets its own full-width row, with the buttons below it.
+  // (In one row, the buttons leave only a few letters of room for the text.)
+  const isNarrow = useIsNarrow();
+  const stacked = isExpanded || isNarrow;
 
   // The mic button: records, then sends the message
   const dictation = useDictation({ chatModelId, onSend: onSubmit });
@@ -325,7 +331,7 @@ export function PromptInput({
           onCancel={dictation.cancel}
           onSend={dictation.finish}
         />
-      ) : !isExpanded ? (
+      ) : !stacked ? (
         // Short message, no attachments: everything on one row, like a
         // normal search bar — attach, text, send, all vertically centered.
         <div className="border-input bg-muted focus-within:ring-ring/50 flex items-center gap-1 rounded-full border p-1.5 shadow-sm focus-within:ring-3">
@@ -353,6 +359,8 @@ export function PromptInput({
             {attachButton}
             <div className="flex items-center gap-1">
               {modelSelect}
+              {micButton}
+              {waveButton}
               {sendButton}
             </div>
           </div>

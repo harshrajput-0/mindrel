@@ -8,23 +8,41 @@ const initialNotifPrefs: NotifPrefs = { email: true, sound: false };
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // 5MB
 
+const ACCENT_KEY = "accent";
+const DEFAULT_ACCENT = "#0070F3";
+
 export function useSettings() {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<SettingsTabDef["id"]>("general");
   const [name, setName] = useState("Jordan Lee");
   const [density, setDensity] = useState<Density>("comfortable");
   const [notifPrefs, setNotifPrefs] = useState<NotifPrefs>(initialNotifPrefs);
-  const [accent, setAccent] = useState("#0070F3");
+  const [accent, setAccentState] = useState(DEFAULT_ACCENT);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [liveSandbox, setLiveSandbox] = useState(false);
   const [liveSandboxError, setLiveSandboxError] = useState<string | null>(null);
   const theme = useTheme();
 
-  // The accent colour is also the colour of the voice indicator (see globals.css)
+  // Load the saved accent colour. It is also the colour of the voice indicator (see globals.css).
   useEffect(() => {
-    document.documentElement.style.setProperty("--voice-accent", accent);
-  }, [accent]);
+    const saved = localStorage.getItem(ACCENT_KEY);
+    if (saved && /^#[0-9a-fA-F]{6}$/.test(saved)) {
+      document.documentElement.style.setProperty("--voice-accent", saved);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAccentState(saved);
+    }
+  }, []);
+
+  function setAccent(next: string) {
+    setAccentState(next);
+    document.documentElement.style.setProperty("--voice-accent", next);
+    try {
+      localStorage.setItem(ACCENT_KEY, next);
+    } catch {
+      // Storage can be blocked: the colour just is not remembered
+    }
+  }
 
   // The "Live sandbox" switch is saved on the server. Load it when Settings opens.
   useEffect(() => {

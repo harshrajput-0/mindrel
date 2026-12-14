@@ -486,7 +486,7 @@
   }
 
   100% {
-    transform: scale(1.9);
+    transform: scale(1.5);
     opacity: 0;
   }
 }
@@ -634,6 +634,12 @@
   100% {
     transform: rotate(360deg) translateX(16px) rotate(-360deg) scale(0.8);
   }
+}
+
+/* The small previews in Settings: a still orb with a small glow (a big glow would be cut off by the card) */
+.vi-preview .vi-orb {
+  animation: none;
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--voice-accent) 40%, transparent);
 }
 
 /* People who asked their system for less motion get a still shape */

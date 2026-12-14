@@ -59,7 +59,7 @@ export function LivePanel({
   return (
     <div>
       <div className="mb-3 flex flex-col items-center gap-1.5">
-        <div className="flex h-[68px] items-center justify-center">
+        <div className="flex h-[84px] items-center justify-center">
           <VoiceIndicator
             kind={kind}
             state={connecting ? "thinking" : muted && phase !== "speaking" ? undefined : phase}
