@@ -4,6 +4,7 @@ import { PromptInput } from "./PromptInput";
 import { MessageList } from "./MessageList";
 import { useChat } from "@/hooks/useChat";
 import { useLiveVoice } from "@/hooks/useLiveVoice";
+import { MODELS } from "@/lib/data/models";
 import { ArtifactPanel } from "./ArtifactPanel";
 
 export function ChatContainer() {
@@ -76,6 +77,7 @@ export function ChatContainer() {
           onRunLive={runLive}
           onDismissLiveQuestion={dismissLiveQuestion}
           onContinue={continueBuild}
+          continueModelLabel={MODELS[codingModelId].label}
           onFindSimilar={findSimilar}
         />
         <div className="bg-background shrink-0 px-4 pt-2 pb-4">

@@ -315,8 +315,14 @@ export function useChat() {
     const artifact = message?.artifact;
     if (!message || !artifact || message.status !== "incomplete") return;
 
-    // Show it as working again (the plan and the steps stay)
-    updateMessage(messageId, { status: "working", stopped: false, content: "" });
+    // Show it as working again (the plan and the steps stay). It continues with the coding model
+    // chosen in the model menu now, which may be a different one than before.
+    updateMessage(messageId, {
+      status: "working",
+      stopped: false,
+      content: "",
+      modelId: codingModelId,
+    });
 
     const current: CurrentReply = {
       replyId: messageId,
@@ -328,7 +334,11 @@ export function useChat() {
     currentRef.current = current;
 
     try {
-      const res = await fetch(`/api/runs/${artifact.runId}/continue`, { method: "POST" });
+      const res = await fetch(`/api/runs/${artifact.runId}/continue`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ modelId: codingModelId }),
+      });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
         throw new Error(data?.error ?? "Could not continue the build.");
@@ -348,8 +358,6 @@ export function useChat() {
   const dismissLiveQuestion = (messageId: string) =>
     updateMessage(messageId, { liveQuestionHidden: true });
 
-  // "base" is the conversation before this message (used by retry)
-  // "keep" = files of the message that were already uploaded before (used by retry)
   // ---- Live voice: the words of the conversation are added to the chat as messages ----
 
   // A new, empty message (its words are added with appendVoiceText)
@@ -371,6 +379,8 @@ export function useChat() {
     );
   };
 
+  // "base" is the conversation before this message (used by retry)
+  // "keep" = files of the message that were already uploaded before (used by retry)
   const sendMessage = async (
     text: string,
     files: File[] = [],

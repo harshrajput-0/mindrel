@@ -41,6 +41,7 @@ interface MessageBubbleProps {
   onRunLive?: (messageId: string) => void;
   onDismissLiveQuestion?: (messageId: string) => void;
   onContinue?: (messageId: string) => void;
+  continueModelLabel?: string; // the coding model that "Continue building" will use
   onFindSimilar?: (url: string) => void;
 }
 
@@ -52,6 +53,7 @@ export function MessageBubble({
   onRunLive,
   onDismissLiveQuestion,
   onContinue,
+  continueModelLabel,
   onFindSimilar,
 }: MessageBubbleProps) {
   const isUser = message.role === "user";
@@ -196,6 +198,12 @@ export function MessageBubble({
                 </Button>
               )}
             </div>
+            {message.artifact.canContinue && continueModelLabel && (
+              <p className="text-muted-foreground text-xs">
+                Continues with {continueModelLabel}. To use another coding model, choose it in the
+                model menu first.
+              </p>
+            )}
             <p className="text-muted-foreground text-xs">
               Or type a change. It will be applied, and then the remaining files are finished.
             </p>
