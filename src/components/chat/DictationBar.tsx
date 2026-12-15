@@ -8,13 +8,14 @@ import { BAR_COUNT, type DictationStatus } from "@/hooks/useDictation";
 interface DictationBarProps {
   status: DictationStatus;
   levels: number[]; // 0 to 1, oldest first
+  caption?: string; // the words so far (shown while you speak)
   onCancel: () => void;
   onSend: () => void;
 }
 
 // Takes the place of the text box while recording: a blinking dot, a waveform
 // that fills from the left, a cancel button (left) and a send button (right)
-export function DictationBar({ status, levels, onCancel, onSend }: DictationBarProps) {
+export function DictationBar({ status, levels, caption, onCancel, onSend }: DictationBarProps) {
   const isTranscribing = status === "transcribing";
 
   // How many bars fit in the row? Measured, so the waveform always reaches the right edge.
@@ -38,6 +39,13 @@ export function DictationBar({ status, levels, onCancel, onSend }: DictationBarP
 
   return (
     <div className="border-input bg-muted flex flex-col gap-2 rounded-3xl border p-2 shadow-sm">
+      {caption && (
+        // Only the end of long text is shown, so the newest words are always visible
+        <p className="text-foreground line-clamp-3 px-2 pt-1 text-sm" aria-live="polite">
+          {caption.length > 220 ? `…${caption.slice(-220)}` : caption}
+        </p>
+      )}
+
       <div ref={rowRef} className="flex h-8 items-center gap-0.5 overflow-hidden px-2">
         {isTranscribing ? (
           <p className="text-muted-foreground flex items-center gap-2 text-sm">

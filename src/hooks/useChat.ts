@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_CHAT_MODEL_ID, DEFAULT_CODING_MODEL_ID, ModelId } from "@/lib/data/models";
 import { readChatEvents } from "@/lib/chat-events";
 import { uploadAttachment } from "@/lib/upload-attachment";
+import { isVoiceMessage } from "@/lib/attachments";
 import { parseResearchCommand } from "@/lib/research-command";
 import { GIVE_UP_AFTER_MS, LIVE_GIVE_UP_AFTER_MS, POLL_EVERY_MS } from "@/lib/constants";
 
@@ -67,6 +68,7 @@ function filesToAttachments(files: File[]): ChatAttachment[] {
     name: file.name,
     type: file.type,
     previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+    audioUrl: isVoiceMessage(file.name) ? URL.createObjectURL(file) : undefined, // so the chat can play it
     uploadStatus: "uploading" as const, // uploaded as soon as the message is sent
   }));
 }

@@ -70,6 +70,7 @@ export interface ChatAttachment {
   name: string;
   type: string;
   previewUrl?: string; // only set for images
+  audioUrl?: string; // only set for a voice message from the mic button: the recording, so the chat can play it
   // Set when the file is sent to the server (see /api/upload)
   uploadStatus?: "uploading" | "ready" | "error";
   kind?: FileKind;

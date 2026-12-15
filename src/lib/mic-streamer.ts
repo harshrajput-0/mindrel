@@ -2,11 +2,9 @@
 // Like MicRecorder, but instead of keeping the sound it hands it out right away,
 // as base64 text pieces of 100 milliseconds, ready to be sent to Gemini.
 
-import { StreamResampler, floatToPcm16, pcm16ToBase64 } from "@/lib/live-audio";
-import { rmsLevel, TARGET_SAMPLE_RATE } from "@/lib/audio";
+import { PcmBatcher } from "@/lib/live-audio";
+import { rmsLevel } from "@/lib/audio";
 import { WORKLET_CODE, micErrorMessage, isMicSupported } from "@/lib/mic-recorder";
-
-const SEND_EVERY_SAMPLES = TARGET_SAMPLE_RATE / 10; // 100 milliseconds
 
 export interface MicStreamHandlers {
   onChunk: (base64Pcm16k: string) => void; // 16,000 samples per second, 16-bit, mono
@@ -16,9 +14,6 @@ export interface MicStreamHandlers {
 export class MicStreamer {
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
-  private pending: Int16Array[] = [];
-  private pendingSamples = 0;
-
   constructor(private handlers: MicStreamHandlers) {}
 
   async start(): Promise<void> {
@@ -44,18 +39,13 @@ export class MicStreamer {
         URL.revokeObjectURL(url);
       }
 
-      const resampler = new StreamResampler(this.context.sampleRate);
+      const batcher = new PcmBatcher(this.context.sampleRate, this.handlers.onChunk);
       const source = this.context.createMediaStreamSource(this.stream);
       const capture = new AudioWorkletNode(this.context, "mic-capture");
 
       capture.port.onmessage = (event: MessageEvent<Float32Array>) => {
         this.handlers.onLevel(rmsLevel(event.data));
-
-        const pcm = floatToPcm16(resampler.process(event.data));
-        this.pending.push(pcm);
-        this.pendingSamples += pcm.length;
-
-        if (this.pendingSamples >= SEND_EVERY_SAMPLES) this.flush();
+        batcher.push(event.data);
       };
 
       // The worklet only runs while connected to the speakers: the volume is 0, so nothing is heard
@@ -70,24 +60,10 @@ export class MicStreamer {
     }
   }
 
-  private flush() {
-    const joined = new Int16Array(this.pendingSamples);
-    let offset = 0;
-    for (const piece of this.pending) {
-      joined.set(piece, offset);
-      offset += piece.length;
-    }
-    this.pending = [];
-    this.pendingSamples = 0;
-    this.handlers.onChunk(pcm16ToBase64(joined));
-  }
-
   stop() {
     this.stream?.getTracks().forEach((track) => track.stop()); // turns the microphone light off
     this.stream = null;
     this.context?.close().catch(() => {});
     this.context = null;
-    this.pending = [];
-    this.pendingSamples = 0;
   }
 }

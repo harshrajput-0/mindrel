@@ -74,3 +74,73 @@ export function encodeWav(samples: Float32Array, sampleRate: number): Blob {
 
   return new Blob([buffer], { type: "audio/wav" });
 }
+
+// ---- Reading a WAV file back (used by the voice message player) ----
+
+// A 16-bit WAV file -> its samples (-1 to 1). null if it is not one we can read.
+export function decodeWav16(
+  buffer: ArrayBuffer,
+): { samples: Float32Array; sampleRate: number } | null {
+  if (buffer.byteLength < 44) return null;
+
+  const view = new DataView(buffer);
+  const text = (offset: number, length: number) =>
+    String.fromCharCode(...new Uint8Array(buffer, offset, length));
+
+  if (text(0, 4) !== "RIFF" || text(8, 4) !== "WAVE") return null;
+
+  // A WAV file is a list of "chunks": find the one that says how it is built ("fmt ") and the sound ("data")
+  let sampleRate = 0;
+  let channels = 0;
+  let bits = 0;
+  let offset = 12;
+
+  while (offset + 8 <= buffer.byteLength) {
+    const name = text(offset, 4);
+    const size = view.getUint32(offset + 4, true);
+    const start = offset + 8;
+
+    if (name === "fmt ") {
+      channels = view.getUint16(start + 2, true);
+      sampleRate = view.getUint32(start + 4, true);
+      bits = view.getUint16(start + 14, true);
+    } else if (name === "data") {
+      if (bits !== 16 || channels < 1 || sampleRate === 0) return null;
+
+      const frames = Math.floor(Math.min(size, buffer.byteLength - start) / (2 * channels));
+      const samples = new Float32Array(frames);
+      for (let i = 0; i < frames; i++) {
+        const value = view.getInt16(start + i * 2 * channels, true); // first channel only
+        samples[i] = value / (value < 0 ? 0x8000 : 0x7fff);
+      }
+      return { samples, sampleRate };
+    }
+
+    offset = start + size + (size % 2); // chunks are padded to an even size
+  }
+
+  return null;
+}
+
+// Sound -> `count` bar heights (0 to 1): how loud each slice of the recording is
+export function waveformBars(samples: Float32Array, count: number): number[] {
+  const bars: number[] = new Array(count).fill(0);
+  if (samples.length === 0 || count <= 0) return bars.map(() => 0.1);
+
+  const sliceSize = samples.length / count;
+  let loudest = 0;
+
+  for (let i = 0; i < count; i++) {
+    const start = Math.floor(i * sliceSize);
+    const end = Math.max(start + 1, Math.floor((i + 1) * sliceSize));
+    let sum = 0;
+    for (let j = start; j < end && j < samples.length; j++) sum += samples[j] * samples[j];
+    bars[i] = Math.sqrt(sum / (end - start));
+    loudest = Math.max(loudest, bars[i]);
+  }
+
+  if (loudest === 0) return bars.map(() => 0.1); // silence: small, even bars
+
+  // The loudest slice is the tallest. The square root lifts quiet parts so they are still visible.
+  return bars.map((bar) => Math.max(0.1, Math.sqrt(bar / loudest)));
+}

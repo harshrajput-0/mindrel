@@ -12,6 +12,8 @@ import { ArtifactCard } from "./ArtifactCard";
 import { LiveQuestion } from "./LiveQuestion";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { SpeakButton } from "./SpeakButton";
+import { VoiceMessagePlayer } from "./VoiceMessagePlayer";
+import { isVoiceMessage } from "@/lib/attachments";
 import { ThinkingBlock } from "./ThinkingBlock";
 import { SourcesList } from "./SourcesList";
 import { ResearchResults } from "./ResearchResults";
@@ -58,9 +60,19 @@ export function MessageBubble({
 }: MessageBubbleProps) {
   const isUser = message.role === "user";
 
-  const attachmentsBlock = message.attachments && message.attachments.length > 0 && (
+  // A voice message from the mic button is shown as a player. Everything else is a file chip.
+  const isVoice = (att: NonNullable<ChatMessage["attachments"]>[number]) =>
+    !!att.audioUrl && isVoiceMessage(att.name);
+  const voiceMessages = (message.attachments ?? []).filter(isVoice);
+  const fileAttachments = (message.attachments ?? []).filter((att) => !isVoice(att));
+
+  const voiceBlock = voiceMessages.map((att) => (
+    <VoiceMessagePlayer key={att.id} src={att.audioUrl!} status={att.uploadStatus} />
+  ));
+
+  const attachmentsBlock = fileAttachments.length > 0 && (
     <AttachmentGroup>
-      {message.attachments.map((att) => (
+      {fileAttachments.map((att) => (
         <Attachment key={att.id} size="sm">
           <AttachmentMedia variant={att.previewUrl ? "image" : "icon"}>
             {att.previewUrl ? (
@@ -263,6 +275,7 @@ export function MessageBubble({
   return (
     <div className="flex w-full justify-end">
       <div className="flex max-w-[75%] flex-col items-end gap-2">
+        {voiceBlock}
         {attachmentsBlock}
         {message.content && (
           <div className="bg-muted text-foreground rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap">

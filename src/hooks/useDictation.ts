@@ -6,6 +6,10 @@ import { encodeWav, TARGET_SAMPLE_RATE } from "@/lib/audio";
 import { VOICE_MESSAGE_NAME } from "@/lib/attachments";
 import { modelAccepts, type ModelId } from "@/lib/data/models";
 import { transcribeFile } from "@/lib/transcribe-client";
+import { LiveTranscriber } from "@/lib/live-transcriber";
+import { connectLive } from "@/lib/live-connect";
+import { fetchLiveToken } from "@/lib/live-token";
+import { TRANSCRIBE_STREAM_MODELS } from "@/lib/data/voice-models";
 import { DICTATION_SILENCE_SECONDS, MAX_RECORDING_SECONDS } from "@/lib/constants";
 import { useVoicePreferences } from "@/hooks/useVoicePreferences";
 
@@ -34,7 +38,9 @@ export function useDictation({ chatModelId, onSend }: UseDictationOptions) {
   const [status, setStatus] = useState<DictationStatus>("idle");
   const [levels, setLevels] = useState<number[]>([]); // 0 to 1, one per bar
   const [error, setError] = useState<string | null>(null);
+  const [caption, setCaption] = useState(""); // the words so far, shown while you speak
 
+  const transcriberRef = useRef<LiveTranscriber | null>(null); // writes the words while you speak (text mode only)
   const recorderRef = useRef<MicRecorder | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const loudestRef = useRef(0); // loudest moment since the last bar
@@ -58,8 +64,11 @@ export function useDictation({ chatModelId, onSend }: UseDictationOptions) {
     stopTimer();
     recorderRef.current?.cancel();
     recorderRef.current = null;
+    transcriberRef.current?.cancel();
+    transcriberRef.current = null;
     setStatus("idle");
     setLevels([]);
+    setCaption("");
   };
 
   const finish = async () => {
@@ -73,8 +82,11 @@ export function useDictation({ chatModelId, onSend }: UseDictationOptions) {
 
     // Nothing was said (or only a click)
     if (!heardSound || samples.length < TARGET_SAMPLE_RATE * 0.5) {
+      transcriberRef.current?.cancel();
+      transcriberRef.current = null;
       setStatus("idle");
       setLevels([]);
+      setCaption("");
       setError("I did not hear anything. Check your microphone and try again.");
       return;
     }
@@ -89,7 +101,19 @@ export function useDictation({ chatModelId, onSend }: UseDictationOptions) {
         onSend("", [file]); // sent as a voice message
       } else {
         setStatus("transcribing");
-        const text = (await transcribeFile(file)).trim();
+
+        // First choice: the words that were written while you spoke
+        let text = "";
+        const transcriber = transcriberRef.current;
+        transcriberRef.current = null;
+        if (transcriber) {
+          const result = await transcriber.finish();
+          if (result.complete) text = result.text;
+        }
+
+        // If that did not work (or found no words), write them from the whole recording
+        if (!text) text = (await transcribeFile(file)).trim();
+
         if (!text) throw new Error("I could not make out any words. Try again.");
         onSend(text, []);
       }
@@ -98,6 +122,7 @@ export function useDictation({ chatModelId, onSend }: UseDictationOptions) {
     } finally {
       setStatus("idle");
       setLevels([]);
+      setCaption("");
     }
   };
 
@@ -130,9 +155,25 @@ export function useDictation({ chatModelId, onSend }: UseDictationOptions) {
     setError(null);
     setLevels([]);
 
-    const recorder = new MicRecorder((level) => {
-      loudestRef.current = Math.max(loudestRef.current, level);
-    });
+    // Words while you speak: only when the message will be sent as text
+    // (as audio, the words are not needed)
+    const { dictationAsAudio, chatModelId } = latestRef.current;
+    const textMode = !(dictationAsAudio && modelAccepts(chatModelId, "audio"));
+
+    const transcriber = textMode
+      ? new LiveTranscriber(
+          TRANSCRIBE_STREAM_MODELS,
+          { getToken: fetchLiveToken, connect: connectLive },
+          setCaption,
+        )
+      : null;
+
+    const recorder = new MicRecorder(
+      (level) => {
+        loudestRef.current = Math.max(loudestRef.current, level);
+      },
+      transcriber ? (piece) => transcriber.sendAudio(piece) : undefined,
+    );
 
     try {
       await recorder.start();
@@ -142,6 +183,8 @@ export function useDictation({ chatModelId, onSend }: UseDictationOptions) {
     }
 
     recorderRef.current = recorder;
+    transcriberRef.current = transcriber;
+    void transcriber?.connect(); // connects while you start talking: the sound is kept until it is ready
     loudestRef.current = 0;
     heardSoundRef.current = false;
     startedAtRef.current = Date.now();
@@ -155,6 +198,7 @@ export function useDictation({ chatModelId, onSend }: UseDictationOptions) {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
       recorderRef.current?.cancel();
+      transcriberRef.current?.cancel();
     };
   }, []);
 
@@ -162,6 +206,7 @@ export function useDictation({ chatModelId, onSend }: UseDictationOptions) {
     supported,
     status,
     levels,
+    caption,
     error,
     clearError: () => setError(null),
     start,

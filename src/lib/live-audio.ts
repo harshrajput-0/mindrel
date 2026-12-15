@@ -83,3 +83,42 @@ export function rateFromMimeType(mimeType: string | undefined, fallback = 24000)
   const match = /rate=(\d+)/.exec(mimeType ?? "");
   return match ? Number(match[1]) : fallback;
 }
+
+// Takes the microphone sound piece by piece and hands out 100 millisecond pieces, ready to send to Gemini:
+// 16,000 samples per second, 16-bit, as base64 text.
+export class PcmBatcher {
+  private resampler: StreamResampler;
+  private pending: Int16Array[] = [];
+  private pendingSamples = 0;
+
+  constructor(
+    inRate: number,
+    private onBatch: (base64Pcm16k: string) => void,
+  ) {
+    this.resampler = new StreamResampler(inRate);
+  }
+
+  push(chunk: Float32Array) {
+    const pcm = floatToPcm16(this.resampler.process(chunk));
+    this.pending.push(pcm);
+    this.pendingSamples += pcm.length;
+
+    if (this.pendingSamples >= TARGET_SAMPLE_RATE / 10) this.flush();
+  }
+
+  // Sends what is left (less than one full piece). Called when the recording ends,
+  // so the last fraction of a second is not lost.
+  flush() {
+    if (this.pendingSamples === 0) return;
+
+    const joined = new Int16Array(this.pendingSamples);
+    let offset = 0;
+    for (const piece of this.pending) {
+      joined.set(piece, offset);
+      offset += piece.length;
+    }
+    this.pending = [];
+    this.pendingSamples = 0;
+    this.onBatch(pcm16ToBase64(joined));
+  }
+}

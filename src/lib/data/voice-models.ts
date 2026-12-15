@@ -34,6 +34,19 @@ export const TRANSCRIBE_LIVE_MODELS: readonly VoiceModel[] = [
   },
 ];
 
+// Mic button, words appearing while you speak. Tried in this order:
+//  1. the transcribing model made for it (its words may arrive in either of two ways: both are handled)
+//  2. the live models, using their "words you said" feature (the same one the live conversation uses)
+// If none works, the words are written after you stop (see TRANSCRIBE_FILE_MODELS).
+export interface StreamModel extends VoiceModel {
+  dedicated: boolean; // true: made only for transcribing. false: a live conversation model that is only listened to.
+}
+
+export const TRANSCRIBE_STREAM_MODELS: readonly StreamModel[] = [
+  ...TRANSCRIBE_LIVE_MODELS.map((model) => ({ ...model, dedicated: true })),
+  ...LIVE_MODELS.map((model) => ({ ...model, dedicated: false })),
+];
+
 // Audio files (and the backup when streaming is not working):
 // the whole recording is sent at once
 export const TRANSCRIBE_FILE_MODELS: readonly VoiceModel[] = [

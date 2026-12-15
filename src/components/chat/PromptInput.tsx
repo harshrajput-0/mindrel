@@ -328,6 +328,7 @@ export function PromptInput({
         <DictationBar
           status={dictation.status}
           levels={dictation.levels}
+          caption={dictation.caption}
           onCancel={dictation.cancel}
           onSend={dictation.finish}
         />

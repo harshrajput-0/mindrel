@@ -17,6 +17,7 @@ import type { VoiceModel } from "@/lib/data/voice-models";
 
 export interface LiveConnection {
   sendAudio: (base64Pcm16k: string) => void;
+  endAudio?: () => void; // "that was all the sound": Gemini then finishes the words it was still working on
   close: () => void;
 }
 

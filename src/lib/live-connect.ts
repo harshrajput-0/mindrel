@@ -21,6 +21,7 @@ export async function connectLive(options: ConnectOptions): Promise<LiveConnecti
   return {
     sendAudio: (data) =>
       session.sendRealtimeInput({ audio: { data, mimeType: "audio/pcm;rate=16000" } }),
+    endAudio: () => session.sendRealtimeInput({ audioStreamEnd: true }),
     close: () => session.close(),
   };
 }

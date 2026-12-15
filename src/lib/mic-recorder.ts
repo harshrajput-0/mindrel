@@ -3,6 +3,7 @@
 // we also get how loud it is (for the waveform and for noticing silence).
 
 import { joinChunks, downsample, rmsLevel, TARGET_SAMPLE_RATE } from "@/lib/audio";
+import { PcmBatcher } from "@/lib/live-audio";
 
 // The worklet runs on the audio thread, so it is plain JavaScript in a string.
 // It collects 2048 samples, then sends them to us.
@@ -57,9 +58,15 @@ export class MicRecorder {
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
   private chunks: Float32Array[] = [];
+  private batcher: PcmBatcher | null = null;
 
-  // onLevel is called many times a second with how loud the sound is right now
-  constructor(private onLevel: (level: number) => void) {}
+  // onLevel is called many times a second with how loud the sound is right now.
+  // onStream (optional) gets the sound as it is recorded, in 100 millisecond pieces ready to send
+  // to Gemini (used to show the words while you speak).
+  constructor(
+    private onLevel: (level: number) => void,
+    private onStream?: (base64Pcm16k: string) => void,
+  ) {}
 
   async start(): Promise<void> {
     if (!isMicSupported()) {
@@ -87,9 +94,12 @@ export class MicRecorder {
 
       const source = this.context.createMediaStreamSource(this.stream);
       const capture = new AudioWorkletNode(this.context, "mic-capture");
+      this.batcher = this.onStream ? new PcmBatcher(this.context.sampleRate, this.onStream) : null;
+
       capture.port.onmessage = (event: MessageEvent<Float32Array>) => {
         this.chunks.push(event.data);
         this.onLevel(rmsLevel(event.data));
+        this.batcher?.push(event.data);
       };
 
       // The worklet only runs when it is connected to the speakers. Its output is
@@ -107,6 +117,7 @@ export class MicRecorder {
 
   // Stops, and gives back what was recorded: mono, 16,000 samples per second
   stop(): Float32Array {
+    this.batcher?.flush(); // the last bit of sound also goes to the live words
     const rate = this.context?.sampleRate ?? TARGET_SAMPLE_RATE;
     const samples = downsample(joinChunks(this.chunks), rate, TARGET_SAMPLE_RATE);
     this.release();
@@ -123,6 +134,7 @@ export class MicRecorder {
     this.stream = null;
     this.context?.close().catch(() => {});
     this.context = null;
+    this.batcher = null;
     this.chunks = [];
   }
 }
