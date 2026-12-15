@@ -2,7 +2,7 @@
 
 import { Switch } from "@/components/ui/switch";
 import { VoiceIndicator } from "@/components/chat/VoiceIndicator";
-import { VOICE_INDICATORS } from "@/lib/voice-preferences";
+import { VOICE_INDICATORS } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 import { useVoicePreferences } from "@/hooks/useVoicePreferences";
 

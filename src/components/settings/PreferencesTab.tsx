@@ -2,7 +2,7 @@
 
 import { Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { accentSwatches } from "@/lib/data/settings";
+import { accentSwatches } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { ReadAloudSettings } from "./ReadAloudSettings";
 import { VoiceSettings } from "./VoiceSettings";

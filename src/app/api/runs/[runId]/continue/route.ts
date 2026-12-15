@@ -1,9 +1,7 @@
 import { inngest } from "@/inngest/client";
-import { getOwnedRun } from "@/lib/owner";
-import { claimContinue, releaseContinue } from "@/lib/continue-run";
+import { getOwnedRun, claimContinue, releaseContinue, prisma } from "@/lib/db";
 import { MAX_RESUMES } from "@/lib/constants";
-import { isModelId, supportsTask } from "@/lib/data/models";
-import { prisma } from "@/lib/prisma";
+import { isModelId, supportsTask } from "@/lib/models";
 
 // "Continue building": restarts a stopped or failed build from its saved files and its plan.
 // Only the owner of the run can do this. Clicking twice is safe: only one click can win the claim.

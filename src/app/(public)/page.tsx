@@ -2,7 +2,7 @@ import { PageHero } from "@/components/landing/Hero";
 import { FeatureGrid } from "@/components/landing/FeatureGrid";
 import { FaqAccordion } from "@/components/landing/FaqAccordion";
 // import { FaqAccordion } from "@/components/faq-accordion";
-import { landingFeatures, landingHero, landingFaqPreview } from "@/lib/data/landing";
+import { landingFeatures, landingHero, landingFaqPreview } from "@/lib/data";
 
 export default function LandingPage() {
   return (

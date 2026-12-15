@@ -1,4 +1,4 @@
-import type { ProjectKind } from "@/lib/kind";
+import type { ProjectKind } from "@/lib/project";
 
 // Added to the React, Express and Next.js build prompts: make a plan first, in a saved list
 const PLAN_RULES = `

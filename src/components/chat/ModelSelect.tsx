@@ -17,7 +17,7 @@ import {
   CODING_MODEL_OPTIONS,
   isModelId,
   type ModelId,
-} from "@/lib/data/models";
+} from "@/lib/models";
 
 interface ModelSelectProps {
   chatValue: ModelId; // used for normal conversation

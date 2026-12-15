@@ -2,11 +2,8 @@ import { useRef, useState } from "react";
 import type { ChatMessage, ChatAttachment } from "@/lib/types";
 import { useTRPC } from "@/trpc/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { DEFAULT_CHAT_MODEL_ID, DEFAULT_CODING_MODEL_ID, ModelId } from "@/lib/data/models";
-import { readChatEvents } from "@/lib/chat-events";
-import { uploadAttachment } from "@/lib/upload-attachment";
-import { isVoiceMessage } from "@/lib/attachments";
-import { parseResearchCommand } from "@/lib/research-command";
+import { DEFAULT_CHAT_MODEL_ID, DEFAULT_CODING_MODEL_ID, ModelId } from "@/lib/models";
+import { readChatEvents, uploadAttachment, isVoiceMessage, parseResearchCommand } from "@/lib/chat";
 import { GIVE_UP_AFTER_MS, LIVE_GIVE_UP_AFTER_MS, POLL_EVERY_MS } from "@/lib/constants";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

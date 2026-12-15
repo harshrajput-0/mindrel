@@ -1,7 +1,7 @@
 import { PageHero } from "@/components/landing/Hero";
 import { FaqCtaCard } from "@/components/faq/FaqCtaCard";
 import { FaqAccordion } from "@/components/landing/FaqAccordion";
-import { faqHero, faqItems, faqCta } from "@/lib/data/faq";
+import { faqHero, faqItems, faqCta } from "@/lib/data";
 
 export default function FaqPage() {
   return (

@@ -1,5 +1,5 @@
-import { getFileKind, mimeTypeFor } from "@/lib/attachments";
-import { uploadToGemini } from "@/lib/gemini-files";
+import { getFileKind, mimeTypeFor } from "@/lib/chat";
+import { uploadToGemini } from "@/lib/ai";
 import { MAX_ATTACHMENT_MB, MAX_TEXT_FILE_CHARS } from "@/lib/constants";
 
 // Videos can take a while to be processed by Google

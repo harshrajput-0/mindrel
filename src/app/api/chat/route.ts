@@ -1,19 +1,26 @@
 import { z } from "zod";
 import { inngest } from "@/inngest/client";
-import { prisma } from "@/lib/prisma";
-import { isModelId, supportsTask } from "@/lib/data/models";
-import { findFileProblem } from "@/lib/file-check";
-import { GEMINI_FILE_PREFIX } from "@/lib/gemini-files";
-import { decideMode, wantsNewApp } from "@/lib/chat-router";
-import { parseBuildCommand } from "@/lib/build-command";
-import { CHAT_SYSTEM, streamModel } from "@/lib/llm";
-import { searchWeb, extractPages, resultsToPrompt, pagesToPrompt } from "@/lib/tavily";
-import { wantsWebSearch, makeSearchQuery, findUrls } from "@/lib/web-search";
-import type { ChatEvent } from "@/lib/chat-events";
-import { getOrCreateOwner } from "@/lib/owner";
-import { parseResearchCommand } from "@/lib/research-command";
-import { searchExa, findSimilarExa } from "@/lib/exa";
-import { detectKind, isProjectKind, type ProjectKind } from "@/lib/kind";
+import { prisma, getOrCreateOwner } from "@/lib/db";
+import { isModelId, supportsTask, findFileProblem } from "@/lib/models";
+import {
+  GEMINI_FILE_PREFIX,
+  decideMode,
+  wantsNewApp,
+  CHAT_SYSTEM,
+  streamModel,
+  searchWeb,
+  extractPages,
+  resultsToPrompt,
+  pagesToPrompt,
+  wantsWebSearch,
+  makeSearchQuery,
+  findUrls,
+  searchExa,
+  findSimilarExa,
+} from "@/lib/ai";
+import { parseBuildCommand, parseResearchCommand } from "@/lib/chat";
+import type { ChatEvent } from "@/lib/chat";
+import { detectKind, isProjectKind, type ProjectKind } from "@/lib/project";
 
 // export const dynamic = "force-dynamic";
 

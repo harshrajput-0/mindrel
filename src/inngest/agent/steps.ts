@@ -1,8 +1,7 @@
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/db";
 import { STEP_DETAIL_MAX_CHARS } from "@/lib/constants";
-import { isPlan, planProgress } from "@/lib/plan";
-import { MODELS, isModelId } from "@/lib/data/models";
-import { explainModelError } from "@/lib/model-errors";
+import { isPlan, planProgress } from "@/lib/project";
+import { MODELS, isModelId, explainModelError } from "@/lib/models";
 
 // These save what the agent is doing so the chat can show it.
 // If there is no runId (for example a test trigger) they do nothing.

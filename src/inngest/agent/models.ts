@@ -1,4 +1,4 @@
-import { ModelId, MODELS } from "@/lib/data/models";
+import { ModelId, MODELS } from "@/lib/models";
 import { openai, gemini } from "@inngest/agent-kit";
 
 export function getModel(id: ModelId) {

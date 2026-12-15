@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { inngest } from "@/inngest/client";
 import { markRunFailed } from "@/inngest/agent/steps";
-import { getOwnedRun } from "@/lib/owner";
+import { getOwnedRun } from "@/lib/db";
 
 // Called when the user presses stop during a build.
 export async function POST(req: Request) {

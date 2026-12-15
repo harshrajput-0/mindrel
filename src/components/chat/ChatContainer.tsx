@@ -4,7 +4,7 @@ import { PromptInput } from "./PromptInput";
 import { MessageList } from "./MessageList";
 import { useChat } from "@/hooks/useChat";
 import { useLiveVoice } from "@/hooks/useLiveVoice";
-import { MODELS } from "@/lib/data/models";
+import { MODELS } from "@/lib/models";
 import { ArtifactPanel } from "./ArtifactPanel";
 
 export function ChatContainer() {

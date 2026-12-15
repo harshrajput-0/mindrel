@@ -1,12 +1,15 @@
 import { useState, useRef, useEffect, ChangeEvent, KeyboardEvent } from "react";
-import { filterCommands, type CommandId } from "@/lib/commands";
-import { parseBuildCommand } from "@/lib/build-command";
-import { parseResearchCommand } from "@/lib/research-command";
-import { detectKind, KIND_LABELS } from "@/lib/kind";
-import { findFileProblem } from "@/lib/file-check";
+import {
+  filterCommands,
+  type CommandId,
+  parseBuildCommand,
+  parseResearchCommand,
+} from "@/lib/chat";
+import { detectKind, KIND_LABELS } from "@/lib/project";
+import { findFileProblem } from "@/lib/models";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENT_MB } from "@/lib/constants";
-import { transcribeFile } from "@/lib/transcribe-client";
-import type { ModelId } from "@/lib/data/models";
+import { transcribeFile } from "@/lib/speech";
+import type { ModelId } from "@/lib/models";
 
 export interface AttachedFile {
   id: string;

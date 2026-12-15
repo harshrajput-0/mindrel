@@ -3,7 +3,7 @@ import { baseProcedure, createTRPCRouter } from "../init";
 import { inngest } from "@/inngest/client";
 import { TRPCError } from "@trpc/server";
 import { chatRouter } from "./chat";
-import { listGeminiModelsToCheck } from "@/lib/data/voice-models";
+import { listGeminiModelsToCheck } from "@/lib/models";
 
 // Disables provider testing in production to prevent public quota abuse.
 function assertNotProduction() {

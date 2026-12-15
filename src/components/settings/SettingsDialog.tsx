@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useIsMobile } from "@/hooks/useMobile";
-import { settingsTabs } from "@/lib/data/settings";
+import { settingsTabs } from "@/lib/data";
 import type { useSettings } from "@/hooks/useSettings";
 import type { SettingsTabDef } from "@/lib/types";
 import { GeneralTab } from "./GeneralTab";

@@ -1,6 +1,6 @@
 import { Check, LoaderCircle, Lock, Rocket, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { PlanView } from "@/lib/plan";
+import type { PlanView } from "@/lib/project";
 
 // The last stage of a Next.js or React build: going live. It needs every file, so it starts locked.
 export type GoLiveStage = "locked" | "ready" | "running" | "live";

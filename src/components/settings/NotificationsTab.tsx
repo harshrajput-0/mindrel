@@ -1,7 +1,7 @@
 "use client";
 
 import { Switch } from "@/components/ui/switch";
-import { notifRows } from "@/lib/data/settings";
+import { notifRows } from "@/lib/data";
 import type { NotifPrefs } from "@/lib/types";
 
 interface NotificationsTabProps {

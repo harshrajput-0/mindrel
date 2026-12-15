@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 import { cn } from "@/lib/utils";
-import type { VoiceIndicatorKind } from "@/lib/voice-preferences";
+import type { VoiceIndicatorKind } from "@/lib/speech";
 
 interface VoiceIndicatorProps {
   kind: VoiceIndicatorKind; // orb, rings, blob or dots

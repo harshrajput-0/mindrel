@@ -1,12 +1,10 @@
-import type { ProjectKind } from "@/lib/kind";
-import { PlanView } from "./plan";
+import type { ProjectKind, PlanView } from "@/lib/project";
 // Shared content types. Keep these in sync with lib/data/*.ts — pages and
 // components import types from here, never redefine shapes inline.
 
 import type { LucideIcon } from "lucide-react";
-import type { ModelId } from "@/lib/data/models";
-import type { FileKind } from "@/lib/attachments";
-import type { SourceLink, ResearchResult } from "@/lib/chat-events";
+import type { ModelId } from "@/lib/models";
+import type { FileKind, SourceLink, ResearchResult } from "@/lib/chat";
 
 export interface NavLink {
   label: string;

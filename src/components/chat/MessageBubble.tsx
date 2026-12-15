@@ -7,13 +7,13 @@ import {
 } from "@/components/ui/attachment";
 import { Download, File, Globe, Link2, Play } from "lucide-react";
 import type { ChatMessage } from "@/lib/types";
-import { MODELS } from "@/lib/data/models";
+import { MODELS } from "@/lib/models";
 import { ArtifactCard } from "./ArtifactCard";
 import { LiveQuestion } from "./LiveQuestion";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { SpeakButton } from "./SpeakButton";
 import { VoiceMessagePlayer } from "./VoiceMessagePlayer";
-import { isVoiceMessage } from "@/lib/attachments";
+import { isVoiceMessage } from "@/lib/chat";
 import { ThinkingBlock } from "./ThinkingBlock";
 import { SourcesList } from "./SourcesList";
 import { ResearchResults } from "./ResearchResults";

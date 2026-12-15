@@ -3,7 +3,7 @@
 import { Hammer, Paperclip, Rocket, Search, type LucideIcon } from "lucide-react";
 import { cn } from "cn";
 import { Switch } from "@/components/ui/switch";
-import type { CommandId, CommandItem } from "@/lib/commands";
+import type { CommandId, CommandItem } from "@/lib/chat";
 
 const ICONS: Record<CommandId, LucideIcon> = {
   files: Paperclip,

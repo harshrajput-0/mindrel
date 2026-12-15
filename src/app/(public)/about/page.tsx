@@ -2,7 +2,7 @@ import { PageHero } from "@/components/landing/Hero";
 import { StatsRow } from "@/components/about/StatsRow";
 import { InfoCardGrid } from "@/components/about/InfoCardGrid";
 import { CtaBanner } from "@/components/about/Banner";
-import { aboutHero, aboutStats, aboutValues, aboutCta } from "@/lib/data/about";
+import { aboutHero, aboutStats, aboutValues, aboutCta } from "@/lib/data";
 
 export default function AboutPage() {
   return (

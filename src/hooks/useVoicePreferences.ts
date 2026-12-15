@@ -2,12 +2,12 @@
 
 import { useSyncExternalStore } from "react";
 import {
-  subscribe,
-  getState,
-  getServerState,
+  subscribeVoicePreferences as subscribe,
+  getVoicePreferencesState as getState,
+  getVoicePreferencesServerState as getServerState,
   setDictationAsAudio,
   setVoiceIndicator,
-} from "@/lib/voice-preferences";
+} from "@/lib/speech";
 
 export function useVoicePreferences() {
   const state = useSyncExternalStore(subscribe, getState, getServerState);

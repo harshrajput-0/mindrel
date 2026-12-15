@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, ChevronDown, Copy, ExternalLink, Search } from "lucide-react";
 import type { ResearchData } from "@/lib/types";
-import type { ResearchResult } from "@/lib/chat-events";
+import type { ResearchResult } from "@/lib/chat";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MarkdownMessage } from "./MarkdownMessage";

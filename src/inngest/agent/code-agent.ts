@@ -1,11 +1,11 @@
 import { createAgent, createNetwork } from "@inngest/agent-kit";
 import { AgentState } from "./type";
 import { promptFor, repairPromptFor } from "./prompt";
-import type { ProjectKind } from "@/lib/kind";
+import type { ProjectKind } from "@/lib/project";
 import { createOrUpdateFiles, readFiles, terminal, webSearch } from "./tools";
 import { createOrUpdateFilesInMemory, createPlan, readFilesInMemory } from "./memory-tools";
 import { getModel } from "./models";
-import type { ModelId } from "@/lib/data/models";
+import type { ModelId } from "@/lib/models";
 import { AGENT_MAX_ITERATIONS } from "@/lib/constants";
 
 // "files": phase 1, files only (no sandbox, no terminal).

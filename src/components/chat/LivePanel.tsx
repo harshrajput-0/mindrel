@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 import { Mic, MicOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoiceIndicator } from "./VoiceIndicator";
-import type { LivePhase, LiveStatus } from "@/lib/live-session";
-import type { VoiceIndicatorKind } from "@/lib/voice-preferences";
+import type { LivePhase, LiveStatus } from "@/lib/live";
+import type { VoiceIndicatorKind } from "@/lib/speech";
 
 interface LivePanelProps {
   kind: VoiceIndicatorKind;

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { accountCopy } from "@/lib/data/settings";
+import { accountCopy } from "@/lib/data";
 
 export function AccountTab() {
   return (

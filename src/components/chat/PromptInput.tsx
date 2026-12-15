@@ -17,7 +17,7 @@ import { usePromptInput } from "@/hooks/usePromptInput";
 import { useLiveSandbox } from "@/hooks/useLiveSandbox";
 import { useDictation } from "@/hooks/useDictation";
 import { useIsNarrow } from "@/hooks/useIsNarrow";
-import { getFileKind } from "@/lib/attachments";
+import { getFileKind } from "@/lib/chat";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -29,7 +29,7 @@ import {
   AttachmentActions,
   AttachmentAction,
 } from "@/components/ui/attachment";
-import { ModelId } from "@/lib/data/models";
+import { ModelId } from "@/lib/models";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENT_MB } from "@/lib/constants";
 import { ModelSelect } from "./ModelSelect";
 import { CommandMenu } from "./CommandMenu";

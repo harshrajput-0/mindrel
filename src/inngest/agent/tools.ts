@@ -3,7 +3,7 @@ import { createTool } from "@inngest/agent-kit";
 import { getSandbox } from "@/lib/sandbox";
 import { z } from "zod";
 import { startStep, finishStep } from "./steps";
-import { searchWeb } from "@/lib/tavily";
+import { searchWeb } from "@/lib/ai";
 import {
   APP_DIR,
   STEP_FILE_MAX_CHARS,
@@ -11,7 +11,7 @@ import {
   TOOL_OUTPUT_MAX_CHARS,
   INSTALL_BUILD_TIMEOUT_MS,
 } from "@/lib/constants";
-import { cleanPath } from "@/lib/files";
+import { cleanPath } from "@/lib/project";
 
 const ROOT = APP_DIR;
 const resolvePath = (p: string) => (p.startsWith("/") ? p : `${ROOT}/${p}`);

@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
-  subscribe,
-  getState,
-  getServerState,
+  subscribeSpeech as subscribe,
+  getSpeechState as getState,
+  getSpeechServerState as getServerState,
   isSpeechSupported,
   speak,
   stop,

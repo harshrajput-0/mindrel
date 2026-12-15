@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { buildPreviewDocument, listNextRoutes } from "@/lib/preview-document";
+import { buildPreviewDocument, listNextRoutes } from "@/lib/preview";
 import type { ChatArtifact } from "@/lib/types";
 
 interface InstantPreviewProps {

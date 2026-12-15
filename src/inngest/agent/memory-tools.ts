@@ -3,9 +3,8 @@ import { z } from "zod";
 import { startStep, finishStep } from "./steps";
 import { shorten, truncateHead } from "./tools";
 import { STEP_FILE_MAX_CHARS } from "@/lib/constants";
-import { cleanPath } from "@/lib/files";
-import { baselineOf, MAX_PLAN_FILES, type RunPlan } from "@/lib/plan";
-import { prisma } from "@/lib/prisma";
+import { cleanPath, baselineOf, MAX_PLAN_FILES, type RunPlan } from "@/lib/project";
+import { prisma } from "@/lib/db";
 
 // Phase 1 tools: the "files" live in the agent state (a path -> content map),
 // not in a sandbox. They have the same names as the sandbox tools, so the

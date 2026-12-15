@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createBrowserLiveSession } from "@/lib/live-browser";
-import type { LivePhase, LiveSession, LiveStatus } from "@/lib/live-session";
-import { LIVE_MODELS } from "@/lib/data/voice-models";
-import { buildVoiceInstruction } from "@/lib/live-prompt";
-import { isMicSupported } from "@/lib/mic-recorder";
+import { createBrowserLiveSession, buildVoiceInstruction } from "@/lib/live";
+import type { LivePhase, LiveSession, LiveStatus } from "@/lib/live";
+import { LIVE_MODELS } from "@/lib/models";
+import { isMicSupported } from "@/lib/audio";
 import type { ChatMessage } from "@/lib/types";
 
 interface UseLiveVoiceOptions {

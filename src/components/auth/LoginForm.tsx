@@ -7,7 +7,7 @@ import { GoogleIcon } from "@/components/icons/BrandIcons";
 import { AuthCard, AuthDivider } from "@/components/auth/AuthCard";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { useLoginForm, type LoginFormValues } from "@/hooks/useLoginForm";
-import { loginCopy, oauthLabel } from "@/lib/data/auth";
+import { loginCopy, oauthLabel } from "@/lib/data";
 
 interface LoginFormProps {
   /** Called with the submitted values once "login" succeeds — wire up your auth call here. */

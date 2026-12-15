@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import type { SourceLink } from "@/lib/chat-events";
+import type { SourceLink } from "@/lib/chat";
 import { cn } from "@/lib/utils";
 
 // "https://www.medium.com/post" -> "medium.com"

@@ -1,15 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { MicRecorder, isMicSupported } from "@/lib/mic-recorder";
-import { encodeWav, TARGET_SAMPLE_RATE } from "@/lib/audio";
-import { VOICE_MESSAGE_NAME } from "@/lib/attachments";
-import { modelAccepts, type ModelId } from "@/lib/data/models";
-import { transcribeFile } from "@/lib/transcribe-client";
-import { LiveTranscriber } from "@/lib/live-transcriber";
-import { connectLive } from "@/lib/live-connect";
-import { fetchLiveToken } from "@/lib/live-token";
-import { TRANSCRIBE_STREAM_MODELS } from "@/lib/data/voice-models";
+import { MicRecorder, isMicSupported, encodeWav, TARGET_SAMPLE_RATE } from "@/lib/audio";
+import { VOICE_MESSAGE_NAME } from "@/lib/chat";
+import { modelAccepts, type ModelId, TRANSCRIBE_STREAM_MODELS } from "@/lib/models";
+import { transcribeFile } from "@/lib/speech";
+import { LiveTranscriber, connectLive, fetchLiveToken } from "@/lib/live";
 import { DICTATION_SILENCE_SECONDS, MAX_RECORDING_SECONDS } from "@/lib/constants";
 import { useVoicePreferences } from "@/hooks/useVoicePreferences";
 

@@ -1,6 +1,6 @@
 import JSZip from "jszip";
-import { getOwnedRun } from "@/lib/owner";
-import { onlySafeFiles } from "@/lib/files";
+import { getOwnedRun } from "@/lib/db";
+import { onlySafeFiles } from "@/lib/project";
 
 // Download the files of a run as a .zip. Only the owner of the run can do this.
 export async function GET(_req: Request, { params }: { params: Promise<{ runId: string }> }) {

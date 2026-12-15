@@ -1,5 +1,5 @@
-import { getFileKind, mimeTypeFor } from "@/lib/attachments";
-import { transcribeAudio } from "@/lib/transcribe";
+import { getFileKind, mimeTypeFor } from "@/lib/chat";
+import { transcribeAudio } from "@/lib/ai";
 import { MAX_ATTACHMENT_MB } from "@/lib/constants";
 
 // Long recordings can take a while

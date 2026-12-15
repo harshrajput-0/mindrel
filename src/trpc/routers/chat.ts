@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { baseProcedure, createTRPCRouter } from "../init";
-import { prisma } from "@/lib/prisma";
-import { isProjectKind } from "@/lib/kind";
-import { isPlan, planProgress } from "@/lib/plan";
+import { prisma } from "@/lib/db";
+import { isProjectKind, isPlan, planProgress } from "@/lib/project";
 import { MAX_RESUMES } from "@/lib/constants";
 
 export const chatRouter = createTRPCRouter({
