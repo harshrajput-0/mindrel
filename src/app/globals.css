@@ -178,7 +178,6 @@
 }
 
 @layer utilities {
-
   /* Hides the browser's default scrollbar (which shows up as a pale line
      against this dark theme) while keeping the element scrollable. */
   .scrollbar-hide {
@@ -194,7 +193,7 @@
 /* ---- Markdown replies (MarkdownMessage.tsx) ---- */
 
 /* Inline code like `useState` */
-.markdown :not(pre)>code {
+.markdown :not(pre) > code {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 12.5px;
   background: var(--muted);
@@ -347,7 +346,6 @@
 
 /* People who prefer less motion get a still mark */
 @media (prefers-reduced-motion: reduce) {
-
   .mk-comet,
   .mk-draw,
   .mk-seg {
@@ -356,7 +354,7 @@
 }
 
 /* Blinking cursor at the end of a reply that is still streaming */
-.markdown.streaming> :last-child::after {
+.markdown.streaming > :last-child::after {
   content: "";
   display: inline-block;
   width: 7px;
@@ -375,15 +373,15 @@
 
 /* A code block inside a list step lines up with the text column,
    not with the list item. (1.75rem = list padding + item padding) */
-.markdown li>.code-block {
+.markdown li > .code-block {
   margin-left: -1.75rem;
 }
 
-.markdown li li>.code-block {
+.markdown li li > .code-block {
   margin-left: -3.5rem;
 }
 
-.markdown li li li>.code-block {
+.markdown li li li > .code-block {
   margin-left: -5.25rem;
 }
 
@@ -408,10 +406,12 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 30%,
-      color-mix(in srgb, var(--voice-accent) 20%, white) 0%,
-      color-mix(in srgb, var(--voice-accent) 55%, white) 38%,
-      color-mix(in srgb, var(--voice-accent) 85%, black) 100%);
+  background: radial-gradient(
+    circle at 34% 30%,
+    color-mix(in srgb, var(--voice-accent) 20%, white) 0%,
+    color-mix(in srgb, var(--voice-accent) 55%, white) 38%,
+    color-mix(in srgb, var(--voice-accent) 85%, black) 100%
+  );
   box-shadow: 0 0 18px 4px color-mix(in srgb, var(--voice-accent) 45%, transparent);
   animation: vi-glow 2.2s ease-in-out infinite;
 }
@@ -421,7 +421,6 @@
 }
 
 @keyframes vi-glow {
-
   0%,
   100% {
     box-shadow: 0 0 14px 3px color-mix(in srgb, var(--voice-accent) 40%, transparent);
@@ -492,7 +491,6 @@
 }
 
 @keyframes vi-coreshrink {
-
   0%,
   100% {
     transform: scale(1);
@@ -520,7 +518,6 @@
 }
 
 @keyframes vi-breathe {
-
   0%,
   100% {
     transform: scale(1);
@@ -644,7 +641,6 @@
 
 /* People who asked their system for less motion get a still shape */
 @media (prefers-reduced-motion: reduce) {
-
   .vi-orb,
   .vi-rings .ring,
   .vi-rings .core,

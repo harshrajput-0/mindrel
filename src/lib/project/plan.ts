@@ -58,6 +58,9 @@ export function isPlan(value: unknown): value is RunPlan {
 export function planProgress(plan: RunPlan, files: Record<string, string>): PlanView {
   const items = plan.items.map((item) => {
     const content = files[item.path];
+
+    // NOTICE: File is considered done when its content changes from the baseline,
+    //         not necessarily when it is successfully completed or correct.
     const done = content !== undefined && hashText(content) !== plan.baseline[item.path];
     return { ...item, done };
   });

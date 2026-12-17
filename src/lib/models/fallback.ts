@@ -5,6 +5,7 @@
 // Other errors (like a bad request) would fail on every model, so we stop right away.
 const TRY_NEXT = /429|500|502|503|504|404|quota|rate|overload|unavailable|not found|not supported/i;
 
+// Decide whether an error should trigger a fallback
 export function shouldTryNext(err: unknown): boolean {
   const message = err instanceof Error ? err.message : String(err);
   return TRY_NEXT.test(message);

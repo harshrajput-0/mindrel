@@ -1,5 +1,6 @@
 export type ProjectKind = "static" | "react" | "next" | "express";
 
+// Check if project kind is allowed
 export function isProjectKind(value: unknown): value is ProjectKind {
   return value === "static" || value === "react" || value === "next" || value === "express";
 }

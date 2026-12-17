@@ -99,10 +99,7 @@ export const MODELS = {
 
 export type ModelId = keyof typeof MODELS;
 
-// Both start on the model that already works for you.
-// Once the "Check model IDs" button on /test/model shows the new Gemini models are real,
-// you can change these two lines (for example to "gemini-3-flash-preview" for chat
-// and "gemini-4-hydrogen" for coding).
+// Select default models for chat and coding
 export const DEFAULT_MODEL_ID: ModelId = "gemini-flash-lite";
 export const DEFAULT_CHAT_MODEL_ID: ModelId = DEFAULT_MODEL_ID;
 export const DEFAULT_CODING_MODEL_ID: ModelId = DEFAULT_MODEL_ID;
