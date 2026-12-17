@@ -1,6 +1,7 @@
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/db";
 import { STEP_DETAIL_MAX_CHARS } from "@/lib/constants";
-import { isPlan, planProgress } from "@/lib/plan";
+import { isPlan, planProgress } from "@/lib/project";
+import { MODELS, isModelId, explainModelError } from "@/lib/models";
 
 // These save what the agent is doing so the chat can show it.
 // If there is no runId (for example a test trigger) they do nothing.
@@ -64,8 +65,13 @@ export async function markRunFailed(runId: string | undefined, message: string) 
 
   const run = await prisma.run.findUnique({
     where: { id: runId },
-    select: { plan: true, files: true },
+    select: { plan: true, files: true, modelId: true },
   });
+
+  // "429 RESOURCE_EXHAUSTED..." becomes "Gemini 4 Hydrogen is over its free limit. Choose another model..."
+  const savedModelId: unknown = run?.modelId;
+  const label = isModelId(savedModelId) ? MODELS[savedModelId].label : "The model";
+  const friendlyMessage = explainModelError(message, label);
 
   const progress =
     run && isPlan(run.plan)
@@ -75,7 +81,11 @@ export async function markRunFailed(runId: string | undefined, message: string) 
 
   await prisma.run.updateMany({
     where: { id: runId, status: "running" },
-    data: { status: canContinue ? "incomplete" : "error", error: message, finishedAt: new Date() },
+    data: {
+      status: canContinue ? "incomplete" : "error",
+      error: friendlyMessage,
+      finishedAt: new Date(),
+    },
   });
 }
 

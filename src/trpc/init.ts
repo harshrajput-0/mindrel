@@ -2,7 +2,7 @@ import { initTRPC } from "@trpc/server";
 import { cache } from "react";
 
 import superjson from "superjson";
-import { getOwnerId } from "@/lib/owner";
+import { getOwnerId } from "@/lib/db";
 
 export const createTRPCContext = cache(async () => {
   /**

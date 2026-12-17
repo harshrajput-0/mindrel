@@ -7,10 +7,13 @@ import {
 } from "@/components/ui/attachment";
 import { Download, File, Globe, Link2, Play } from "lucide-react";
 import type { ChatMessage } from "@/lib/types";
-import { MODELS } from "@/lib/data/models";
+import { MODELS } from "@/lib/models";
 import { ArtifactCard } from "./ArtifactCard";
 import { LiveQuestion } from "./LiveQuestion";
 import { MarkdownMessage } from "./MarkdownMessage";
+import { SpeakButton } from "./SpeakButton";
+import { VoiceMessagePlayer } from "./VoiceMessagePlayer";
+import { isVoiceMessage } from "@/lib/chat";
 import { ThinkingBlock } from "./ThinkingBlock";
 import { SourcesList } from "./SourcesList";
 import { ResearchResults } from "./ResearchResults";
@@ -40,6 +43,7 @@ interface MessageBubbleProps {
   onRunLive?: (messageId: string) => void;
   onDismissLiveQuestion?: (messageId: string) => void;
   onContinue?: (messageId: string) => void;
+  continueModelLabel?: string; // the coding model that "Continue building" will use
   onFindSimilar?: (url: string) => void;
 }
 
@@ -51,13 +55,24 @@ export function MessageBubble({
   onRunLive,
   onDismissLiveQuestion,
   onContinue,
+  continueModelLabel,
   onFindSimilar,
 }: MessageBubbleProps) {
   const isUser = message.role === "user";
 
-  const attachmentsBlock = message.attachments && message.attachments.length > 0 && (
+  // A voice message from the mic button is shown as a player. Everything else is a file chip.
+  const isVoice = (att: NonNullable<ChatMessage["attachments"]>[number]) =>
+    !!att.audioUrl && isVoiceMessage(att.name);
+  const voiceMessages = (message.attachments ?? []).filter(isVoice);
+  const fileAttachments = (message.attachments ?? []).filter((att) => !isVoice(att));
+
+  const voiceBlock = voiceMessages.map((att) => (
+    <VoiceMessagePlayer key={att.id} src={att.audioUrl!} status={att.uploadStatus} />
+  ));
+
+  const attachmentsBlock = fileAttachments.length > 0 && (
     <AttachmentGroup>
-      {message.attachments.map((att) => (
+      {fileAttachments.map((att) => (
         <Attachment key={att.id} size="sm">
           <AttachmentMedia variant={att.previewUrl ? "image" : "icon"}>
             {att.previewUrl ? (
@@ -68,7 +83,11 @@ export function MessageBubble({
             )}
           </AttachmentMedia>
           <AttachmentContent>
-            <AttachmentTitle>{att.name}</AttachmentTitle>
+            <AttachmentTitle>
+              {att.name}
+              {att.uploadStatus === "uploading" && " · uploading…"}
+              {att.uploadStatus === "error" && " · not uploaded"}
+            </AttachmentTitle>
           </AttachmentContent>
         </Attachment>
       ))}
@@ -191,6 +210,12 @@ export function MessageBubble({
                 </Button>
               )}
             </div>
+            {message.artifact.canContinue && continueModelLabel && (
+              <p className="text-muted-foreground text-xs">
+                Continues with {continueModelLabel}. To use another coding model, choose it in the
+                model menu first.
+              </p>
+            )}
             <p className="text-muted-foreground text-xs">
               Or type a change. It will be applied, and then the remaining files are finished.
             </p>
@@ -229,10 +254,16 @@ export function MessageBubble({
           )}
 
         {message.modelId && !isResearch && message.status !== "working" && (
-          <span className="text-muted-foreground text-xs">
-            {MODELS[message.modelId].label}
-            {message.stopped && " · stopped"}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {/* Read the reply out loud (only for finished, real answers) */}
+            {message.content && message.status === "done" && (
+              <SpeakButton messageId={message.id} text={message.content} />
+            )}
+            <span className="text-muted-foreground text-xs">
+              {MODELS[message.modelId].label}
+              {message.stopped && " · stopped"}
+            </span>
+          </div>
         )}
       </div>
     );
@@ -244,6 +275,7 @@ export function MessageBubble({
   return (
     <div className="flex w-full justify-end">
       <div className="flex max-w-[75%] flex-col items-end gap-2">
+        {voiceBlock}
         {attachmentsBlock}
         {message.content && (
           <div className="bg-muted text-foreground rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap">

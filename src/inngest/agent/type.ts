@@ -1,4 +1,4 @@
-import type { RunPlan } from "@/lib/plan";
+import type { RunPlan } from "@/lib/project";
 
 export interface AgentState {
   sandboxId?: string; // only set when the agent works in a sandbox (repair mode)

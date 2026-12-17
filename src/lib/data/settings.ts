@@ -3,7 +3,7 @@ import type { NotifPrefs, SettingsTabDef } from "@/lib/types";
 export const settingsTabs: SettingsTabDef[] = [
   { id: "general", label: "General" },
   { id: "notifications", label: "Notifications" },
-  { id: "appearance", label: "Appearance" },
+  { id: "preferences", label: "Preferences" },
   { id: "account", label: "Account" },
 ];
 

@@ -1,11 +1,10 @@
-import type { ProjectKind } from "@/lib/kind";
-import { PlanView } from "./plan";
+import type { ProjectKind, PlanView } from "@/lib/project";
 // Shared content types. Keep these in sync with lib/data/*.ts — pages and
 // components import types from here, never redefine shapes inline.
 
 import type { LucideIcon } from "lucide-react";
-import type { ModelId } from "@/lib/data/models";
-import type { SourceLink, ResearchResult } from "@/lib/chat-events";
+import type { ModelId } from "@/lib/models";
+import type { FileKind, SourceLink, ResearchResult } from "@/lib/chat";
 
 export interface NavLink {
   label: string;
@@ -56,7 +55,7 @@ export interface NotifPrefs {
 }
 
 export interface SettingsTabDef {
-  id: "general" | "notifications" | "appearance" | "account";
+  id: "general" | "notifications" | "preferences" | "account";
   label: string;
 }
 
@@ -69,6 +68,12 @@ export interface ChatAttachment {
   name: string;
   type: string;
   previewUrl?: string; // only set for images
+  audioUrl?: string; // only set for a voice message from the mic button: the recording, so the chat can play it
+  // Set when the file is sent to the server (see /api/upload)
+  uploadStatus?: "uploading" | "ready" | "error";
+  kind?: FileKind;
+  fileUri?: string; // images, PDF, audio, video, Office: where Google stores the file
+  text?: string; // text and code files: the content
 }
 
 // "idle" = files only, not run yet. "running" = going live now.

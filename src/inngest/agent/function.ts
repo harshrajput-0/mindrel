@@ -1,22 +1,21 @@
-import { DEFAULT_MODEL_ID, isModelId } from "@/lib/data/models";
+import { DEFAULT_MODEL_ID, isModelId } from "@/lib/models";
 import { inngest } from "../client";
 import { NonRetriableError } from "inngest";
 import { createState } from "@inngest/agent-kit";
 import { AgentState } from "./type";
 import { createCodeNetwork } from "./code-agent";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/db";
 import { finishStep, markRunFailed, startStep } from "./steps";
-import { getStarterFiles } from "@/lib/starters";
-import { isProjectKind } from "@/lib/kind";
-import { onlySafeFiles } from "@/lib/files";
-import { findSyntaxErrors } from "@/lib/syntax-check";
+import { getStarterFiles, findSyntaxErrors } from "@/lib/sandbox";
 import {
+  isProjectKind,
+  onlySafeFiles,
   describeProgress,
   isPlan,
   planProgress,
   withoutUnwrittenItems,
   type RunPlan,
-} from "@/lib/plan";
+} from "@/lib/project";
 
 // PHASE 1: the agent writes the files. No sandbox, no terminal, so it is fast.
 //

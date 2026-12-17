@@ -1,6 +1,5 @@
 import { inngest } from "@/inngest/client";
-import { prisma } from "@/lib/prisma";
-import { getOwnedRun } from "@/lib/owner";
+import { prisma, getOwnedRun } from "@/lib/db";
 import { createNextjsDockerSandboxSteps } from "@/lib/sandbox";
 
 // "Run in sandbox" / "Try again": starts phase 2 (go live) for a run.

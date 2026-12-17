@@ -1,13 +1,18 @@
 import { NonRetriableError } from "inngest";
 import { createState } from "@inngest/agent-kit";
 import { inngest } from "../client";
-import { prisma } from "@/lib/prisma";
-import { isModelId } from "@/lib/data/models";
-import { buildApp, createNextjsDockerSandboxSteps, goLiveSandboxSteps } from "@/lib/sandbox";
-import { onlySafeFiles } from "@/lib/files";
-import { findMissingPackages, addPackagesToPackageJson } from "@/lib/imports";
-import { getStarterFiles } from "@/lib/starters";
-import { toViteProject } from "@/lib/vite-project";
+import { prisma } from "@/lib/db";
+import { isModelId } from "@/lib/models";
+import {
+  buildApp,
+  createNextjsDockerSandboxSteps,
+  goLiveSandboxSteps,
+  findMissingPackages,
+  addPackagesToPackageJson,
+  getStarterFiles,
+  toViteProject,
+} from "@/lib/sandbox";
+import { onlySafeFiles } from "@/lib/project";
 import { MAX_REPAIR_ROUNDS, TOOL_OUTPUT_MAX_CHARS } from "@/lib/constants";
 import { createCodeNetwork } from "./code-agent";
 import { finishStep, markLiveFailed, startStep, trackStep } from "./steps";

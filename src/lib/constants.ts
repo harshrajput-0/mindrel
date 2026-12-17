@@ -37,6 +37,15 @@ export const STEP_LOG_MAX_CHARS = 2000; // Command output saved on a step
 export const STEP_FILE_MAX_CHARS = 3000; // File content saved on a step
 export const STEP_DETAIL_MAX_CHARS = 3000; // Max limit for any step detail in the database
 
+// ---------- Attachments ----------
+export const MAX_ATTACHMENTS = 5; // Files in one message
+export const MAX_ATTACHMENT_MB = 10; // Size of one file (hosts like Vercel allow only about 4.5MB per upload)
+export const MAX_TEXT_FILE_CHARS = 100_000; // Text and code files are cut after this many characters
+
+// ---------- Voice input (mic button) ----------
+export const MAX_RECORDING_SECONDS = 180; // A recording stops and is sent after this long (about 5.8MB as a WAV file)
+export const DICTATION_SILENCE_SECONDS = 10; // Silence for this long ends the recording
+
 // ---------- Chat (browser) ----------
 export const POLL_EVERY_MS = 1500; // Interval for asking "how is the build going?"
 export const GIVE_UP_AFTER_MS = 10 * MINUTE; // Stop waiting for a build after this long

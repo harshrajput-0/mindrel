@@ -13,6 +13,7 @@ interface MessageListProps {
   onRunLive?: (messageId: string) => void;
   onDismissLiveQuestion?: (messageId: string) => void;
   onContinue?: (messageId: string) => void;
+  continueModelLabel?: string;
   onFindSimilar?: (url: string) => void;
 }
 
@@ -26,6 +27,7 @@ export function MessageList({
   onRunLive,
   onDismissLiveQuestion,
   onContinue,
+  continueModelLabel,
   onFindSimilar,
 }: MessageListProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -133,6 +135,7 @@ export function MessageList({
             onRunLive={onRunLive}
             onDismissLiveQuestion={onDismissLiveQuestion}
             onContinue={onContinue}
+            continueModelLabel={continueModelLabel}
             onFindSimilar={onFindSimilar}
           />
         ))}

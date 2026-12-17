@@ -1,8 +1,23 @@
 "use client";
 
-import { Paperclip, X, ArrowUp, File, Square, Hammer, Search } from "lucide-react";
+import {
+  Paperclip,
+  X,
+  ArrowUp,
+  File,
+  Square,
+  Hammer,
+  Search,
+  Mic,
+  Captions,
+  LoaderCircle,
+  AudioLines,
+} from "lucide-react";
 import { usePromptInput } from "@/hooks/usePromptInput";
 import { useLiveSandbox } from "@/hooks/useLiveSandbox";
+import { useDictation } from "@/hooks/useDictation";
+import { useIsNarrow } from "@/hooks/useIsNarrow";
+import { getFileKind } from "@/lib/chat";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -14,14 +29,22 @@ import {
   AttachmentActions,
   AttachmentAction,
 } from "@/components/ui/attachment";
-import { ModelId } from "@/lib/data/models";
+import { ModelId } from "@/lib/models";
+import { MAX_ATTACHMENTS, MAX_ATTACHMENT_MB } from "@/lib/constants";
 import { ModelSelect } from "./ModelSelect";
 import { CommandMenu } from "./CommandMenu";
+import { DictationBar } from "./DictationBar";
+import { LivePanel } from "./LivePanel";
+import type { LiveVoice } from "@/hooks/useLiveVoice";
+import { useVoicePreferences } from "@/hooks/useVoicePreferences";
 
 interface PromptInputProps {
   onSubmit: (value: string, files: File[]) => void;
-  modelId: ModelId;
-  onModelChange: (id: ModelId) => void;
+  live: LiveVoice; // the spoken conversation (kept in ChatContainer)
+  chatModelId: ModelId; // model for normal conversation
+  codingModelId: ModelId; // model for /build
+  onChatModelChange: (id: ModelId) => void;
+  onCodingModelChange: (id: ModelId) => void;
   isResponding?: boolean; // true while a reply is being written
   onStop?: () => void;
   placeholder?: string;
@@ -31,13 +54,16 @@ interface PromptInputProps {
 
 export function PromptInput({
   onSubmit,
-  modelId,
-  onModelChange,
+  live,
+  chatModelId,
+  codingModelId,
+  onChatModelChange,
+  onCodingModelChange,
   isResponding = false,
   onStop,
   placeholder = "Ask anything, or type / for commands",
-  maxFiles = 5,
-  maxFileSizeMB = 10,
+  maxFiles = MAX_ATTACHMENTS,
+  maxFileSizeMB = MAX_ATTACHMENT_MB,
 }: PromptInputProps) {
   const { liveSandbox, updateLiveSandbox, liveSandboxError } = useLiveSandbox();
 
@@ -51,6 +77,7 @@ export function PromptInput({
     researchBadge,
     attachments,
     error,
+    fileProblem,
     isExpanded,
     textareaRef,
     fileInputRef,
@@ -62,17 +89,30 @@ export function PromptInput({
     handleFileButtonClick,
     handleFileChange,
     removeAttachment,
+    transcribingId,
+    transcribeAttachment,
     handleDrop,
     handleDragOver,
     handleSubmit,
   } = usePromptInput({
     onSubmit,
+    chatModelId,
     maxFiles,
     maxFileSizeMB,
     disabled: isResponding,
     liveSandbox,
     onLiveSandboxChange: updateLiveSandbox,
   });
+
+  const { voiceIndicator } = useVoicePreferences();
+
+  // On a phone the text box gets its own full-width row, with the buttons below it.
+  // (In one row, the buttons leave only a few letters of room for the text.)
+  const isNarrow = useIsNarrow();
+  const stacked = isExpanded || isNarrow;
+
+  // The mic button: records, then sends the message
+  const dictation = useDictation({ chatModelId, onSend: onSubmit });
 
   const attachButton = (
     <Button
@@ -87,7 +127,47 @@ export function PromptInput({
     </Button>
   );
 
-  const canSend = !menuOpen && (value.trim().length > 0 || attachments.length > 0);
+  // The mic only shows while the box is empty (like in your mockup)
+  const showMic =
+    dictation.supported &&
+    !isResponding &&
+    !menuOpen &&
+    value.trim() === "" &&
+    attachments.length === 0;
+
+  const micButton = showMic ? (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      className="shrink-0 rounded-full"
+      onClick={dictation.start}
+      aria-label="Dictate"
+      title="Dictate"
+    >
+      <Mic />
+    </Button>
+  ) : null;
+
+  // The wave button: a spoken conversation. Like the mic, it shows while the box is empty.
+  const showWave =
+    live.supported && !isResponding && !menuOpen && value.trim() === "" && attachments.length === 0;
+
+  const waveButton = showWave ? (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      className="shrink-0 rounded-full"
+      onClick={live.start}
+      aria-label="Start a voice conversation"
+      title="Start a voice conversation"
+    >
+      <AudioLines />
+    </Button>
+  ) : null;
+
+  const canSend = !menuOpen && !fileProblem && (value.trim().length > 0 || attachments.length > 0);
 
   // While a reply is being written, the send button becomes a stop button
   const sendButton = isResponding ? (
@@ -113,7 +193,16 @@ export function PromptInput({
     </Button>
   );
 
-  const modelSelect = <ModelSelect value={modelId} onChange={onModelChange} />;
+  // While you are writing a "/build ..." message, the button shows the coding model
+  const modelSelect = (
+    <ModelSelect
+      chatValue={chatModelId}
+      codingValue={codingModelId}
+      onChatChange={onChatModelChange}
+      onCodingChange={onCodingModelChange}
+      active={buildBadge !== null ? "coding" : "chat"}
+    />
+  );
 
   const hiddenFileInput = (
     <input ref={fileInputRef} type="file" multiple hidden onChange={handleFileChange} />
@@ -178,6 +267,21 @@ export function PromptInput({
             <AttachmentTitle>{att.file.name}</AttachmentTitle>
           </AttachmentContent>
           <AttachmentActions>
+            {/* Audio files can be turned into text */}
+            {getFileKind(att.file.name, att.file.type) === "audio" && (
+              <AttachmentAction
+                aria-label={`Transcribe ${att.file.name}`}
+                title="Transcribe"
+                disabled={transcribingId !== null}
+                onClick={() => transcribeAttachment(att.id)}
+              >
+                {transcribingId === att.id ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <Captions />
+                )}
+              </AttachmentAction>
+            )}
             <AttachmentAction
               aria-label={`Remove ${att.file.name}`}
               onClick={() => removeAttachment(att.id)}
@@ -190,7 +294,7 @@ export function PromptInput({
     </AttachmentGroup>
   );
 
-  const shownError = error ?? liveSandboxError;
+  const shownError = error ?? dictation.error ?? live.error ?? fileProblem ?? liveSandboxError;
 
   return (
     <div onDrop={handleDrop} onDragOver={handleDragOver} className="relative w-full">
@@ -208,7 +312,27 @@ export function PromptInput({
 
       {hiddenFileInput}
 
-      {!isExpanded ? (
+      {live.status !== "idle" ? (
+        // In a live conversation: the moving shape, mute and end
+        <LivePanel
+          kind={voiceIndicator}
+          status={live.status}
+          phase={live.phase}
+          muted={live.muted}
+          getLevel={live.getLevel}
+          onToggleMute={live.toggleMute}
+          onEnd={live.end}
+        />
+      ) : dictation.status !== "idle" ? (
+        // Recording: the waveform takes the place of the text box
+        <DictationBar
+          status={dictation.status}
+          levels={dictation.levels}
+          caption={dictation.caption}
+          onCancel={dictation.cancel}
+          onSend={dictation.finish}
+        />
+      ) : !stacked ? (
         // Short message, no attachments: everything on one row, like a
         // normal search bar — attach, text, send, all vertically centered.
         <div className="border-input bg-muted focus-within:ring-ring/50 flex items-center gap-1 rounded-full border p-1.5 shadow-sm focus-within:ring-3">
@@ -217,6 +341,8 @@ export function PromptInput({
           {slashPrefix}
           {textarea}
           {modelSelect}
+          {micButton}
+          {waveButton}
           {sendButton}
         </div>
       ) : (
@@ -234,6 +360,8 @@ export function PromptInput({
             {attachButton}
             <div className="flex items-center gap-1">
               {modelSelect}
+              {micButton}
+              {waveButton}
               {sendButton}
             </div>
           </div>

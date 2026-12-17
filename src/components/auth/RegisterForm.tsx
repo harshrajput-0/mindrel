@@ -7,7 +7,7 @@ import { GoogleIcon } from "@/components/icons/BrandIcons";
 import { AuthCard, AuthDivider } from "@/components/auth/AuthCard";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { useRegisterForm, type RegisterFormValues } from "@/hooks/useRegisterForm";
-import { registerCopy, oauthLabel } from "@/lib/data/auth";
+import { registerCopy, oauthLabel } from "@/lib/data";
 
 interface RegisterFormProps {
   /** Called with the submitted values once "account creation" succeeds — wire up your API here. */

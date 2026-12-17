@@ -1,23 +1,51 @@
 import { z } from "zod";
 import { inngest } from "@/inngest/client";
-import { prisma } from "@/lib/prisma";
-import { isModelId } from "@/lib/data/models";
-import { decideMode, wantsNewApp } from "@/lib/chat-router";
-import { parseBuildCommand } from "@/lib/build-command";
-import { CHAT_SYSTEM, streamModel } from "@/lib/llm";
-import { searchWeb, extractPages, resultsToPrompt, pagesToPrompt } from "@/lib/tavily";
-import { wantsWebSearch, makeSearchQuery, findUrls } from "@/lib/web-search";
-import type { ChatEvent } from "@/lib/chat-events";
-import { getOrCreateOwner } from "@/lib/owner";
-import { parseResearchCommand } from "@/lib/research-command";
-import { searchExa, findSimilarExa } from "@/lib/exa";
-import { detectKind, isProjectKind, type ProjectKind } from "@/lib/kind";
+import { prisma, getOrCreateOwner } from "@/lib/db";
+import { isModelId, supportsTask, findFileProblem } from "@/lib/models";
+import {
+  GEMINI_FILE_PREFIX,
+  decideMode,
+  wantsNewApp,
+  CHAT_SYSTEM,
+  streamModel,
+  searchWeb,
+  extractPages,
+  resultsToPrompt,
+  pagesToPrompt,
+  wantsWebSearch,
+  makeSearchQuery,
+  findUrls,
+  searchExa,
+  findSimilarExa,
+} from "@/lib/ai";
+import { parseBuildCommand, parseResearchCommand } from "@/lib/chat";
+import type { ChatEvent } from "@/lib/chat";
+import { detectKind, isProjectKind, type ProjectKind } from "@/lib/project";
 
 // export const dynamic = "force-dynamic";
 
+// A file that was uploaded first (see /api/upload)
+const attachmentSchema = z.object({
+  name: z.string(),
+  mimeType: z.string(),
+  kind: z.enum(["image", "audio", "video", "pdf", "office", "text"]),
+  // Only addresses of files stored at Google are accepted
+  fileUri: z.string().startsWith(GEMINI_FILE_PREFIX).optional(),
+  text: z.string().optional(),
+});
+
 const bodySchema = z.object({
-  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).min(1),
-  modelId: z.string(),
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string(),
+        attachments: z.array(attachmentSchema).max(10).optional(),
+      }),
+    )
+    .min(1),
+  modelId: z.string(), // the chat model
+  codingModelId: z.string().optional(), // the model for builds
   hasApp: z.boolean(), // was an app already built in this chat?
   previousRunId: z.string().optional(),
 });
@@ -41,8 +69,24 @@ export async function POST(req: Request) {
     parsed.data.messages[parsed.data.messages.length - 1].content,
   );
   const modelId = parsed.data.modelId;
-  if (!isModelId(modelId)) {
+  if (!isModelId(modelId) || !supportsTask(modelId, "chat")) {
     return Response.json({ error: "Unknown model" }, { status: 400 });
+  }
+  // Builds use the coding model the user picked (the chat model if none was sent)
+  const codingModelId = parsed.data.codingModelId ?? modelId;
+  if (!isModelId(codingModelId) || !supportsTask(codingModelId, "coding")) {
+    return Response.json({ error: "Unknown coding model" }, { status: 400 });
+  }
+
+  // Files are only read in normal chat, and only by a model that can read them
+  if (!command.isBuild && !research.isResearch) {
+    for (const m of messages) {
+      const problem = findFileProblem(
+        (m.attachments ?? []).map((a) => ({ name: a.name, type: a.mimeType })),
+        modelId,
+      );
+      if (problem) return Response.json({ error: problem }, { status: 400 });
+    }
   }
 
   // Who is this? (an anonymous browser id; a new cookie is sent below if there was none)
@@ -127,11 +171,11 @@ export async function POST(req: Request) {
           const kind: ProjectKind = previousKind ?? asked ?? "static";
 
           const run = await prisma.run.create({
-            data: { prompt, modelId, previousRunId, ownerId, kind },
+            data: { prompt, modelId: codingModelId, previousRunId, ownerId, kind },
           });
           await inngest.send({
             name: "code-agent/run",
-            data: { runId: run.id, prompt, modelId, previousRunId, kind },
+            data: { runId: run.id, prompt, modelId: codingModelId, previousRunId, kind },
           });
           send({ type: "mode", mode: "build", runId: run.id });
         } else {

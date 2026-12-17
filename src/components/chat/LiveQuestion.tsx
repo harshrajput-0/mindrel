@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import type { ProjectKind } from "@/lib/kind";
+import type { ProjectKind } from "@/lib/project";
 
 interface LiveQuestionProps {
   kind: ProjectKind;

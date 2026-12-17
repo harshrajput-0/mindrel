@@ -8,7 +8,7 @@ export type Theme = "light" | "dark";
  * Single source of truth for light/dark. Reads/writes the `dark` class on
  * <html> (matches globals.css's `.dark { ... }` block) and persists the
  * choice in localStorage. ThemeToggle (the header icon button) and the
- * Settings "Appearance" tab both read from this hook instead of keeping
+ * Settings "Preferences" tab both read from this hook instead of keeping
  * two separate pieces of state that could drift apart.
  */
 export function useTheme() {

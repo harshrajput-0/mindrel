@@ -1,6 +1,6 @@
 import { AppWindow, ChevronRight } from "lucide-react";
 import type { ChatArtifact } from "@/lib/types";
-import { KIND_LABELS } from "@/lib/kind";
+import { KIND_LABELS } from "@/lib/project";
 
 interface ArtifactCardProps {
   artifact: ChatArtifact;

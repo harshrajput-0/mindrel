@@ -1,8 +1,15 @@
 import { useState, useRef, useEffect, ChangeEvent, KeyboardEvent } from "react";
-import { filterCommands, type CommandId } from "@/lib/commands";
-import { parseBuildCommand } from "@/lib/build-command";
-import { parseResearchCommand } from "@/lib/research-command";
-import { detectKind, KIND_LABELS } from "@/lib/kind";
+import {
+  filterCommands,
+  type CommandId,
+  parseBuildCommand,
+  parseResearchCommand,
+} from "@/lib/chat";
+import { detectKind, KIND_LABELS } from "@/lib/project";
+import { findFileProblem } from "@/lib/models";
+import { MAX_ATTACHMENTS, MAX_ATTACHMENT_MB } from "@/lib/constants";
+import { transcribeFile } from "@/lib/speech";
+import type { ModelId } from "@/lib/models";
 
 export interface AttachedFile {
   id: string;
@@ -12,6 +19,7 @@ export interface AttachedFile {
 
 interface UsePromptInputOptions {
   onSubmit: (value: string, files: File[]) => void;
+  chatModelId: ModelId; // the files must be readable by this model
   maxFiles?: number;
   maxFileSizeMB?: number;
   disabled?: boolean; // true while a reply is being written: Enter does nothing
@@ -21,8 +29,9 @@ interface UsePromptInputOptions {
 
 export function usePromptInput({
   onSubmit,
-  maxFiles = 5,
-  maxFileSizeMB = 10,
+  chatModelId,
+  maxFiles = MAX_ATTACHMENTS,
+  maxFileSizeMB = MAX_ATTACHMENT_MB,
   disabled = false,
   liveSandbox = false,
   onLiveSandboxChange,
@@ -35,6 +44,7 @@ export function usePromptInput({
   const [attachments, setAttachments] = useState<AttachedFile[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isMultiline, setIsMultiline] = useState(false);
+  const [transcribingId, setTranscribingId] = useState<string | null>(null); // audio file being turned into text
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -101,6 +111,13 @@ export function usePromptInput({
   // "/research RAG evaluation methods": show a badge
   const researchCommand = menuOpen ? null : parseResearchCommand(value);
   const researchBadge = researchCommand?.isResearch ?? false;
+
+  // Can the chosen model read the attached files? (null = yes)
+  const fileProblem = findFileProblem(
+    attachments.map((a) => ({ name: a.file.name, type: a.file.type })),
+    chatModelId,
+    (buildCommand?.isBuild ?? false) || researchBadge,
+  );
 
   // ---- Text input ----
 
@@ -205,6 +222,27 @@ export function usePromptInput({
     });
   };
 
+  // "Transcribe" on an audio file: the file is replaced by what is said in it, as text in the box
+  const transcribeAttachment = async (id: string) => {
+    const target = attachments.find((a) => a.id === id);
+    if (!target) return;
+
+    setError(null);
+    setTranscribingId(id);
+    try {
+      const text = (await transcribeFile(target.file)).trim();
+      if (!text) throw new Error("I could not make out any words in this audio.");
+
+      removeAttachment(id);
+      setValue((prev) => (prev.trim() ? `${prev.trim()}\n\n${text}` : text));
+      if (text.length > 60 || text.includes("\n")) setIsMultiline(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Transcription failed.");
+    } finally {
+      setTranscribingId(null);
+    }
+  };
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const dropped = Array.from(e.dataTransfer.files ?? []);
@@ -224,6 +262,9 @@ export function usePromptInput({
 
     const trimmed = value.trim();
     if (!trimmed && attachments.length === 0) return;
+
+    // The model cannot read a file: the message under the box says why
+    if (fileProblem) return;
 
     // "/build" alone has nothing to build
     if (buildCommand?.isBuild && !buildCommand.prompt) {
@@ -266,6 +307,7 @@ export function usePromptInput({
     researchBadge,
     attachments,
     error,
+    fileProblem,
     isExpanded,
     // refs (UI needs these to attach to elements)
     textareaRef,
@@ -279,6 +321,8 @@ export function usePromptInput({
     handleFileButtonClick,
     handleFileChange,
     removeAttachment,
+    transcribingId,
+    transcribeAttachment,
     handleDrop,
     handleDragOver,
     handleSubmit,

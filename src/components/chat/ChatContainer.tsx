@@ -3,6 +3,8 @@
 import { PromptInput } from "./PromptInput";
 import { MessageList } from "./MessageList";
 import { useChat } from "@/hooks/useChat";
+import { useLiveVoice } from "@/hooks/useLiveVoice";
+import { MODELS } from "@/lib/models";
 import { ArtifactPanel } from "./ArtifactPanel";
 
 export function ChatContainer() {
@@ -10,10 +12,14 @@ export function ChatContainer() {
     messages,
     isResponding,
     sendMessage,
+    startVoiceMessage,
+    appendVoiceText,
     stop,
     retry,
-    modelId,
-    setModelId,
+    chatModelId,
+    setChatModelId,
+    codingModelId,
+    setCodingModelId,
     openId,
     openArtifact,
     setOpenId,
@@ -24,13 +30,20 @@ export function ChatContainer() {
   } = useChat();
   const hasMessages = messages.length > 0;
 
+  // The live conversation is kept here, not in the input: the input is drawn again
+  // when the first message appears, and that would hang up the call.
+  const live = useLiveVoice({ messages, startVoiceMessage, appendVoiceText });
+
   const input = (
     <PromptInput
       onSubmit={sendMessage}
-      modelId={modelId}
-      onModelChange={setModelId}
+      chatModelId={chatModelId}
+      codingModelId={codingModelId}
+      onChatModelChange={setChatModelId}
+      onCodingModelChange={setCodingModelId}
       isResponding={isResponding}
       onStop={stop}
+      live={live}
     />
   );
 
@@ -64,6 +77,7 @@ export function ChatContainer() {
           onRunLive={runLive}
           onDismissLiveQuestion={dismissLiveQuestion}
           onContinue={continueBuild}
+          continueModelLabel={MODELS[codingModelId].label}
           onFindSimilar={findSimilar}
         />
         <div className="bg-background shrink-0 px-4 pt-2 pb-4">

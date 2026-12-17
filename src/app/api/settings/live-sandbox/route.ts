@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { getOrCreateOwner, getOwnerId } from "@/lib/owner";
+import { prisma, getOrCreateOwner, getOwnerId } from "@/lib/db";
 
 // The "Live sandbox" switch in Settings > General.
 // It is saved on the server for this owner. The server reads it when a build finishes,

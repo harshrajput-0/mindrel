@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useContactForm, type ContactFormValues } from "@/hooks/useContactForm";
-import { contactErrorMessage, contactSuccessMessage } from "@/lib/data/contact";
+import { contactErrorMessage, contactSuccessMessage } from "@/lib/data";
 
 interface ContactFormProps {
   /** Called with the validated values on successful submit — wire up your API call here. */
