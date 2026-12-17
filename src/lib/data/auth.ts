@@ -25,7 +25,7 @@ export const registerCopy = {
   submittingLabel: "Creating account…",
   successTitle: "Account created",
   successMessage: "This is a UI mockup — no account was actually created.",
-  agreementLabel: "I agree to the Terms of Service and Privacy Policy",
+  agreementNotice: "By creating an account, you agree to the Terms of Service and Privacy Policy.",
   footer: {
     prompt: "Already have an account?",
     linkLabel: "Log in",

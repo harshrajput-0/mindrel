@@ -15,7 +15,7 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ onSubmit }: LoginFormProps) {
-  const { values, showPassword, status, canSubmit, updateField, toggleShowPassword, handleSubmit } =
+  const { values, showPassword, status, error, canSubmit, updateField, toggleShowPassword, handleSubmit, signInWithGoogle } =
     useLoginForm(onSubmit);
 
   return (
@@ -63,12 +63,19 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         >
           {status === "submitting" ? loginCopy.submittingLabel : loginCopy.submitLabel}
         </Button>
+        {error && (
+          <p role="alert" className="text-[12.5px] text-red-500">
+            {error}
+          </p>
+        )}
 
         <AuthDivider />
 
         <Button
           type="button"
           variant="outline"
+          onClick={signInWithGoogle}
+          disabled={status === "submitting"}
           className="h-auto w-full gap-2 rounded-lg py-2.5 text-sm"
         >
           <GoogleIcon className="h-4 w-4" />

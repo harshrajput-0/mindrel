@@ -3,6 +3,11 @@
 
 const MINUTE = 60_000; // milliseconds
 
+// ---------- Better Auth ----------
+export const EXPIRES_IN = 60 * 60 * 24 * 7;
+export const UPDATE_AGE = 60 * 60 * 24;
+export const COOKIE_MAX_AGE = 60 * 60 * 24;
+
 // ---------- Sandbox (E2B) ----------
 export const SANDBOX_TEMPLATE = "nextjs-docker";
 export const SANDBOX_TIMEOUT_MS = 12 * MINUTE; // Sandbox lifetime; extended when an existing sandbox is reused
