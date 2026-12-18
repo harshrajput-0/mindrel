@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { inngest } from "@/inngest/client";
-import { prisma, getOrCreateOwner } from "@/lib/db";
+import { prisma, getOrCreateOwner, saveExchange } from "@/lib/db";
 import { isModelId, supportsTask, findFileProblem } from "@/lib/models";
 import {
   GEMINI_FILE_PREFIX,
@@ -18,11 +18,9 @@ import {
   searchExa,
   findSimilarExa,
 } from "@/lib/ai";
-import { parseBuildCommand, parseResearchCommand } from "@/lib/chat";
-import type { ChatEvent } from "@/lib/chat";
+import { parseBuildCommand, parseResearchCommand, makeTitle } from "@/lib/chat";
+import type { ChatEvent, SourceLink } from "@/lib/chat";
 import { detectKind, isProjectKind, type ProjectKind } from "@/lib/project";
-
-// export const dynamic = "force-dynamic";
 
 // A file that was uploaded first (see /api/upload)
 const attachmentSchema = z.object({
@@ -32,9 +30,13 @@ const attachmentSchema = z.object({
   // Only addresses of files stored at Google are accepted
   fileUri: z.string().startsWith(GEMINI_FILE_PREFIX).optional(),
   text: z.string().optional(),
+  // Used by Part 4 (Cloudinary). Harmless before that.
+  fileId: z.string().optional(),
+  bytes: z.number().optional(),
 });
 
 const bodySchema = z.object({
+  chatId: z.string().uuid(), // required: every message belongs to a chat
   messages: z
     .array(
       z.object({
@@ -58,16 +60,16 @@ export async function POST(req: Request) {
     return Response.json({ error: "Bad request" }, { status: 400 });
   }
 
-  const { hasApp } = parsed.data;
+  const { hasApp, chatId } = parsed.data;
+  const lastMessage = parsed.data.messages[parsed.data.messages.length - 1];
+
   // "/build make a todo app": the command starts a build. The agent only sees the text after it.
-  const command = parseBuildCommand(parsed.data.messages[parsed.data.messages.length - 1].content);
+  const command = parseBuildCommand(lastMessage.content);
   const messages = command.isBuild
     ? [...parsed.data.messages.slice(0, -1), { role: "user" as const, content: command.prompt }]
     : parsed.data.messages;
   // "/research ...": search with Exa and show the results as they are. No AI model is used.
-  const research = parseResearchCommand(
-    parsed.data.messages[parsed.data.messages.length - 1].content,
-  );
+  const research = parseResearchCommand(lastMessage.content);
   const modelId = parsed.data.modelId;
   if (!isModelId(modelId) || !supportsTask(modelId, "chat")) {
     return Response.json({ error: "Unknown model" }, { status: 400 });
@@ -92,13 +94,78 @@ export async function POST(req: Request) {
   // Who is this? (an anonymous browser id; a new cookie is sent below if there was none)
   const { ownerId, setCookie } = await getOrCreateOwner();
 
+  // The chat id comes from the URL. If that chat already exists it must be yours.
+  // (A chat that does not exist yet is fine: it is created when the first reply is saved.)
+  const existingChat = await prisma.chat.findUnique({
+    where: { id: chatId },
+    select: { ownerId: true },
+  });
+  if (existingChat && existingChat.ownerId !== ownerId) {
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
+
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
     async start(controller) {
-      // Sends one event to the browser
+      // ---- What the browser is shown is also what we save ----
+      let replyKind: "chat" | "research" | "build" = "chat";
+      let answer = "";
+      let thought = "";
+      let runId: string | undefined;
+      let sources: SourceLink[] | undefined;
+      let search: { query: string; kind: "search" | "read" } | undefined;
+      let researchData: Record<string, unknown> | undefined;
+      let saved = false;
+
+      // Sends one event to the browser (and remembers it for saving)
       const send = (event: ChatEvent) => {
+        if (event.type === "mode") {
+          replyKind = event.mode;
+          if (event.mode === "build") runId = event.runId;
+        }
+        if (event.type === "text") answer += event.text;
+        if (event.type === "thought") thought += event.text;
+        if (event.type === "sources") sources = event.sources;
+        if (event.type === "search") search = { query: event.query, kind: event.kind };
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+      };
+
+      // Saves the user message + the answer, once.
+      // Called BEFORE the build/research events are sent (the browser refreshes the sidebar
+      // when it sees them) and again in `finally` for normal chat replies.
+      const persist = async () => {
+        if (saved) return;
+        const nothingToSave = replyKind === "build" ? !runId : !answer && !researchData;
+        if (nothingToSave) return; // an error before any answer: save nothing, so "Try again" stays clean
+        saved = true;
+
+        await saveExchange({
+          chatId,
+          ownerId,
+          userText: lastMessage.content, // the original text, with "/build" if it was there
+          attachments: (lastMessage.attachments ?? []).map((a) => ({
+            ...a,
+            uploadedAt: Date.now(),
+          })),
+          assistant: {
+            content: replyKind === "build" ? "" : answer, // a build's text comes from its Run
+            runId,
+            data: JSON.parse(
+              JSON.stringify({
+                kind: replyKind,
+                modelId: replyKind === "build" ? codingModelId : modelId,
+                thought: thought || undefined,
+                sources,
+                searchQuery: search?.query,
+                searchKind: search?.kind,
+                research: researchData,
+                stopped: req.signal.aborted || undefined,
+                title: replyKind === "build" ? makeTitle(lastMessage.content) : undefined,
+              }),
+            ),
+          },
+        }).catch((err) => console.error("Could not save the chat:", err));
       };
 
       try {
@@ -123,14 +190,17 @@ export async function POST(req: Request) {
           const { results, cost } = research.similarTo
             ? await findSimilarExa(research.similarTo, req.signal)
             : await searchExa(research.query, req.signal);
-          send({
-            type: "research",
+
+          const found = {
             query: research.similarTo ?? research.query,
             similarTo: research.similarTo,
             results,
             ms: Date.now() - started,
             cost,
-          });
+          };
+          researchData = found;
+          await persist(); // save first, then tell the browser
+          send({ type: "research", ...found });
           return;
         }
 
@@ -168,15 +238,26 @@ export async function POST(req: Request) {
               previousKind = kindBefore;
             }
           }
-          const kind: ProjectKind = previousKind ?? asked ?? "static";
+          const projectKind: ProjectKind = previousKind ?? asked ?? "static";
 
           const run = await prisma.run.create({
-            data: { prompt, modelId: codingModelId, previousRunId, ownerId, kind },
+            data: { prompt, modelId: codingModelId, previousRunId, ownerId, kind: projectKind },
           });
           await inngest.send({
             name: "code-agent/run",
-            data: { runId: run.id, prompt, modelId: codingModelId, previousRunId, kind },
+            data: {
+              runId: run.id,
+              prompt,
+              modelId: codingModelId,
+              previousRunId,
+              kind: projectKind,
+            },
           });
+
+          // Remember the run, save the exchange, THEN tell the browser
+          replyKind = "build";
+          runId = run.id;
+          await persist();
           send({ type: "mode", mode: "build", runId: run.id });
         } else {
           send({ type: "mode", mode: "chat" });
@@ -226,6 +307,9 @@ export async function POST(req: Request) {
           send({ type: "error", message });
         }
       } finally {
+        // Normal chat replies are saved here (also when the user pressed stop: the partial text is kept).
+        // A no-op for builds and research, which were saved above.
+        await persist();
         controller.close();
       }
     },

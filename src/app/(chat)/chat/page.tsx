@@ -1,8 +1,11 @@
-import React from "react";
-import { ChatShell } from "@/components/chat/ChatShell";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
-const Page = () => {
-  return <ChatShell />;
+
+export default async function Page() {
+  // Create dynamic uuid on every request.
+  // Otherwise uuid is made at BUILD time and shared by everyone 
+  await connection();
+  redirect(`/chat/${crypto.randomUUID()}`);
 };
 
-export default Page;

@@ -1,27 +1,34 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
 import { MobileSidebarTrigger } from "../layout/MobileSidebarTrigger";
-import { Button } from "../ui/button";
+import { useTRPC } from "@/trpc/client";
+import { FilesPopover } from "./FilesPopover";
+import { ShareDialog } from "./ShareDialog";
 
-import { Share, File } from "lucide-react";
+export function AppHeader({
+  chatId,
+  onOpenFile,
+}: {
+  chatId: string;
+  onOpenFile: (runId: string, path: string) => void;
+}) {
+  const trpc = useTRPC();
+  const { data: meta } = useQuery(trpc.chat.meta.queryOptions({ chatId }));
+  const title = meta?.title ?? "New chat"; // meta is null until the first message is saved
+  const saved = Boolean(meta);
 
-export function AppHeader({ title }: { title?: string }) {
   return (
-    <header className="border-border bg-background sticky top-0 z-30 flex h-13 shrink-0 items-center justify-between border-b px-3">
+    <header className="border-border bg-background z-30 flex h-13 shrink-0 items-center justify-between border-b px-3">
       <div className="flex min-w-0 items-center gap-2">
-        {/* Hidden on md+ — desktop uses the SidebarTrigger in the sidebar's own header */}
         <MobileSidebarTrigger />
-        <h1 className="text-foreground min-w-0 truncate text-sm font-medium">
-          {title ?? "New chat"}
+        <h1 title={title} className="text-foreground min-w-0 truncate text-sm font-medium">
+          {title}
         </h1>
       </div>
-
       <div className="flex gap-2">
-        <Button variant="outline" size="sm">
-          <File />
-        </Button>
-
-        <Button variant="outline" size="sm">
-          <Share /> Share
-        </Button>
+        <FilesPopover chatId={chatId} disabled={!saved} onOpenFile={onOpenFile} />
+        <ShareDialog chatId={chatId} shareToken={meta?.shareToken ?? null} disabled={!saved} />
       </div>
     </header>
   );

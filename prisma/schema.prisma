@@ -62,6 +62,10 @@ model Run {
   liveUrl    String?
   liveError  String?
 
+  chatId String?
+  chat   Chat?   @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId]) // next to the existing @@index([ownerId])
   @@index([ownerId])
 }
 
@@ -131,4 +135,53 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Chat {
+  id            String     @id // made in the browser URL (uuid), so it exists before the first message
+  ownerId       String // user id or guest id, same meaning as Run.ownerId
+  title         String     @default("New chat")
+  pinned        Boolean    @default(false)
+  pinnedAt      DateTime?
+  shareToken    String?    @unique // set = anyone with the link can read it. null = private
+  sharedAt      DateTime?
+  createdAt     DateTime   @default(now())
+  lastMessageAt DateTime   @default(now()) // sidebar order (renaming must not reorder the list)
+  messages      Message[]
+  runs          Run[]
+  files         ChatFile[]
+
+  @@index([ownerId, lastMessageAt])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  role      String // "user" | "assistant"
+  content   String
+  runId     String? // build messages: the Run holds files, status and summary
+  data      Json? // everything else: attachments, thought, sources, research, kind, modelId...
+  createdAt DateTime @default(now())
+
+  @@index([chatId, createdAt])
+}
+
+model ChatFile {
+  id           String   @id @default(cuid())
+  ownerId      String // who uploaded it (user id or guest id)
+  chatId       String? // set when the message that carries it is saved. null = uploaded, not sent yet
+  chat         Chat?    @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  messageId    String? // the user message that carried it
+  name         String
+  mimeType     String
+  kind         String // image | audio | video | pdf | office | text
+  bytes        Int
+  publicId     String // Cloudinary
+  resourceType String // Cloudinary: image | video | raw
+  format       String? // Cloudinary
+  createdAt    DateTime @default(now())
+
+  @@index([ownerId])
+  @@index([chatId])
 }

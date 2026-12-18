@@ -8,6 +8,10 @@ export async function claimGuestData(guestId: string, userId: string): Promise<n
       where: { ownerId: guestId },
       data: { ownerId: userId },
     });
+    await tx.chat.updateMany({
+      where: { ownerId: guestId },
+      data: { ownerId: userId },
+    });
 
     const guestSettings = await tx.ownerSettings.findUnique({
       where: { ownerId: guestId },

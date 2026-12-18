@@ -1,9 +1,10 @@
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/Sidebar";
-import { AppHeader } from "@/components/chat/AppHeader";
+// import { AppHeader } from "@/components/chat/AppHeader";
 
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth/session";
+// TODO (UNCOMMENT): REDIRECT TO LOGIN IF NOT LOGGED IN 
+// import { redirect } from "next/navigation";
+// import { getSession } from "@/lib/auth/session";
 
 
 
@@ -23,7 +24,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     >
       <AppSidebar />
       <main className="flex h-svh min-w-0 flex-1 flex-col overflow-hidden">
-        <AppHeader />
+        {/* <AppHeader /> */}
         {children}
       </main>
     </SidebarProvider>

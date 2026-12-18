@@ -14,4 +14,5 @@ export async function POST() {
   const res = Response.json({ claimed });
   // User is only a user after this
   res.headers.append("Set-Cookie", clearGuestCookie());
+  return res;
 }

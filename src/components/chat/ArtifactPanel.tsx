@@ -11,6 +11,7 @@ import { BackendCard } from "./BackendCard";
 
 interface ArtifactPanelProps {
   artifact: ChatArtifact;
+  initialFile?: string;
   onClose: () => void;
   onRunLive: () => void;
   onContinue: () => void;
@@ -18,14 +19,18 @@ interface ArtifactPanelProps {
 
 // Right-hand panel: "Preview" shows the live app, "Code" shows the files.
 // On mobile it covers the whole screen; on desktop it sits beside the chat.
-export function ArtifactPanel({ artifact, onClose, onRunLive, onContinue }: ArtifactPanelProps) {
+export function ArtifactPanel({ artifact, initialFile, onClose, onRunLive, onContinue }: ArtifactPanelProps) {
   const filePaths = Object.keys(artifact.files);
-  const [selectedFile, setSelectedFile] = useState(filePaths[0] ?? "");
+
+  // destructure initialFile in the component's parameters, then:
+  const [selectedFile, setSelectedFile] = useState(
+    initialFile && filePaths.includes(initialFile) ? initialFile : (filePaths[0] ?? ""),
+  );
 
   return (
     <aside className="bg-background md:border-border fixed inset-0 z-50 flex flex-col md:sticky md:top-13 md:z-auto md:h-[calc(100svh-3.25rem)] md:w-1/2 md:max-w-3xl md:self-start md:border-l">
-      <Tabs defaultValue="preview" className="min-h-0 flex-1 gap-0">
-        {/* Top bar */}
+      <Tabs defaultValue={initialFile ? "code" : "preview"} className="min-h-0 flex-1 gap-0">
+        {/* Top bar */}Tabs
         <div className="border-border flex h-13 shrink-0 items-center gap-2 border-b px-3">
           <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close panel">
             <X />
@@ -89,11 +94,10 @@ export function ArtifactPanel({ artifact, onClose, onRunLive, onContinue }: Arti
                     type="button"
                     onClick={() => setSelectedFile(path)}
                     title={path}
-                    className={`block w-full truncate rounded-md px-2 py-1 text-left font-mono text-xs ${
-                      path === selectedFile
-                        ? "bg-muted text-foreground"
-                        : "text-muted-foreground hover:bg-accent"
-                    }`}
+                    className={`block w-full truncate rounded-md px-2 py-1 text-left font-mono text-xs ${path === selectedFile
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:bg-accent"
+                      }`}
                   >
                     {path}
                   </button>
