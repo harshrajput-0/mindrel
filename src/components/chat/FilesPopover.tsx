@@ -78,12 +78,16 @@ export function FilesPopover({
                     <section>
                         <h2 className="text-muted-foreground px-2 py-1 text-xs font-medium">Sent by you</h2>
                         {sent.map((file, i) => (
-                            <div key={`${file.messageId}-${i}`} className="flex items-center gap-2 px-2 py-1 text-sm">
+                            <a
+                                key={`${file.messageId}-${i}`}
+                                href={file.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex items-center gap-2 px-2 py-1 text-sm hover:underline"
+                            >
                                 <FileText className="text-muted-foreground size-4 shrink-0" />
-                                <span className="min-w-0 truncate" title={file.name}>
-                                    {file.name}
-                                </span>
-                            </div>
+                                <span className="min-w-0 truncate" title={file.name}>{file.name}</span>
+                            </a>
                         ))}
                     </section>
                 )}

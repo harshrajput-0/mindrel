@@ -1,5 +1,8 @@
 import { getFileKind, mimeTypeFor } from "@/lib/chat";
 import { uploadToGemini } from "@/lib/ai";
+import { uploadToCloudinary } from "@/lib/storage";
+import { getOrCreateOwner, prisma } from "@/lib/db";
+
 import { MAX_ATTACHMENT_MB, MAX_TEXT_FILE_CHARS } from "@/lib/constants";
 
 // Videos can take a while to be processed by Google
@@ -50,8 +53,35 @@ export async function POST(req: Request) {
       });
     }
 
-    const uploaded = await uploadToGemini(file, mimeType, req.signal);
-    return Response.json({ kind, mimeType: uploaded.mimeType, fileUri: uploaded.fileUri });
+    const { ownerId, setCookie } = await getOrCreateOwner();
+    const [uploaded, stored] = await Promise.all([
+      uploadToGemini(file, mimeType, req.signal),
+      uploadToCloudinary(file, kind),
+    ]);
+
+    const chatFile = await prisma.chatFile.create({
+      data: {
+        ownerId,
+        name: file.name,
+        mimeType: uploaded.mimeType,
+        kind,
+        bytes: stored.bytes,
+        publicId: stored.publicId,
+        resourceType: stored.resourceType,
+        format: stored.format,
+      },
+    });
+
+    // const uploaded = await uploadToGemini(file, mimeType, req.signal);
+    const res = Response.json({
+      kind,
+      mimeType: uploaded.mimeType,
+      fileUri: uploaded.fileUri,
+      fileId: chatFile.id,
+    });
+
+    if (setCookie) res.headers.set("Set-Cookie", setCookie);
+    return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "The upload failed.";
     return Response.json({ error: message }, { status: 502 });

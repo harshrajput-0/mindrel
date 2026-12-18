@@ -6,6 +6,7 @@ import { loadChatMessages, prisma } from "@/lib/db";
 import { makeTitle } from "@/lib/chat";
 import { isProjectKind, isPlan, planProgress } from "@/lib/project";
 import { MAX_RESUMES } from "@/lib/constants";
+import { cloudinaryUrl } from "@/lib/storage";
 
 // A visitor with no cookie yet has no chats (the cookie is made on the first message)
 const ownerProcedure = baseProcedure.use(({ ctx, next }) => {
@@ -181,34 +182,39 @@ export const chatRouter = createTRPCRouter({
         messages: {
           where: { role: "user" },
           orderBy: { createdAt: "asc" },
-          select: { id: true, data: true, createdAt: true },
+          select: { id: true, createdAt: true },
         },
 
         runs: {
           orderBy: { createdAt: "asc" },
           select: { id: true, prompt: true, kind: true, status: true, files: true },
         },
+
+        files: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            messageId: true,
+            name: true,
+            mimeType: true,
+            kind: true,
+            publicId: true,
+            resourceType: true,
+            format: true,
+          },
+        },
       },
     });
 
     if (!chat) return { sent: [], generated: [] };
 
-    const sent = chat.messages.flatMap((m) => {
-      const list = ((m.data as { attachments?: Array<Record<string, string | number>> } | null)
-        ?.attachments ?? []) as Array<{
-        name: string;
-        mimeType: string;
-        kind: string;
-        uploadedAt: number;
-      }>;
-      return list.map((a) => ({
-        messageId: m.id,
-        name: a.name,
-        mimeType: a.mimeType,
-        kind: a.kind,
-        at: m.createdAt,
-      }));
-    });
+    const sent = chat.files.map((f) => ({
+      messageId: f.messageId,
+      name: f.name,
+      mimeType: f.mimeType,
+      kind: f.kind,
+      url: cloudinaryUrl(f.publicId, f.resourceType, f.format),
+    }));
 
     const generated = chat.runs.map((r) => ({
       runId: r.id,

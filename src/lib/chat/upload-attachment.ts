@@ -4,6 +4,7 @@ export interface UploadResult {
   kind: FileKind;
   mimeType: string;
   fileUri?: string; // images, PDF, audio, video, Office: the file is stored at Google
+  fileId?: string; // Cloudinary fileId
   text?: string; // text and code files: the content
 }
 

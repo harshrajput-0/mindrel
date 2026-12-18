@@ -8,6 +8,7 @@ interface SavedAttachment {
   mimeType: string;
   kind: string;
   fileUri?: string;
+  fileId?: string;
   text?: string;
   uploadedAt: number; // Google deletes uploaded files after 48 hours (see Pitfalls)
 }
@@ -20,7 +21,8 @@ export async function saveExchange(args: {
   assistant: { content: string; runId?: string; data: Prisma.InputJsonObject };
 }) {
   const now = new Date();
-  await prisma.$transaction([
+
+  const [, userMessage] = await prisma.$transaction([
     // Create the chat on its first exchange. Later ones only move it to the top.
     prisma.chat.upsert({
       where: { id: args.chatId },
@@ -52,6 +54,14 @@ export async function saveExchange(args: {
       },
     }),
   ]);
+
+  const fileIds = args.attachments.map((a) => a.fileId).filter((id): id is string => Boolean(id));
+  if (fileIds.length > 0) {
+    await prisma.chatFile.updateMany({
+      where: { id: { in: fileIds }, ownerId: args.ownerId },
+      data: { chatId: args.chatId, messageId: userMessage.id },
+    });
+  }
 
   // A build belongs to this chat (used by the Files list and by delete)
   if (args.assistant.runId) {
