@@ -3,6 +3,16 @@
 
 const MINUTE = 60_000; // milliseconds
 
+// ---------- Layout: sidebar and artifact panel ----------
+export const SIDEBAR_MIN_PX = 240;
+export const SIDEBAR_MAX_PX = 480;
+export const SIDEBAR_DEFAULT_PX = 320; // keep equal to the --sidebar-width set in (chat)/layout.tsx
+export const SIDEBAR_WIDTH_KEY = "mindrel:sidebar-width"; // localStorage key
+
+export const PANEL_MIN_PX = 360; // smallest the artifact panel can be
+export const CHAT_MIN_PX = 380; // chat never gets narrower than this while dragging
+export const PANEL_SNAP_PX = 60; // drag this far past the chat minimum and the panel snaps to expanded
+
 // ---------- Better Auth ----------
 export const EXPIRES_IN = 60 * 60 * 24 * 7;
 export const UPDATE_AGE = 60 * 60 * 24;

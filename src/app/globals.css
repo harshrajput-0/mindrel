@@ -241,6 +241,40 @@
   font-style: italic;
 }
 
+/* ---- Code viewer (Shiki) ---- */
+.code-view pre {
+  margin: 0;
+  padding: 0.75rem 0;
+  background: transparent;
+  min-width: max-content;
+  /* long lines scroll sideways instead of wrapping */
+}
+
+.code-view code {
+  display: grid;
+  counter-reset: line;
+}
+
+.code-view .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 3rem;
+  margin-right: 0.75rem;
+  padding-right: 0.75rem;
+  text-align: right;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+
+.code-view span {
+  color: var(--shiki-light);
+}
+
+.dark .code-view span {
+  color: var(--shiki-dark);
+}
+
 /* ---- Mindrel brand loaders (src/components/brand) ---- */
 .mk-track,
 .mk-comet,
@@ -653,4 +687,19 @@
   .vi-rings .ring {
     opacity: 0.4;
   }
+}
+
+/* ---- Sidebar resize: no width animation or text selection while dragging ---- */
+[data-slot="sidebar-wrapper"][data-resizing] [data-slot="sidebar-gap"],
+[data-slot="sidebar-wrapper"][data-resizing] [data-slot="sidebar-container"] {
+  transition: none !important;
+}
+
+[data-slot="sidebar-wrapper"][data-resizing] {
+  cursor: col-resize;
+  user-select: none;
+}
+
+[data-slot="sidebar-wrapper"][data-resizing] * {
+  cursor: col-resize !important;
 }

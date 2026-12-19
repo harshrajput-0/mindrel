@@ -82,7 +82,7 @@ export function ChatContainer({ chatId, initialMessages }: ChatContainerProps) {
     <div className="flex h-full min-h-0 w-full flex-col">
       {header}
       <div className="flex min-h-0 w-full flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <MessageList
             messages={messages}
             openId={openId}
