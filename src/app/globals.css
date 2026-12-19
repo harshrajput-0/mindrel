@@ -145,6 +145,44 @@
     @apply font-sans;
   }
 
+  /* ---- Scrollbars everywhere: 5px, invisible until you hover, then a soft grey pill ---- */
+  *::-webkit-scrollbar {
+    width: 5px;
+    /* vertical */
+    height: 5px;
+    /* horizontal */
+  }
+
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+  }
+
+  *:hover::-webkit-scrollbar-thumb {
+    background: rgb(128 128 128 / 0.35);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgb(128 128 128 / 0.6);
+  }
+
+  /* Firefox (no ::-webkit-scrollbar support) */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+
+    *:hover {
+      scrollbar-color: rgb(128 128 128 / 0.45) transparent;
+    }
+  }
+
   /* Tailwind v4 no longer shows the pointer hand on clickable things, so we add it back */
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -178,6 +216,7 @@
 }
 
 @layer utilities {
+
   /* Hides the browser's default scrollbar (which shows up as a pale line
      against this dark theme) while keeping the element scrollable. */
   .scrollbar-hide {
@@ -193,7 +232,7 @@
 /* ---- Markdown replies (MarkdownMessage.tsx) ---- */
 
 /* Inline code like `useState` */
-.markdown :not(pre) > code {
+.markdown :not(pre)>code {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 12.5px;
   background: var(--muted);
@@ -241,18 +280,28 @@
   font-style: italic;
 }
 
-/* ---- Code viewer (Shiki) ---- */
+
+/* ---- Code viewer (Shiki): always wrapped, line numbers, subtle scrollbar ---- */
 .code-view pre {
   margin: 0;
   padding: 0.75rem 0;
   background: transparent;
-  min-width: max-content;
-  /* long lines scroll sideways instead of wrapping */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .code-view code {
   display: grid;
   counter-reset: line;
+}
+
+.code-view .line {
+  display: block;
+  padding-left: 3.75rem;
+  /* gutter: 3rem number + 0.75rem gap */
+  padding-right: 1rem;
+  text-indent: -3.75rem;
+  /* wrapped lines line up with the code, not the number */
 }
 
 .code-view .line::before {
@@ -263,6 +312,7 @@
   margin-right: 0.75rem;
   padding-right: 0.75rem;
   text-align: right;
+  text-indent: 0;
   color: var(--muted-foreground);
   user-select: none;
 }
@@ -380,6 +430,7 @@
 
 /* People who prefer less motion get a still mark */
 @media (prefers-reduced-motion: reduce) {
+
   .mk-comet,
   .mk-draw,
   .mk-seg {
@@ -388,7 +439,7 @@
 }
 
 /* Blinking cursor at the end of a reply that is still streaming */
-.markdown.streaming > :last-child::after {
+.markdown.streaming> :last-child::after {
   content: "";
   display: inline-block;
   width: 7px;
@@ -407,15 +458,15 @@
 
 /* A code block inside a list step lines up with the text column,
    not with the list item. (1.75rem = list padding + item padding) */
-.markdown li > .code-block {
+.markdown li>.code-block {
   margin-left: -1.75rem;
 }
 
-.markdown li li > .code-block {
+.markdown li li>.code-block {
   margin-left: -3.5rem;
 }
 
-.markdown li li li > .code-block {
+.markdown li li li>.code-block {
   margin-left: -5.25rem;
 }
 
@@ -440,12 +491,10 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 34% 30%,
-    color-mix(in srgb, var(--voice-accent) 20%, white) 0%,
-    color-mix(in srgb, var(--voice-accent) 55%, white) 38%,
-    color-mix(in srgb, var(--voice-accent) 85%, black) 100%
-  );
+  background: radial-gradient(circle at 34% 30%,
+      color-mix(in srgb, var(--voice-accent) 20%, white) 0%,
+      color-mix(in srgb, var(--voice-accent) 55%, white) 38%,
+      color-mix(in srgb, var(--voice-accent) 85%, black) 100%);
   box-shadow: 0 0 18px 4px color-mix(in srgb, var(--voice-accent) 45%, transparent);
   animation: vi-glow 2.2s ease-in-out infinite;
 }
@@ -455,6 +504,7 @@
 }
 
 @keyframes vi-glow {
+
   0%,
   100% {
     box-shadow: 0 0 14px 3px color-mix(in srgb, var(--voice-accent) 40%, transparent);
@@ -525,6 +575,7 @@
 }
 
 @keyframes vi-coreshrink {
+
   0%,
   100% {
     transform: scale(1);
@@ -552,6 +603,7 @@
 }
 
 @keyframes vi-breathe {
+
   0%,
   100% {
     transform: scale(1);
@@ -675,6 +727,7 @@
 
 /* People who asked their system for less motion get a still shape */
 @media (prefers-reduced-motion: reduce) {
+
   .vi-orb,
   .vi-rings .ring,
   .vi-rings .core,

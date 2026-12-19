@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { X, Download, TriangleAlert, MessageSquare, Maximize2 } from "lucide-react";
+import { X, Download, TriangleAlert, MessageSquare, Maximize2, Eye, Code } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ChatArtifact } from "@/lib/types";
@@ -74,7 +74,7 @@ export function ArtifactPanel({
           "--panel-max": expanded ? "100%" : `calc(100% - ${CHAT_MIN_PX}px)`,
         } as React.CSSProperties
       }
-      className="bg-background md:border-border fixed inset-0 z-50 flex flex-col md:sticky md:top-13 md:z-auto md:h-[calc(100svh-3.25rem)] md:w-(--panel-w) md:max-w-(--panel-max) md:shrink-0 md:self-start md:border-l"
+      className="bg-background md:border-border fixed inset-0 z-50 flex flex-col md:relative md:inset-auto md:z-auto md:h-full md:w-(--panel-w) md:max-w-(--panel-max) md:shrink-0 md:border-l"
     >
       <div
         role="separator"
@@ -93,15 +93,15 @@ export function ArtifactPanel({
           </Button>
           <p className="min-w-0 flex-1 truncate text-sm font-medium">{artifact.title}</p>
           {/* The server only allows the zip for runs you own, old runs have no owner */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={expanded ? showChat : () => setExpanded(true)}
-            className="hidden md:inline-flex"
-          >
-            {expanded ? <MessageSquare /> : <Maximize2 />}
-            {expanded ? "Show chat" : "Expand"}
-          </Button>
+          <TabsList>
+            <TabsTrigger value="preview" aria-label="Preview" title="Preview">
+              <Eye />
+            </TabsTrigger>
+            <TabsTrigger value="code" aria-label="Code" title="Code">
+              <Code />
+            </TabsTrigger>
+          </TabsList>
+
           {artifact.canManage && filePaths.length > 0 && (
             <Button variant="outline" size="sm" asChild>
               <a href={`/api/runs/${artifact.runId}/zip`} download>
@@ -110,10 +110,18 @@ export function ArtifactPanel({
               </a>
             </Button>
           )}
-          <TabsList>
-            <TabsTrigger value="preview">Preview</TabsTrigger>
-            <TabsTrigger value="code">Code</TabsTrigger>
-          </TabsList>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={expanded ? showChat : () => setExpanded(true)}
+            className="hidden md:inline-flex"
+          >
+            {expanded ? <MessageSquare className="mr-2" /> : <Maximize2 className="mr-2" />}
+            {expanded ? "Show chat" : "Expand"}
+          </Button>
+
+
         </div>
         {/* A build that stopped early: the files so far are here, the preview may not work yet */}
         {artifact.incomplete && (
@@ -156,11 +164,10 @@ export function ArtifactPanel({
                     type="button"
                     onClick={() => setSelectedFile(path)}
                     title={path}
-                    className={`block w-full truncate rounded-md px-2 py-1 text-left font-mono text-xs ${
-                      path === selectedFile
-                        ? "bg-muted text-foreground"
-                        : "text-muted-foreground hover:bg-accent"
-                    }`}
+                    className={`block w-full truncate rounded-md px-2 py-1 text-left font-mono text-xs ${path === selectedFile
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:bg-accent"
+                      }`}
                   >
                     {path}
                   </button>

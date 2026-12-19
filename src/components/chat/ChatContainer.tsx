@@ -79,44 +79,43 @@ export function ChatContainer({ chatId, initialMessages }: ChatContainerProps) {
   // Once a message has been sent: history scrolls on top, the input stays
   // pinned to the bottom of the chat column and centered on the x-axis.
   return (
-    <div className="flex h-full min-h-0 w-full flex-col">
-      {header}
-      <div className="flex min-h-0 w-full flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <MessageList
-            messages={messages}
-            openId={openId}
-            onOpenArtifact={(id) => {
-              setOpenFile(null); // a card click opens the app, not a file picked from the Files list
-              setOpenId(id);
-            }}
-            onRetry={retry}
-            onRunLive={runLive}
-            onDismissLiveQuestion={dismissLiveQuestion}
-            onContinue={continueBuild}
-            continueModelLabel={MODELS[codingModelId].label}
-            onFindSimilar={findSimilar}
-          />
-          <div className="bg-background shrink-0 px-4 pt-2 pb-4">
-            <div className="mx-auto w-full max-w-3xl">{input}</div>
-          </div>
+    <div className="flex h-full min-h-0 w-full">
+      {/* Chat column: the app header now lives inside it */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {header}
+        <MessageList
+          messages={messages}
+          openId={openId}
+          onOpenArtifact={(id) => {
+            setOpenFile(null); // a card click opens the app, not a file picked from the Files list
+            setOpenId(id);
+          }}
+          onRetry={retry}
+          onRunLive={runLive}
+          onDismissLiveQuestion={dismissLiveQuestion}
+          onContinue={continueBuild}
+          continueModelLabel={MODELS[codingModelId].label}
+          onFindSimilar={findSimilar}
+        />
+        <div className="bg-background shrink-0 px-4 pt-2 pb-4">
+          <div className="mx-auto w-full max-w-3xl">{input}</div>
         </div>
-
-        {openArtifact && (
-          <ArtifactPanel
-            // A new key when the file changes, so the panel opens on that file
-            key={`${openArtifact.runId}:${openFile ?? ""}`}
-            artifact={openArtifact}
-            initialFile={openFile ?? undefined}
-            onClose={() => {
-              setOpenId(null);
-              setOpenFile(null);
-            }}
-            onRunLive={() => openId && runLive(openId)}
-            onContinue={() => openId && continueBuild(openId)}
-          />
-        )}
       </div>
+
+      {openArtifact && (
+        <ArtifactPanel
+          // A new key when the file changes, so the panel opens on that file
+          key={`${openArtifact.runId}:${openFile ?? ""}`}
+          artifact={openArtifact}
+          initialFile={openFile ?? undefined}
+          onClose={() => {
+            setOpenId(null);
+            setOpenFile(null);
+          }}
+          onRunLive={() => openId && runLive(openId)}
+          onContinue={() => openId && continueBuild(openId)}
+        />
+      )}
     </div>
   );
 }

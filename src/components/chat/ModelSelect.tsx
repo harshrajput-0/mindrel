@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -25,6 +26,53 @@ interface ModelSelectProps {
   onChatChange: (id: ModelId) => void;
   onCodingChange: (id: ModelId) => void;
   active: "chat" | "coding"; // which one the next message will use
+}
+
+// One row of the main menu. Hover (or click / arrow right) opens the list of models for it.
+function ModelGroup({
+  title,
+  hint,
+  value,
+  options,
+  onChange,
+}: {
+  title: string;
+  hint?: string;
+  value: ModelId;
+  options: readonly { id: ModelId; label: string; provider: string }[];
+  onChange: (id: ModelId) => void;
+}) {
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger className="py-2">
+        <div className="flex min-w-0 flex-col">
+          <span>
+            {title}
+            {hint && <span className="text-muted-foreground text-xs"> {hint}</span>}
+          </span>
+          <span className="text-muted-foreground truncate text-xs">{MODELS[value].label}</span>
+        </div>
+      </DropdownMenuSubTrigger>
+
+      <DropdownMenuSubContent className="max-h-[60vh] w-65 overflow-y-auto">
+        <DropdownMenuRadioGroup
+          value={value}
+          onValueChange={(id) => {
+            if (isModelId(id)) onChange(id);
+          }}
+        >
+          {options.map((m) => (
+            <DropdownMenuRadioItem key={m.id} value={m.id}>
+              <div className="flex flex-col">
+                <span>{m.label}</span>
+                <span className="text-muted-foreground text-xs capitalize">{m.provider}</span>
+              </div>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
 }
 
 // Small button next to the send button. Opens upward because it sits at
@@ -46,7 +94,7 @@ export function ModelSelect({
           type="button"
           variant="ghost"
           size="sm"
-          className="text-muted-foreground max-w-28 shrink-0 gap-1 rounded-full sm:max-w-none"
+          className="text-muted-foreground max-w-25 shrink-0 gap-1 rounded-full sm:max-w-none"
           aria-label="Choose model"
         >
           <span className="truncate">{MODELS[shown].label}</span>
@@ -54,42 +102,20 @@ export function ModelSelect({
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent side="top" align="end" className="max-h-[70vh] w-64 overflow-y-auto">
-        <DropdownMenuLabel>Chat model</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
+      <DropdownMenuContent side="top" align="end" className="w-70">
+        <ModelGroup
+          title="Chat model"
           value={chatValue}
-          onValueChange={(id) => {
-            if (isModelId(id)) onChatChange(id);
-          }}
-        >
-          {CHAT_MODEL_OPTIONS.map((m) => (
-            <DropdownMenuRadioItem key={m.id} value={m.id}>
-              <div className="flex flex-col">
-                <span>{m.label}</span>
-                <span className="text-muted-foreground text-xs capitalize">{m.provider}</span>
-              </div>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuLabel>Coding model (for /build)</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
+          options={CHAT_MODEL_OPTIONS}
+          onChange={onChatChange}
+        />
+        <ModelGroup
+          title="Coding model"
+          hint="(for /build)"
           value={codingValue}
-          onValueChange={(id) => {
-            if (isModelId(id)) onCodingChange(id);
-          }}
-        >
-          {CODING_MODEL_OPTIONS.map((m) => (
-            <DropdownMenuRadioItem key={m.id} value={m.id}>
-              <div className="flex flex-col">
-                <span>{m.label}</span>
-                <span className="text-muted-foreground text-xs capitalize">{m.provider}</span>
-              </div>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+          options={CODING_MODEL_OPTIONS}
+          onChange={onCodingChange}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   );

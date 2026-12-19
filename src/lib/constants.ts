@@ -10,7 +10,7 @@ export const SIDEBAR_DEFAULT_PX = 320; // keep equal to the --sidebar-width set 
 export const SIDEBAR_WIDTH_KEY = "mindrel:sidebar-width"; // localStorage key
 
 export const PANEL_MIN_PX = 360; // smallest the artifact panel can be
-export const CHAT_MIN_PX = 380; // chat never gets narrower than this while dragging
+export const CHAT_MIN_PX = 430; // chat never gets narrower than this while dragging
 export const PANEL_SNAP_PX = 60; // drag this far past the chat minimum and the panel snaps to expanded
 
 // ---------- Better Auth ----------
