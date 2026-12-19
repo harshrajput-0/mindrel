@@ -42,7 +42,13 @@ export function useLoginForm(onSubmit?: (values: LoginFormValues) => void) {
 
     if (error) {
       setStatus("error");
-      setError(error.message ?? "Could not sign in");
+      if (error.code === "EMAIL_NOT_VERIFIED") {
+        setError(
+          "Please verify your email first — check your inbox, or sign up again to resend the link.",
+        );
+      } else {
+        setError(error.message ?? "Could not sign in");
+      }
       return;
     }
 

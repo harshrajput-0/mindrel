@@ -36,6 +36,8 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
     setActiveTab,
     name,
     updateName,
+    saveName,
+    nameError,
     avatarUrl,
     updateAvatar,
     removeAvatar,
@@ -71,6 +73,8 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
         <GeneralTab
           name={name}
           onNameChange={updateName}
+          onNameBlur={saveName}
+          nameError={nameError}
           avatarUrl={avatarUrl}
           onAvatarChange={updateAvatar}
           onAvatarRemove={removeAvatar}

@@ -4,7 +4,7 @@ export interface UploadResult {
   kind: FileKind;
   mimeType: string;
   fileUri?: string; // images, PDF, audio, video, Office: the file is stored at Google
-  fileId?: string; // Cloudinary fileId
+  fileId?: string; // the ChatFile row (Cloudinary) — permanent copy, see lib/storage
   text?: string; // text and code files: the content
 }
 

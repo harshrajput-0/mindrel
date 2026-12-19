@@ -8,6 +8,7 @@ import { AuthCard, AuthDivider } from "@/components/auth/AuthCard";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { useLoginForm, type LoginFormValues } from "@/hooks/useLoginForm";
 import { loginCopy, oauthLabel } from "@/lib/data";
+import Link from "next/link";
 
 interface LoginFormProps {
   /** Called with the submitted values once "login" succeeds — wire up your auth call here. */
@@ -50,9 +51,9 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
           onChange={updateField("password")}
           onToggleVisibility={toggleShowPassword}
           trailingSlot={
-            <a href="#" className="text-sub text-[12.5px] underline underline-offset-2">
+            <Link href="/forgot-password" className="text-sub text-[12.5px] underline underline-offset-2">
               Forgot password?
-            </a>
+            </Link>
           }
         />
 

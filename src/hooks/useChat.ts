@@ -82,7 +82,16 @@ function attachmentsForServer(attachments: ChatAttachment[] = []) {
     // A Google address older than ~47 hours no longer works: leave that file out
     const expired = a.fileUri && a.uploadedAt && Date.now() - a.uploadedAt > FILE_LIFETIME_MS;
     if (expired) return [];
-    return [{ name: a.name, mimeType: a.type, kind: a.kind, fileUri: a.fileUri, text: a.text }];
+    return [
+      {
+        name: a.name,
+        mimeType: a.type,
+        kind: a.kind,
+        fileUri: a.fileUri,
+        fileId: a.fileId,
+        text: a.text,
+      },
+    ];
   });
 }
 
@@ -492,6 +501,7 @@ export function useChat({
             type: result.mimeType,
             kind: result.kind,
             fileUri: result.fileUri,
+            fileId: result.fileId,
             text: result.text,
             uploadStatus: "ready" as const,
             uploadedAt: Date.now(),

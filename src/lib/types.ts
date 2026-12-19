@@ -73,6 +73,7 @@ export interface ChatAttachment {
   uploadStatus?: "uploading" | "ready" | "error";
   kind?: FileKind;
   fileUri?: string; // images, PDF, audio, video, Office: where Google stores the file
+  fileId?: string; // the ChatFile row (Cloudinary) — links it to the message once sent, see saveExchange
   text?: string; // text and code files: the content
   uploadedAt?: number;
 }

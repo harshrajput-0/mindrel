@@ -4,6 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 
 import { prisma } from "@/lib/db/prisma"; // your prisma client instance
 import { EXPIRES_IN, UPDATE_AGE, COOKIE_MAX_AGE } from "../constants";
+import { sendResetPasswordEmail, sendVerifyEmail } from "@/lib/email";
 
 export const auth = betterAuth({
   appName: "Mindrel",
@@ -18,11 +19,19 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 40,
     autoSignIn: true, // Signin after signup
-    // TODO: If implemented email verification
-    // requireEmailVerification: false,
+    requireEmailVerification: true, // blocks sign-in/email until the link is clicked
+    sendResetPassword: async ({ user, url }) => {
+      await sendResetPasswordEmail(user.email, url);
+    },
   },
 
-  // TODO: IMPLEMENT RESET PASSWORD
+  emailVerification: {
+    sendOnSignUp: true, // fire automatically right after signUp.email
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendVerifyEmail(user.email, url);
+    },
+  },
 
   socialProviders: {
     // github: {
