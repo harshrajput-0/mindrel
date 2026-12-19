@@ -2,6 +2,7 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { FormStatus } from "@/lib/types";
+import { authClient } from "@/lib/auth/auth-client";
 
 export interface LoginFormValues {
   email: string;
@@ -14,6 +15,7 @@ export function useLoginForm(onSubmit?: (values: LoginFormValues) => void) {
   const [values, setValues] = useState<LoginFormValues>(initialValues);
   const [showPassword, setShowPassword] = useState(false);
   const [status, setStatus] = useState<FormStatus>("idle");
+  const [error, setError] = useState<string | null>(null);
 
   function updateField(field: keyof LoginFormValues) {
     return (e: ChangeEvent<HTMLInputElement>) => {
@@ -25,17 +27,46 @@ export function useLoginForm(onSubmit?: (values: LoginFormValues) => void) {
     setShowPassword((prev) => !prev);
   }
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (status === "submitting" || status === "success") return;
 
     setStatus("submitting");
-    // Simulated request — wire this up to your auth provider, e.g.
-    // await fetch("/api/login", { method: "POST", body: JSON.stringify(values) })
-    window.setTimeout(() => {
-      setStatus("success");
-      onSubmit?.(values);
-    }, 700);
+    setError(null);
+
+    const { error } = await authClient.signIn.email({
+      email: values.email.trim(),
+      password: values.password,
+      callbackURL: "/chat",
+    });
+
+    if (error) {
+      setStatus("error");
+      if (error.code === "EMAIL_NOT_VERIFIED") {
+        setError(
+          "Please verify your email first — check your inbox, or sign up again to resend the link.",
+        );
+      } else {
+        setError(error.message ?? "Could not sign in");
+      }
+      return;
+    }
+
+    setStatus("success");
+    onSubmit?.(values);
+  }
+
+  async function signInWithGoogle() {
+    setStatus("submitting");
+    setError(null);
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: "/chat",
+    });
+    if (error) {
+      setStatus("error");
+      setError(error.message ?? "Could not sign in with Google");
+    }
   }
 
   const canSubmit =
@@ -45,9 +76,11 @@ export function useLoginForm(onSubmit?: (values: LoginFormValues) => void) {
     values,
     showPassword,
     status,
+    error,
     canSubmit,
     updateField,
     toggleShowPassword,
     handleSubmit,
+    signInWithGoogle,
   };
 }

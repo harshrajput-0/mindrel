@@ -10,7 +10,7 @@ export const loginCopy = {
   submitLabel: "Log in",
   submittingLabel: "Logging in…",
   successTitle: "Logged in",
-  successMessage: "This is a UI mockup — no account was actually created or signed into.",
+  successMessage: "Welcome back.",
   footer: {
     prompt: "Don't have an account?",
     linkLabel: "Sign up",
@@ -24,8 +24,8 @@ export const registerCopy = {
   submitLabel: "Create account",
   submittingLabel: "Creating account…",
   successTitle: "Account created",
-  successMessage: "This is a UI mockup — no account was actually created.",
-  agreementLabel: "I agree to the Terms of Service and Privacy Policy",
+  successMessage: "Check your email to verify your account before logging in.",
+  agreementNotice: "By creating an account, you agree to the Terms of Service and Privacy Policy.",
   footer: {
     prompt: "Already have an account?",
     linkLabel: "Log in",

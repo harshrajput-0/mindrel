@@ -18,13 +18,13 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
   const {
     values,
     showPassword,
-    agreed,
     status,
+    error,
     canSubmit,
     updateField,
     toggleShowPassword,
-    toggleAgreed,
     handleSubmit,
+    signUpWithGoogle,
   } = useRegisterForm(onSubmit);
 
   return (
@@ -74,29 +74,23 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
           onToggleVisibility={toggleShowPassword}
         />
 
-        <label className="text-sub flex cursor-pointer items-start gap-2 text-[12.5px]">
-          <input
-            type="checkbox"
-            checked={agreed}
-            onChange={toggleAgreed}
-            className="border-border accent-foreground mt-0.5 h-3.5 w-3.5 rounded"
-          />
-          <span>{registerCopy.agreementLabel}</span>
-        </label>
-
-        <Button
-          type="submit"
-          disabled={!canSubmit}
-          className="h-auto w-full rounded-lg py-2.5 text-sm"
-        >
+        <Button type="submit" disabled={!canSubmit} className="h-auto w-full rounded-lg py-2.5 text-sm">
           {status === "submitting" ? registerCopy.submittingLabel : registerCopy.submitLabel}
         </Button>
+        {error && (
+          <p role="alert" className="text-[12.5px] text-red-500">
+            {error}
+          </p>
+        )}
+        <p className="text-sub text-center text-[12px]">{registerCopy.agreementNotice}</p>
 
         <AuthDivider />
 
         <Button
           type="button"
           variant="outline"
+          onClick={signUpWithGoogle}
+          disabled={status === "submitting"}
           className="h-auto w-full gap-2 rounded-lg py-2.5 text-sm"
         >
           <GoogleIcon className="h-4 w-4" />

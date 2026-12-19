@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent } from "react";
 import { useTheme } from "./useTheme";
+import { useSession, updateUser } from "@/lib/auth/auth-client";
 import type { Density, NotifPrefs, SettingsTabDef } from "@/lib/types";
 
 const initialNotifPrefs: NotifPrefs = { email: true, sound: false };
@@ -14,7 +15,9 @@ const DEFAULT_ACCENT = "#0070F3";
 export function useSettings() {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<SettingsTabDef["id"]>("general");
-  const [name, setName] = useState("Jordan Lee");
+  const { data: session } = useSession();
+  const [name, setName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
   const [density, setDensity] = useState<Density>("comfortable");
   const [notifPrefs, setNotifPrefs] = useState<NotifPrefs>(initialNotifPrefs);
   const [accent, setAccentState] = useState(DEFAULT_ACCENT);
@@ -78,8 +81,21 @@ export function useSettings() {
     }
   }
 
+  // Seed from the session once it loads; don't fight the user's typing on every refetch.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (session?.user.name) setName(session.user.name);
+  }, [session?.user.name]);
+
   function updateName(e: ChangeEvent<HTMLInputElement>) {
     setName(e.target.value);
+  }
+
+  async function saveName() {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed === session?.user.name) return;
+    const { error } = await updateUser({ name: trimmed });
+    setNameError(error ? (error.message ?? "Could not update name") : null);
   }
 
   function toggleNotif(key: keyof NotifPrefs) {
@@ -125,6 +141,8 @@ export function useSettings() {
     setActiveTab,
     name,
     updateName,
+    saveName,
+    nameError,
     density,
     setDensity,
     notifPrefs,

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChatMessage, ChatAttachment } from "@/lib/types";
 import { useTRPC } from "@/trpc/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -73,20 +73,39 @@ function filesToAttachments(files: File[]): ChatAttachment[] {
 // Uploaded already? (images, PDFs... have an address, text files have their text)
 const isUploaded = (a: ChatAttachment) => a.fileUri !== undefined || a.text !== undefined;
 
+const FILE_LIFETIME_MS = 47 * 60 * 60 * 1000;
+
 // What the server needs to know about the files of a message
 function attachmentsForServer(attachments: ChatAttachment[] = []) {
-  return attachments.flatMap((a) =>
-    a.kind && isUploaded(a)
-      ? [{ name: a.name, mimeType: a.type, kind: a.kind, fileUri: a.fileUri, text: a.text }]
-      : [],
-  );
+  return attachments.flatMap((a) => {
+    if (!a.kind || !isUploaded(a)) return [];
+    // A Google address older than ~47 hours no longer works: leave that file out
+    const expired = a.fileUri && a.uploadedAt && Date.now() - a.uploadedAt > FILE_LIFETIME_MS;
+    if (expired) return [];
+    return [
+      {
+        name: a.name,
+        mimeType: a.type,
+        kind: a.kind,
+        fileUri: a.fileUri,
+        fileId: a.fileId,
+        text: a.text,
+      },
+    ];
+  });
 }
 
-export function useChat() {
+export function useChat({
+  chatId,
+  initialMessages,
+}: {
+  chatId: string;
+  initialMessages: ChatMessage[];
+}) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   // Two choices: one for normal conversation, one for /build (the user picks both)
   const [chatModelId, setChatModelId] = useState<ModelId>(DEFAULT_CHAT_MODEL_ID);
   const [codingModelId, setCodingModelId] = useState<ModelId>(DEFAULT_CODING_MODEL_ID);
@@ -96,9 +115,18 @@ export function useChat() {
 
   // For artifact
   const [openId, setOpenId] = useState<string | null>(null);
+  const [openFile, setOpenFile] = useState<string | null>(null);
 
   const isResponding = messages.some((m) => m.status === "working");
   const openArtifact = messages.find((m) => m.id === openId)?.artifact ?? null;
+
+  // Header > Files > click a generated file
+  const openRunFile = (runId: string, path: string) => {
+    const message = messages.find((m) => m.artifact?.runId === runId);
+    if (!message) return;
+    setOpenFile(path);
+    setOpenId(message.id);
+  };
 
   const updateMessage = (id: string, changes: Partial<ChatMessage>) => {
     setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...changes } : m)));
@@ -202,6 +230,12 @@ export function useChat() {
   const fetchRun = (runId: string) =>
     queryClient.fetchQuery(trpc.chat.getRun.queryOptions({ runId }, { staleTime: 0 }));
 
+  // The server saved the chat: update the sidebar list and the header title
+  const refreshChatLists = () => {
+    queryClient.invalidateQueries(trpc.chat.list.queryFilter());
+    queryClient.invalidateQueries(trpc.chat.meta.queryFilter({ chatId }));
+  };
+
   // A stopped or failed build whose files are saved: show what exists and offer "Continue building"
   const showIncomplete = (
     replyId: string,
@@ -244,6 +278,7 @@ export function useChat() {
           buildSeconds: run.seconds ?? undefined,
           artifact: artifactFrom(runId, title, run),
         });
+        setOpenFile(null);
         setOpenId(replyId);
         // "Live sandbox" is on: the server already started going live, so keep watching it
         if (run.liveStatus === "running") void followLive(replyId, runId);
@@ -279,6 +314,29 @@ export function useChat() {
       content: "This is taking too long. Please try again.",
     });
   };
+
+  // A build that was still running when this page opened (a refresh, or coming back to the chat)
+  const resumedRef = useRef(false); // React dev mode runs effects twice: this keeps it to one polling loop
+  useEffect(() => {
+    if (resumedRef.current) return;
+    resumedRef.current = true;
+
+    for (const m of initialMessages) {
+      if (m.kind !== "build" || m.status !== "working" || !m.runId) continue;
+      const title = (m as { title?: string }).title ?? "App";
+      const current: CurrentReply = {
+        replyId: m.id,
+        runId: m.runId,
+        title,
+        stopped: false,
+        controller: new AbortController(),
+      };
+      currentRef.current = current;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void waitForBuild(current, m.runId, title);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only once, when the chat opens
+  }, []);
 
   // [Run in sandbox] and [Try again]: ask the server to start going live.
   // The server checks that this run is yours and that it is not already going live.
@@ -443,8 +501,10 @@ export function useChat() {
             type: result.mimeType,
             kind: result.kind,
             fileUri: result.fileUri,
+            fileId: result.fileId,
             text: result.text,
             uploadStatus: "ready" as const,
+            uploadedAt: Date.now(),
           };
         }),
       );
@@ -481,6 +541,7 @@ export function useChat() {
         headers: { "Content-Type": "application/json" },
         signal: current.controller.signal,
         body: JSON.stringify({
+          chatId,
           messages: history,
           modelId: chatModelId,
           codingModelId,
@@ -502,6 +563,7 @@ export function useChat() {
         if (event.type === "mode") {
           if (event.mode === "build") {
             current.runId = event.runId;
+            refreshChatLists(); // Before sending
             updateMessage(replyId, { kind: "build", steps: [], modelId: codingModelId });
             current.title = text.length > 40 ? `${text.slice(0, 40)}...` : text;
             await waitForBuild(current, event.runId, current.title);
@@ -585,6 +647,7 @@ export function useChat() {
         ),
       );
     } finally {
+      refreshChatLists();
       if (currentRef.current === current) currentRef.current = null;
     }
   };
@@ -645,6 +708,9 @@ export function useChat() {
     codingModelId,
     setCodingModelId,
     openId,
+    openFile,
+    setOpenFile,
+    openRunFile,
     openArtifact,
     setOpenId,
     runLive,

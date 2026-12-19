@@ -3,6 +3,11 @@
 
 const MINUTE = 60_000; // milliseconds
 
+// ---------- Better Auth ----------
+export const EXPIRES_IN = 60 * 60 * 24 * 7;
+export const UPDATE_AGE = 60 * 60 * 24;
+export const COOKIE_MAX_AGE = 60 * 60 * 24;
+
 // ---------- Sandbox (E2B) ----------
 export const SANDBOX_TEMPLATE = "nextjs-docker";
 export const SANDBOX_TIMEOUT_MS = 12 * MINUTE; // Sandbox lifetime; extended when an existing sandbox is reused
@@ -51,3 +56,6 @@ export const POLL_EVERY_MS = 1500; // Interval for asking "how is the build goin
 export const GIVE_UP_AFTER_MS = 10 * MINUTE; // Stop waiting for a build after this long
 export const LIVE_GIVE_UP_AFTER_MS = 25 * MINUTE; // Stop waiting for "go live" (install + build + fixes) after this long
 export const PREVIEW_HOST_SUFFIX = ".e2b.app"; // Only sandbox addresses are shown in the preview iframe
+
+// ---------- Cloudinary----------
+export const ORPHAN_AGE_MS = 24 * 60 * 60 * 1000; // grace period: don't touch an upload until it's a day old

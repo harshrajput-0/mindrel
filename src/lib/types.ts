@@ -73,7 +73,9 @@ export interface ChatAttachment {
   uploadStatus?: "uploading" | "ready" | "error";
   kind?: FileKind;
   fileUri?: string; // images, PDF, audio, video, Office: where Google stores the file
+  fileId?: string; // the ChatFile row (Cloudinary) — links it to the message once sent, see saveExchange
   text?: string; // text and code files: the content
+  uploadedAt?: number;
 }
 
 // "idle" = files only, not run yet. "running" = going live now.
@@ -118,6 +120,7 @@ export interface ChatMessage {
   attachments?: ChatAttachment[];
   status?: "working" | "done" | "error" | "incomplete"; // assistant messages only ("incomplete" = stopped, can be continued)
   kind?: "chat" | "build" | "research"; // what the assistant is doing (known once the server decides)
+  runId?: string; // set for builds loaded from the database
   modelId?: ModelId; // which model answered
   artifact?: ChatArtifact; // the app the agent built
   thought?: string; // the model's thinking (not sent back to the model)

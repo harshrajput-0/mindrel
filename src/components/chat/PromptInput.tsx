@@ -61,7 +61,7 @@ export function PromptInput({
   onCodingModelChange,
   isResponding = false,
   onStop,
-  placeholder = "Ask anything, or type / for commands",
+  placeholder = "Ask anything",
   maxFiles = MAX_ATTACHMENTS,
   maxFileSizeMB = MAX_ATTACHMENT_MB,
 }: PromptInputProps) {

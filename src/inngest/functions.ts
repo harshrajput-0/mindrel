@@ -1,6 +1,10 @@
 import { inngest } from "./client";
 import { runWithProvider, type Provider } from "./ai-providers";
 
+import { prisma } from "@/lib/db";
+import { cloudinary } from "@/lib/storage/cloudinary";
+import { ORPHAN_AGE_MS } from "@/lib/constants";
+
 export const helloWorld = inngest.createFunction(
   {
     id: "hello-world",
@@ -125,5 +129,44 @@ export const createNextjsSandbox = inngest.createFunction(
     );
 
     return { sandboxId, url };
+  },
+);
+
+export const cleanupOrphanedAttachments = inngest.createFunction(
+  { id: "cleanup-orphaned-attachments", triggers: { cron: "0 3 * * *" } }, // 03:00 UTC daily
+  async ({ step }) => {
+    const orphans = await step.run("find-orphaned-chat-files", async () => {
+      const cutoff = new Date(Date.now() - ORPHAN_AGE_MS);
+      return prisma.chatFile.findMany({
+        where: { chatId: null, createdAt: { lt: cutoff } },
+        select: { id: true, publicId: true, resourceType: true },
+        take: 200, // one run clears up to 200; anything left over is picked up tomorrow
+      });
+    });
+
+    if (orphans.length === 0) {
+      return { found: 0, deleted: 0 };
+    }
+
+    // Processes the batch as one retryable step instead of individual files to handle Cloudinary failures safely
+    const destroyed = await step.run("destroy-from-cloudinary", async () => {
+      const settled = await Promise.allSettled(
+        orphans.map((f) =>
+          cloudinary.uploader.destroy(f.publicId, {
+            resource_type: f.resourceType as "image" | "video" | "raw",
+          }),
+        ),
+      );
+
+      return orphans.filter((_, i) => settled[i].status === "fulfilled").map((f) => f.id);
+    });
+
+    const { count } = await step.run("delete-chat-file-rows", async () => {
+      if (destroyed.length === 0) return { count: 0 };
+      return prisma.chatFile.deleteMany({ where: { id: { in: destroyed } } });
+    });
+
+    // Keeps failed deletions in the database so the next daily run can retry them.
+    return { found: orphans.length, deleted: count };
   },
 );

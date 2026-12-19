@@ -6,3 +6,4 @@ export * from "./commands";
 export * from "./build-command";
 export * from "./research-command";
 export * from "./upload-attachment";
+export * from "./title";

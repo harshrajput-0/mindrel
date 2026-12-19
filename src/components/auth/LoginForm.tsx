@@ -8,6 +8,7 @@ import { AuthCard, AuthDivider } from "@/components/auth/AuthCard";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { useLoginForm, type LoginFormValues } from "@/hooks/useLoginForm";
 import { loginCopy, oauthLabel } from "@/lib/data";
+import Link from "next/link";
 
 interface LoginFormProps {
   /** Called with the submitted values once "login" succeeds — wire up your auth call here. */
@@ -15,7 +16,7 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ onSubmit }: LoginFormProps) {
-  const { values, showPassword, status, canSubmit, updateField, toggleShowPassword, handleSubmit } =
+  const { values, showPassword, status, error, canSubmit, updateField, toggleShowPassword, handleSubmit, signInWithGoogle } =
     useLoginForm(onSubmit);
 
   return (
@@ -50,9 +51,9 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
           onChange={updateField("password")}
           onToggleVisibility={toggleShowPassword}
           trailingSlot={
-            <a href="#" className="text-sub text-[12.5px] underline underline-offset-2">
+            <Link href="/forgot-password" className="text-sub text-[12.5px] underline underline-offset-2">
               Forgot password?
-            </a>
+            </Link>
           }
         />
 
@@ -63,12 +64,19 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         >
           {status === "submitting" ? loginCopy.submittingLabel : loginCopy.submitLabel}
         </Button>
+        {error && (
+          <p role="alert" className="text-[12.5px] text-red-500">
+            {error}
+          </p>
+        )}
 
         <AuthDivider />
 
         <Button
           type="button"
           variant="outline"
+          onClick={signInWithGoogle}
+          disabled={status === "submitting"}
           className="h-auto w-full gap-2 rounded-lg py-2.5 text-sm"
         >
           <GoogleIcon className="h-4 w-4" />

@@ -13,23 +13,22 @@ datasource db {
 }
 
 model User {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String?
-  posts Post[]
-}
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+  sessions      Session[]
+  accounts      Account[]
 
-model Post {
-  id        Int     @id @default(autoincrement())
-  title     String
-  content   String?
-  published Boolean @default(false)
-  author    User    @relation(fields: [authorId], references: [id])
-  authorId  Int
+  @@map("user")
 }
 
 // One row per message sent to the code agent.
 // The Inngest function fills in url / summary / files when it finishes.
+
 model Run {
   id            String    @id @default(cuid())
   prompt        String
@@ -63,10 +62,15 @@ model Run {
   liveUrl    String?
   liveError  String?
 
+  chatId String?
+  chat   Chat?   @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId]) // next to the existing @@index([ownerId])
   @@index([ownerId])
 }
 
 // Settings for one anonymous owner (the browser cookie). Moves to the User model when real login is added.
+
 model OwnerSettings {
   ownerId     String  @id
   liveSandbox Boolean @default(false) // run "go live" automatically after each build
@@ -74,6 +78,7 @@ model OwnerSettings {
 
 // One row per thing the agent does (create sandbox, write a file, run a command).
 // The chat reads these to show the build activity.
+
 model RunStep {
   id        Int      @id @default(autoincrement())
   runId     String
@@ -83,4 +88,100 @@ model RunStep {
   createdAt DateTime @default(now())
 
   @@index([runId])
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Chat {
+  id            String     @id // made in the browser URL (uuid), so it exists before the first message
+  ownerId       String // user id or guest id, same meaning as Run.ownerId
+  title         String     @default("New chat")
+  pinned        Boolean    @default(false)
+  pinnedAt      DateTime?
+  shareToken    String?    @unique // set = anyone with the link can read it. null = private
+  sharedAt      DateTime?
+  createdAt     DateTime   @default(now())
+  lastMessageAt DateTime   @default(now()) // sidebar order (renaming must not reorder the list)
+  messages      Message[]
+  runs          Run[]
+  files         ChatFile[]
+
+  @@index([ownerId, lastMessageAt])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  role      String // "user" | "assistant"
+  content   String
+  runId     String? // build messages: the Run holds files, status and summary
+  data      Json? // everything else: attachments, thought, sources, research, kind, modelId...
+  createdAt DateTime @default(now())
+
+  @@index([chatId, createdAt])
+}
+
+model ChatFile {
+  id           String   @id @default(cuid())
+  ownerId      String // who uploaded it (user id or guest id)
+  chatId       String? // set when the message that carries it is saved. null = uploaded, not sent yet
+  chat         Chat?    @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  messageId    String? // the user message that carried it
+  name         String
+  mimeType     String
+  kind         String // image | audio | video | pdf | office | text
+  bytes        Int
+  publicId     String // Cloudinary
+  resourceType String // Cloudinary: image | video | raw
+  format       String? // Cloudinary
+  createdAt    DateTime @default(now())
+
+  @@index([ownerId])
+  @@index([chatId])
 }

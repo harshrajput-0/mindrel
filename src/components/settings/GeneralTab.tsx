@@ -11,6 +11,8 @@ import { Switch } from "@/components/ui/switch";
 interface GeneralTabProps {
   name: string;
   onNameChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onNameBlur: () => void;
+  nameError?: string | null;
   avatarUrl: string | null;
   onAvatarChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onAvatarRemove: () => void;
@@ -23,6 +25,8 @@ interface GeneralTabProps {
 export function GeneralTab({
   name,
   onNameChange,
+  onNameBlur,
+  nameError,
   avatarUrl,
   onAvatarChange,
   onAvatarRemove,
@@ -85,8 +89,10 @@ export function GeneralTab({
           id="settings-name"
           value={name}
           onChange={onNameChange}
+          onBlur={onNameBlur}
           className="h-auto rounded-lg py-2.5 text-sm"
         />
+        {nameError && <p className="text-destructive mt-1 text-[12.5px]">{nameError}</p>}
       </div>
 
       <div>

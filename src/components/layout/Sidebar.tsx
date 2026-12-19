@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarTrigger } from "@/components/ui/sidebar";
 
 import { Logo } from "@/components/icons/Logo";
@@ -17,7 +18,11 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarOptions />
+        {/* usePathname() inside SidebarOptions is runtime-only; cacheComponents
+            needs it behind Suspense so the rest of the shell can still prerender */}
+        <Suspense fallback={null}>
+          <SidebarOptions />
+        </Suspense>
       </SidebarContent>
 
       <SidebarFoot />

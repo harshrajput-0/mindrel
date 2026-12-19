@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { Plus, ChevronRight } from "lucide-react";
 import {
   SidebarGroup,
@@ -8,26 +11,57 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ItemActionsMenu } from "./ItemMenu";
+import { useTRPC } from "@/trpc/client";
+import { ChatRow } from "./ChatRow";
 
-const pinnedChats = [
-  { id: "p1", title: "Landing page copy" },
-  { id: "p2", title: "Sangum API design" },
-];
+export const SidebarOptions = () => {
+  const trpc = useTRPC();
+  const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const { data } = useQuery(trpc.chat.list.queryOptions());
 
-const recentChats = [
-  { id: "r1", title: "Sidebar collapsible menu" },
-  { id: "r2", title: "Auth flow refactor" },
-  { id: "r3", title: "Postman test setup" },
-];
+  const pinned = data?.pinned ?? [];
+  const recent = data?.recent ?? [];
+  const activeId = pathname.startsWith("/chat/") ? pathname.split("/")[2] : null;
 
-function ChatGroup({ label, chats }: { label: string; chats: { id: string; title: string }[] }) {
   return (
-    // Hidden entirely when the sidebar is collapsed to icon-only — chat
-    // rows have no icon of their own, so there's nothing sensible to show
-    // for them in that state (same as ChatGPT's collapsed sidebar).
+    <>
+      <SidebarGroup>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="New chat">
+              {/* prefetch off: /chat redirects to a NEW uuid each time */}
+              <Link href="/chat" prefetch={false} onClick={() => isMobile && setOpenMobile(false)}>
+                <Plus />
+                <span>New Chat</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroup>
+
+      {pinned.length > 0 && <ChatGroup label="Pinned" chats={pinned} activeId={activeId} />}
+      <ChatGroup label="Recent Chats" chats={recent} activeId={activeId} empty="No chats yet" />
+    </>
+  );
+};
+
+function ChatGroup({
+  label,
+  chats,
+  activeId,
+  empty,
+}: {
+  label: string;
+  chats: { id: string; title: string; pinned: boolean }[];
+  activeId: string | null;
+  empty?: string;
+}) {
+  return (
+    // Hidden when the sidebar is collapsed to icons (same as before)
     <Collapsible defaultOpen className="group/collapsible group-data-[collapsible=icon]:hidden">
       <SidebarGroup>
         <SidebarGroupLabel asChild>
@@ -36,20 +70,14 @@ function ChatGroup({ label, chats }: { label: string; chats: { id: string; title
             <ChevronRight className="ml-1 h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
           </CollapsibleTrigger>
         </SidebarGroupLabel>
-
         <CollapsibleContent>
           <SidebarGroupContent>
             <SidebarMenu>
+              {chats.length === 0 && empty && (
+                <p className="text-muted-foreground px-2 py-1.5 text-xs">{empty}</p>
+              )}
               {chats.map((chat) => (
-                <SidebarMenuItem key={chat.id}>
-                  <SidebarMenuButton asChild>
-                    <a href="#">
-                      <span className="truncate">{chat.title}</span>
-                    </a>
-                  </SidebarMenuButton>
-
-                  <ItemActionsMenu />
-                </SidebarMenuItem>
+                <ChatRow key={chat.id} chat={chat} active={chat.id === activeId} />
               ))}
             </SidebarMenu>
           </SidebarGroupContent>
@@ -58,25 +86,3 @@ function ChatGroup({ label, chats }: { label: string; chats: { id: string; title
     </Collapsible>
   );
 }
-
-export const SidebarOptions = () => {
-  return (
-    <>
-      <SidebarGroup>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <a href="#">
-                <Plus />
-                <span className="group-data-[collapsible=icon]:hidden">New Chat</span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarGroup>
-
-      <ChatGroup label="Pinned" chats={pinnedChats} />
-      <ChatGroup label="Recent Chats" chats={recentChats} />
-    </>
-  );
-};
