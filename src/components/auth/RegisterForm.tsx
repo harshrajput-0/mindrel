@@ -74,7 +74,11 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
           onToggleVisibility={toggleShowPassword}
         />
 
-        <Button type="submit" disabled={!canSubmit} className="h-auto w-full rounded-lg py-2.5 text-sm">
+        <Button
+          type="submit"
+          disabled={!canSubmit}
+          className="h-auto w-full rounded-lg py-2.5 text-sm"
+        >
           {status === "submitting" ? registerCopy.submittingLabel : registerCopy.submitLabel}
         </Button>
         {error && (

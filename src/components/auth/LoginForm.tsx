@@ -16,8 +16,17 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ onSubmit }: LoginFormProps) {
-  const { values, showPassword, status, error, canSubmit, updateField, toggleShowPassword, handleSubmit, signInWithGoogle } =
-    useLoginForm(onSubmit);
+  const {
+    values,
+    showPassword,
+    status,
+    error,
+    canSubmit,
+    updateField,
+    toggleShowPassword,
+    handleSubmit,
+    signInWithGoogle,
+  } = useLoginForm(onSubmit);
 
   return (
     <AuthCard
@@ -51,7 +60,10 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
           onChange={updateField("password")}
           onToggleVisibility={toggleShowPassword}
           trailingSlot={
-            <Link href="/forgot-password" className="text-sub text-[12.5px] underline underline-offset-2">
+            <Link
+              href="/forgot-password"
+              className="text-sub text-[12.5px] underline underline-offset-2"
+            >
               Forgot password?
             </Link>
           }

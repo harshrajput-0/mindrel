@@ -19,7 +19,13 @@ interface ArtifactPanelProps {
 
 // Right-hand panel: "Preview" shows the live app, "Code" shows the files.
 // On mobile it covers the whole screen; on desktop it sits beside the chat.
-export function ArtifactPanel({ artifact, initialFile, onClose, onRunLive, onContinue }: ArtifactPanelProps) {
+export function ArtifactPanel({
+  artifact,
+  initialFile,
+  onClose,
+  onRunLive,
+  onContinue,
+}: ArtifactPanelProps) {
   const filePaths = Object.keys(artifact.files);
 
   // destructure initialFile in the component's parameters, then:
@@ -50,7 +56,6 @@ export function ArtifactPanel({ artifact, initialFile, onClose, onRunLive, onCon
             <TabsTrigger value="code">Code</TabsTrigger>
           </TabsList>
         </div>
-
         {/* A build that stopped early: the files so far are here, the preview may not work yet */}
         {artifact.incomplete && (
           <div className="flex shrink-0 items-center gap-2 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-400">
@@ -69,7 +74,6 @@ export function ArtifactPanel({ artifact, initialFile, onClose, onRunLive, onCon
             )}
           </div>
         )}
-
         {/* Preview tab */}
         <TabsContent value="preview" className="flex min-h-0 flex-1 flex-col">
           {/* Websites preview right away. React and Next.js apps have an in-browser preview AND a real
@@ -80,7 +84,6 @@ export function ArtifactPanel({ artifact, initialFile, onClose, onRunLive, onCon
           )}
           {artifact.kind === "express" && <BackendCard artifact={artifact} />}
         </TabsContent>
-
         {/* Code tab */}
         <TabsContent value="code" className="flex min-h-0 flex-1">
           {filePaths.length === 0 ? (
@@ -94,10 +97,11 @@ export function ArtifactPanel({ artifact, initialFile, onClose, onRunLive, onCon
                     type="button"
                     onClick={() => setSelectedFile(path)}
                     title={path}
-                    className={`block w-full truncate rounded-md px-2 py-1 text-left font-mono text-xs ${path === selectedFile
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:bg-accent"
-                      }`}
+                    className={`block w-full truncate rounded-md px-2 py-1 text-left font-mono text-xs ${
+                      path === selectedFile
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground hover:bg-accent"
+                    }`}
                   >
                     {path}
                   </button>
