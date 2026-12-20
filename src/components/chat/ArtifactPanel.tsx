@@ -120,8 +120,6 @@ export function ArtifactPanel({
             {expanded ? <MessageSquare className="mr-2" /> : <Maximize2 className="mr-2" />}
             {expanded ? "Show chat" : "Expand"}
           </Button>
-
-
         </div>
         {/* A build that stopped early: the files so far are here, the preview may not work yet */}
         {artifact.incomplete && (
@@ -164,10 +162,11 @@ export function ArtifactPanel({
                     type="button"
                     onClick={() => setSelectedFile(path)}
                     title={path}
-                    className={`block w-full truncate rounded-md px-2 py-1 text-left font-mono text-xs ${path === selectedFile
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:bg-accent"
-                      }`}
+                    className={`block w-full truncate rounded-md px-2 py-1 text-left font-mono text-xs ${
+                      path === selectedFile
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground hover:bg-accent"
+                    }`}
                   >
                     {path}
                   </button>

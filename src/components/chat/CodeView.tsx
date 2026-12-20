@@ -6,7 +6,13 @@ import { codeToHtml, bundledLanguages } from "shiki";
 // "src/app/page.tsx" -> "tsx". Unknown extensions fall back to plain text.
 function langFromPath(path: string): string {
   const ext = path.split(".").pop()?.toLowerCase() ?? "";
-  const alias: Record<string, string> = { mjs: "js", cjs: "js", yml: "yaml", md: "markdown", env: "dotenv" };
+  const alias: Record<string, string> = {
+    mjs: "js",
+    cjs: "js",
+    yml: "yaml",
+    md: "markdown",
+    env: "dotenv",
+  };
   const lang = alias[ext] ?? ext;
   return lang in bundledLanguages ? lang : "text";
 }
@@ -37,7 +43,9 @@ export function CodeView({ code, path }: { code: string; path: string }) {
             dangerouslySetInnerHTML={{ __html: html }}
           />
         ) : (
-          <pre className="p-3 font-mono text-xs leading-6 wrap-break-word whitespace-pre-wrap">{code}</pre>
+          <pre className="p-3 font-mono text-xs leading-6 wrap-break-word whitespace-pre-wrap">
+            {code}
+          </pre>
         )}
       </div>
     </div>

@@ -10,6 +10,7 @@ import type { SettingsTabDef } from "@/lib/types";
 import { GeneralTab } from "./GeneralTab";
 import { NotificationsTab } from "./NotificationsTab";
 import { PreferencesTab } from "./PreferencesTab";
+import { SecurityTab } from "./SecurityTab";
 import { AccountTab } from "./AccountTab";
 
 interface SettingsDialogProps {
@@ -98,6 +99,10 @@ export function SettingsDialog({ settings }: SettingsDialogProps) {
           accent={accent}
           onAccentChange={setAccent}
         />
+      </TabsContent>
+
+      <TabsContent value="security" className={scrollableTab}>
+        <SecurityTab />
       </TabsContent>
 
       <TabsContent value="account" className={scrollableTab}>

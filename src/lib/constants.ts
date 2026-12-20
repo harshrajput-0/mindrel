@@ -18,6 +18,16 @@ export const EXPIRES_IN = 60 * 60 * 24 * 7;
 export const UPDATE_AGE = 60 * 60 * 24;
 export const COOKIE_MAX_AGE = 60 * 60 * 24;
 
+// Password rules. Better Auth (src/lib/auth/auth.ts) and auth forms
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 40;
+
+// Where the verification link sends people (Better Auth adds ?error=... if the link is bad)
+export const VERIFY_EMAIL_PATH = "/verify-email";
+
+// How long the "resend email" button waits before it works again (seconds)
+export const RESEND_COOLDOWN_SECONDS = 30;
+
 // ---------- Sandbox (E2B) ----------
 export const SANDBOX_TEMPLATE = "nextjs-docker";
 export const SANDBOX_TIMEOUT_MS = 12 * MINUTE; // Sandbox lifetime; extended when an existing sandbox is reused
