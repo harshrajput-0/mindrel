@@ -3,7 +3,15 @@ import { runWithProvider, type Provider } from "./ai-providers";
 
 import { prisma } from "@/lib/db";
 import { cloudinary } from "@/lib/storage/cloudinary";
-import { ORPHAN_AGE_MS } from "@/lib/constants";
+import { ACCOUNT_DELETED_EVENT, ORPHAN_AGE_MS } from "@/lib/constants";
+
+import { deleteManyFromCloudinary, type CloudinaryFile } from "@/lib/storage/delete";
+import { killSandboxes } from "@/lib/sandbox/e2b";
+
+interface AccountDeletedData {
+  files: CloudinaryFile[];
+  sandboxIds: string[];
+}
 
 export const helloWorld = inngest.createFunction(
   {
@@ -168,5 +176,25 @@ export const cleanupOrphanedAttachments = inngest.createFunction(
 
     // Keeps failed deletions in the database so the next daily run can retry them.
     return { found: orphans.length, deleted: count };
+  },
+);
+
+// Runs after someone deletes their account. The database rows are already gone, so this removes
+// what lives elsewhere: uploaded files and the profile picture (Cloudinary), and live sandboxes (E2B).
+// Each step retries on its own, and finished steps are skipped on a retry.
+export const cleanupDeletedAccount = inngest.createFunction(
+  { id: "cleanup-deleted-account", triggers: { event: ACCOUNT_DELETED_EVENT } },
+  async ({ event, step }) => {
+    const { files, sandboxIds } = event.data as AccountDeletedData;
+
+    await step.run("delete-files-from-cloudinary", async () => {
+      const failed = await deleteManyFromCloudinary(files);
+      // Throwing makes Inngest try this step again. Files already deleted count as done.
+      if (failed > 0) throw new Error(`${failed} file(s) could not be deleted from Cloudinary`);
+    });
+
+    const stopped = await step.run("stop-sandboxes", () => killSandboxes(sandboxIds));
+
+    return { files: files.length, sandboxesStopped: stopped };
   },
 );

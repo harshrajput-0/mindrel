@@ -2,8 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 
-import { prisma } from "@/lib/db/prisma"; // your prisma client instance
-import { deleteOwnerData } from "@/lib/db/delete-owner-data";
+import { prisma } from "@/lib/db/prisma";
 import {
   EXPIRES_IN,
   UPDATE_AGE,
@@ -12,6 +11,7 @@ import {
   MAX_PASSWORD_LENGTH,
 } from "../constants";
 import { sendResetPasswordEmail, sendVerifyEmail } from "@/lib/email";
+import { cleanUpBeforeDelete } from "./delete-account";
 
 export const auth = betterAuth({
   appName: "Mindrel",
@@ -45,7 +45,7 @@ export const auth = betterAuth({
       enabled: true, // without this, authClient.deleteUser() always answers "not found"
       // Runs just before Better Auth deletes the user. If it throws, nothing is deleted.
       beforeDelete: async (user) => {
-        await deleteOwnerData(user.id);
+        await cleanUpBeforeDelete(user);
       },
     },
   },

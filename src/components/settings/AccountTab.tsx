@@ -17,9 +17,9 @@ export function AccountTab() {
   }
 
   return (
-    <div className="flex flex-col gap-4 py-4">
+    <div className="flex flex-col gap-5">
       <div>
-        <p className="text-sub mb-1 text-[12.5px]">Signed in as</p>
+        <p className="text-sub mb-1.5 text-[12.5px]">Signed in as</p>
         <p className="text-foreground text-sm">{session?.user.email ?? accountCopy.signedInAs}</p>
       </div>
 
@@ -40,7 +40,7 @@ export function AccountTab() {
         {accountCopy.logoutLabel}
       </Button>
 
-      <div className="mt-4">
+      <div className="mt-5">
         <DeleteAccountSection hasPassword={hasPassword} loading={loading} />
       </div>
     </div>

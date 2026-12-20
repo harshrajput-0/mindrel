@@ -24,6 +24,15 @@ export async function createSandbox() {
   return sbx;
 }
 
+// Stops sandboxes that may still be running. A sandbox that already expired answers "not found",
+// which is fine, so nothing here throws. Returns how many were stopped.
+export async function killSandboxes(sandboxIds: string[]): Promise<number> {
+  const results = await Promise.allSettled(
+    sandboxIds.map((id) => Sandbox.kill(id, { apiKey: process.env.E2B_API_KEY })),
+  );
+  return results.filter((result) => result.status === "fulfilled" && result.value).length;
+}
+
 // Quick sanity check that sandbox creation + code execution works
 export async function testSandbox() {
   const sbx = await createSandbox();

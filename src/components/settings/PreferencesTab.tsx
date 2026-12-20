@@ -27,9 +27,9 @@ export function PreferencesTab({
   onAccentChange,
 }: PreferencesTabProps) {
   return (
-    <div className="flex flex-col gap-6 py-4">
+    <div className="flex flex-col gap-8">
       <div>
-        <p className="text-sub mb-2 text-[12.5px]">Theme</p>
+        <p className="text-sub mb-2.5 text-[12.5px]">Theme</p>
         <div className="flex gap-2">
           <Button
             type="button"
@@ -53,7 +53,7 @@ export function PreferencesTab({
       </div>
 
       <div>
-        <p className="text-sub mb-2 text-[12.5px]">Message spacing</p>
+        <p className="text-sub mb-2.5 text-[12.5px]">Message spacing</p>
         <div className="flex gap-2">
           <Button
             type="button"
@@ -75,8 +75,8 @@ export function PreferencesTab({
       </div>
 
       <div>
-        <p className="text-sub mb-2 text-[12.5px]">Accent color</p>
-        <div className="flex gap-2">
+        <p className="text-sub mb-2.5 text-[12.5px]">Accent color</p>
+        <div className="flex gap-2.5">
           {accentSwatches.map((color) => (
             <button
               key={color}
@@ -84,7 +84,7 @@ export function PreferencesTab({
               aria-label={color}
               onClick={() => onAccentChange(color)}
               className={cn(
-                "h-6.5 w-6.5 rounded-full border-2 transition-colors",
+                "h-7 w-7 rounded-full border-2 transition-colors",
                 color.toLowerCase() === accent.toLowerCase()
                   ? "border-foreground"
                   : "border-transparent",

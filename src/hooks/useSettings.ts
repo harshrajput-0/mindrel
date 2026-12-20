@@ -14,7 +14,7 @@ const DEFAULT_ACCENT = "#0070F3";
 
 export function useSettings() {
   const [open, setOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<SettingsTabDef["id"]>("general");
+  const [activeTab, setActiveTab] = useState<SettingsTabDef["id"]>("account");
   const { data: session } = useSession();
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);

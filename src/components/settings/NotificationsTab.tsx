@@ -11,9 +11,9 @@ interface NotificationsTabProps {
 
 export function NotificationsTab({ notifPrefs, onToggle }: NotificationsTabProps) {
   return (
-    <div className="divide-border divide-y py-2">
+    <div className="divide-border divide-y">
       {notifRows.map((row) => (
-        <div key={row.key} className="flex items-center justify-between py-3.5">
+        <div key={row.key} className="flex items-center justify-between py-5">
           <div>
             <p className="text-foreground text-sm">{row.label}</p>
             <p className="text-sub text-xs">{row.description}</p>

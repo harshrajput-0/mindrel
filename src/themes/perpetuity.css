@@ -1,0 +1,81 @@
+/* Perpetuity — light + dark. Selector: [data-theme="perpetuity"] */
+[data-theme="perpetuity"] {
+  --background: oklch(0.9491 0.0085 197);
+  --foreground: oklch(0.3772 0.045 205);
+  --card: oklch(0.9753 0.006 197);
+  --card-foreground: oklch(0.3772 0.045 205);
+  --popover: oklch(0.9753 0.006 197);
+  --popover-foreground: oklch(0.3772 0.045 205);
+  --primary: oklch(0.5624 0.0947 203);
+  --primary-foreground: oklch(0.9491 0.0085 197);
+  --secondary: oklch(0.9 0.02 200);
+  --secondary-foreground: oklch(0.3772 0.045 205);
+  --muted: oklch(0.9 0.012 198);
+  --muted-foreground: oklch(0.5 0.045 204);
+  --accent: oklch(0.86 0.04 200);
+  --accent-foreground: oklch(0.3772 0.045 205);
+  --destructive: oklch(0.5 0.19 27);
+  --border: oklch(0.82 0.025 200);
+  --input: oklch(0.85 0.02 200);
+  --ring: oklch(0.5624 0.0947 203);
+  --chart-1: oklch(0.5624 0.0947 203);
+  --chart-2: oklch(0.6 0.09 198);
+  --chart-3: oklch(0.68 0.08 195);
+  --chart-4: oklch(0.76 0.07 192);
+  --chart-5: oklch(0.4 0.07 206);
+  --radius: 0.25rem;
+  --sidebar: oklch(0.9753 0.006 197);
+  --sidebar-foreground: oklch(0.3772 0.045 205);
+  --sidebar-primary: oklch(0.5624 0.0947 203);
+  --sidebar-primary-foreground: oklch(0.9491 0.0085 197);
+  --sidebar-accent: oklch(0.86 0.04 200);
+  --sidebar-accent-foreground: oklch(0.3772 0.045 205);
+  --sidebar-border: oklch(0.82 0.025 200);
+  --sidebar-ring: oklch(0.5624 0.0947 203);
+
+  /* Mindrel extras (see GUIDE.md) */
+  --sub: var(--muted-foreground);
+  --surface: var(--card);
+  --panel: var(--muted);
+  --signal: var(--primary);
+}
+
+[data-theme="perpetuity"].dark {
+  --background: oklch(0.2111 0.0357 207);
+  --foreground: oklch(0.85 0.11 195);
+  --card: oklch(0.25 0.04 206);
+  --card-foreground: oklch(0.85 0.11 195);
+  --popover: oklch(0.25 0.04 206);
+  --popover-foreground: oklch(0.85 0.11 195);
+  --primary: oklch(0.852 0.1269 195);
+  --primary-foreground: oklch(0.2111 0.0357 207);
+  --secondary: oklch(0.3 0.05 205);
+  --secondary-foreground: oklch(0.85 0.1 195);
+  --muted: oklch(0.28 0.04 206);
+  --muted-foreground: oklch(0.65 0.08 198);
+  --accent: oklch(0.33 0.06 204);
+  --accent-foreground: oklch(0.85 0.11 195);
+  --destructive: oklch(0.704 0.191 22);
+  --border: oklch(0.35 0.06 204);
+  --input: oklch(0.3 0.05 205);
+  --ring: oklch(0.852 0.1269 195);
+  --chart-1: oklch(0.852 0.1269 195);
+  --chart-2: oklch(0.75 0.11 198);
+  --chart-3: oklch(0.65 0.1 202);
+  --chart-4: oklch(0.55 0.09 205);
+  --chart-5: oklch(0.45 0.07 207);
+  --sidebar: oklch(0.25 0.04 206);
+  --sidebar-foreground: oklch(0.85 0.11 195);
+  --sidebar-primary: oklch(0.852 0.1269 195);
+  --sidebar-primary-foreground: oklch(0.2111 0.0357 207);
+  --sidebar-accent: oklch(0.33 0.06 204);
+  --sidebar-accent-foreground: oklch(0.85 0.11 195);
+  --sidebar-border: oklch(0.35 0.06 204);
+  --sidebar-ring: oklch(0.852 0.1269 195);
+
+  /* Mindrel extras (see GUIDE.md) */
+  --sub: var(--muted-foreground);
+  --surface: var(--card);
+  --panel: var(--muted);
+  --signal: var(--primary);
+}

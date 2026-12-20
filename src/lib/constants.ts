@@ -79,3 +79,10 @@ export const PREVIEW_HOST_SUFFIX = ".e2b.app"; // Only sandbox addresses are sho
 
 // ---------- Cloudinary----------
 export const ORPHAN_AGE_MS = 24 * 60 * 60 * 1000; // grace period: don't touch an upload until it's a day old
+
+// When someone deletes their account, we stop any sandbox started in the last 2 hours
+// (sandboxes live 12 minutes, and longer only when a run reuses them)
+export const SANDBOX_CLEANUP_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+// The Inngest event sent after an account is deleted. It carries the leftovers to clean up.
+export const ACCOUNT_DELETED_EVENT = "account/deleted";

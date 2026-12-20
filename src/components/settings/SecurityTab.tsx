@@ -17,10 +17,10 @@ export function SecurityTab() {
   const { loading, hasPassword, hasGoogle } = useSignInMethods();
 
   return (
-    <div className="flex flex-col gap-6 py-4">
+    <div className="flex flex-col gap-8">
       <section>
         <h3 className="font-heading text-[15px] font-semibold">{securityCopy.methodsTitle}</h3>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2.5">
           {loading && <Skeleton className="h-7 w-40 rounded-full" />}
           {hasPassword && (
             <span className={chipClass}>
@@ -38,11 +38,11 @@ export function SecurityTab() {
       </section>
 
       <section>
-        <h3 className="font-heading mb-3 text-[15px] font-semibold">
+        <h3 className="font-heading mb-4 text-[15px] font-semibold">
           {securityCopy.passwordTitle}
         </h3>
         {loading ? (
-          <Skeleton className="h-[74px] w-full rounded-xl" />
+          <Skeleton className="h-18.5 w-full rounded-xl" />
         ) : hasPassword ? (
           <PasswordSection />
         ) : (

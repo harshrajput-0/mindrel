@@ -1,11 +1,9 @@
 import type { NotifPrefs, SettingsTabDef } from "@/lib/types";
 
 export const settingsTabs: SettingsTabDef[] = [
-  { id: "general", label: "General" },
-  { id: "notifications", label: "Notifications" },
-  { id: "preferences", label: "Preferences" },
-  { id: "security", label: "Security" },
   { id: "account", label: "Account" },
+  { id: "appearance", label: "Appearance" },
+  { id: "billing", label: "Billing" },
 ];
 
 export const notifRows: {
@@ -53,6 +51,21 @@ export const securityCopy = {
   savingLabel: "Updating…",
   successTitle: "Password updated",
   successOthers: "Other devices were logged out.",
+};
+
+export const billingCopy = {
+  planTitle: "Current plan",
+  planName: "Free",
+  planHint: "Up to 10 builds / month",
+  upgradeLabel: "Upgrade",
+
+  paymentTitle: "Payment method",
+  noCardTitle: "No card on file",
+  noCardHint: "Add a card to upgrade or avoid interruption",
+  addCardLabel: "Add card",
+
+  historyTitle: "Billing history",
+  historyEmpty: "No invoices yet.",
 };
 
 export const deleteCopy = {

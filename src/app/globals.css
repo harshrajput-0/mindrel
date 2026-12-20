@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../themes/index.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -54,7 +55,9 @@
   --color-signal: var(--signal);
 }
 
-:root {
+/* The "default" theme. Other themes live in src/themes (see GUIDE.md there). */
+:root,
+[data-theme="default"] {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -96,7 +99,8 @@
   --signal: oklch(0.48 0.17 272);
 }
 
-.dark {
+.dark,
+[data-theme="default"].dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
