@@ -1,32 +1,34 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { JoinedGrid } from "@/components/public/JoinedGrid";
+import { SectionHead } from "@/components/public/SectionHead";
+import { Wrap } from "@/components/public/Wrap";
 import { cn } from "@/lib/utils";
 import type { InfoCard } from "@/lib/types";
 
 interface InfoCardGridProps {
+  eyebrow?: string;
   title?: string;
   cards: InfoCard[];
   className?: string;
 }
 
-/** Reusable 3(ish)-up grid of title/body cards — used on About and Developer pages. */
-export function InfoCardGrid({ title, cards, className }: InfoCardGridProps) {
+/** Numbered 3-up cards on one shared border. Used on About and Developer. */
+export function InfoCardGrid({ eyebrow, title, cards, className }: InfoCardGridProps) {
   return (
-    <section className={cn("px-6 py-16", className)}>
-      <div className="mx-auto max-w-4xl">
-        {title && (
-          <h2 className="mb-7 text-center text-2xl font-semibold tracking-tight">{title}</h2>
-        )}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-          {cards.map((card) => (
-            <Card key={card.title} className="rounded-xl">
-              <CardContent className="p-5">
-                <h3 className="mb-1.5 text-[15px] font-semibold">{card.title}</h3>
-                <p className="text-muted-foreground text-[13.5px] leading-relaxed">{card.body}</p>
-              </CardContent>
-            </Card>
+    <section className={cn("pt-24 lg:pt-28", className)}>
+      <Wrap>
+        {title && <SectionHead eyebrow={eyebrow} title={title} />}
+        <JoinedGrid cols={3}>
+          {cards.map((card, i) => (
+            <div key={card.title} className="bg-card p-8 lg:p-10">
+              <span className="text-signal font-mono text-[13px] font-semibold">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h3 className="font-heading mt-4 mb-3 text-xl font-semibold">{card.title}</h3>
+              <p className="text-muted-foreground text-[15px] leading-relaxed">{card.body}</p>
+            </div>
           ))}
-        </div>
-      </div>
+        </JoinedGrid>
+      </Wrap>
     </section>
   );
 }

@@ -19,7 +19,7 @@ interface ThemePickerProps {
  */
 export function ThemePicker({ value, mode, onChange }: ThemePickerProps) {
   return (
-    <div role="radiogroup" aria-label="Color theme" className="grid grid-cols-2 gap-2.5">
+    <div role="radiogroup" aria-label="Color theme" className="grid grid-cols-4 gap-2.5">
       {THEMES.map((t) => {
         const selected = t.id === value;
         return (

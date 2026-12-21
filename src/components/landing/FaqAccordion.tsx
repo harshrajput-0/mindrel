@@ -25,18 +25,7 @@ export function FaqAccordion({ items, defaultOpenId, seeAllHref }: FaqAccordionP
   const { value, onValueChange } = useFaqAccordion(defaultOpenId);
 
   return (
-    <div className="mx-auto max-w-2xl">
-      {seeAllHref && (
-        <p className="mb-6 text-center">
-          <Link
-            href={seeAllHref}
-            className="text-muted-foreground text-[13.5px] underline underline-offset-2"
-          >
-            See all FAQs
-          </Link>
-        </p>
-      )}
-
+    <div className="w-full">
       <Accordion
         type="single"
         collapsible
@@ -46,13 +35,26 @@ export function FaqAccordion({ items, defaultOpenId, seeAllHref }: FaqAccordionP
       >
         {items.map((item) => (
           <AccordionItem key={item.id} value={item.id}>
-            <AccordionTrigger className="text-[15px] font-medium">{item.question}</AccordionTrigger>
-            <AccordionContent className="text-muted-foreground max-w-xl text-sm leading-relaxed">
+            <AccordionTrigger className="py-5 text-[17px] font-medium">
+              {item.question}
+            </AccordionTrigger>
+            <AccordionContent className="text-muted-foreground max-w-[68ch] pb-6 text-[15.5px] leading-relaxed">
               {item.answer}
             </AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>
+
+      {seeAllHref && (
+        <p className="mt-6">
+          <Link
+            href={seeAllHref}
+            className="text-signal text-[14.5px] font-medium underline-offset-4 hover:underline"
+          >
+            See all FAQs →
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

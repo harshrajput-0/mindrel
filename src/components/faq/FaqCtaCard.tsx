@@ -10,10 +10,10 @@ interface FaqCtaCardProps {
 
 export function FaqCtaCard({ title, description, actionLabel, actionHref }: FaqCtaCardProps) {
   return (
-    <div className="border-border bg-muted/40 mt-10 rounded-[10px] border p-6 text-center">
-      <div className="mb-1.5 text-[14.5px] font-semibold">{title}</div>
-      <p className="text-muted-foreground mb-3.5 text-[13.5px]">{description}</p>
-      <Button asChild size="sm">
+    <div className="border-border bg-card rounded-3xl border p-7 shadow-sm">
+      <div className="font-heading mb-1.5 text-lg font-semibold">{title}</div>
+      <p className="text-muted-foreground mb-5 text-[15px] leading-relaxed">{description}</p>
+      <Button asChild className="h-11 rounded-xl px-6">
         <Link href={actionHref}>{actionLabel}</Link>
       </Button>
     </div>

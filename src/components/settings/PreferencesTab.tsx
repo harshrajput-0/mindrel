@@ -8,10 +8,14 @@ import { ReadAloudSettings } from "./ReadAloudSettings";
 import { VoiceSettings } from "./VoiceSettings";
 import type { Theme } from "@/hooks/useTheme";
 import type { Density } from "@/lib/types";
+import type { ColorThemeId } from "@/themes";
+import { ThemePicker } from "./ThemePicker";
 
 interface PreferencesTabProps {
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
+  colorTheme: ColorThemeId;
+  onColorThemeChange: (id: ColorThemeId) => void;
   density: Density;
   onDensityChange: (density: Density) => void;
   accent: string;
@@ -21,15 +25,17 @@ interface PreferencesTabProps {
 export function PreferencesTab({
   theme,
   onThemeChange,
+  colorTheme,
+  onColorThemeChange,
   density,
   onDensityChange,
   accent,
   onAccentChange,
 }: PreferencesTabProps) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6 py-4">
       <div>
-        <p className="text-sub mb-2.5 text-[12.5px]">Theme</p>
+        <p className="text-sub mb-2 text-[12.5px]">Mode</p>
         <div className="flex gap-2">
           <Button
             type="button"
@@ -53,7 +59,12 @@ export function PreferencesTab({
       </div>
 
       <div>
-        <p className="text-sub mb-2.5 text-[12.5px]">Message spacing</p>
+        <p className="text-sub mb-2 text-[12.5px]">Color theme</p>
+        <ThemePicker value={colorTheme} mode={theme} onChange={onColorThemeChange} />
+      </div>
+
+      <div>
+        <p className="text-sub mb-2 text-[12.5px]">Message spacing</p>
         <div className="flex gap-2">
           <Button
             type="button"
@@ -75,8 +86,8 @@ export function PreferencesTab({
       </div>
 
       <div>
-        <p className="text-sub mb-2.5 text-[12.5px]">Accent color</p>
-        <div className="flex gap-2.5">
+        <p className="text-sub mb-2 text-[12.5px]">Accent color</p>
+        <div className="flex gap-2">
           {accentSwatches.map((color) => (
             <button
               key={color}
@@ -84,7 +95,7 @@ export function PreferencesTab({
               aria-label={color}
               onClick={() => onAccentChange(color)}
               className={cn(
-                "h-7 w-7 rounded-full border-2 transition-colors",
+                "h-6.5 w-6.5 rounded-full border-2 transition-colors",
                 color.toLowerCase() === accent.toLowerCase()
                   ? "border-foreground"
                   : "border-transparent",

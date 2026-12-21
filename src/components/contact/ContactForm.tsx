@@ -18,14 +18,18 @@ export function ContactForm({ onSubmit }: ContactFormProps) {
 
   if (submitted) {
     return (
-      <Alert className="basis-90">
+      <Alert className="border-border bg-card rounded-3xl p-8">
         <AlertDescription>{contactSuccessMessage}</AlertDescription>
       </Alert>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-1 basis-90 flex-col gap-3.5" noValidate>
+    <form
+      onSubmit={handleSubmit}
+      className="border-border bg-card flex flex-col gap-5 rounded-3xl border p-8 shadow-sm lg:p-10"
+      noValidate
+    >
       <div>
         <Label htmlFor="name" className="text-muted-foreground mb-1.5 block text-[12.5px]">
           Name
@@ -66,7 +70,9 @@ export function ContactForm({ onSubmit }: ContactFormProps) {
 
       {showError && <p className="text-destructive text-sm">{contactErrorMessage}</p>}
 
-      <Button type="submit">Send message</Button>
+      <Button type="submit" size="lg" className="h-12 rounded-xl text-[15px]">
+        Send message
+      </Button>
     </form>
   );
 }

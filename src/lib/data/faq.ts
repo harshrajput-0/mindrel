@@ -9,11 +9,18 @@ export const faqHero = {
 
 export const faqItems: FaqItem[] = [
   {
-    id: "free-plan",
-    question: "Is there a free plan?",
+    id: "free",
+    question: "Is it really free?",
     answer:
-      "Yes — the Free plan covers everyday chat with standard response speed and a daily message limit. Upgrade any time for more.",
+      "Yes — Mindrel is completely free to use. It runs on free-tier services, so you may notice occasional slowdowns at busy times.",
   },
+  // Paid plans are a future idea, so this answer is switched off for now:
+  // {
+  //   id: "free-plan",
+  //   question: "Is there a free plan?",
+  //   answer:
+  //     "Yes — the Free plan covers everyday chat with standard response speed and a daily message limit. Upgrade any time for more.",
+  // },
   {
     id: "own-files",
     question: "Can I use my own files and data?",
@@ -26,12 +33,13 @@ export const faqItems: FaqItem[] = [
     answer:
       "Conversations are private to your account unless you explicitly share a chat using a share link.",
   },
-  {
-    id: "cancel",
-    question: "Can I cancel anytime?",
-    answer:
-      "Yes, you can downgrade or cancel your plan at any time from Account settings — no long-term commitment.",
-  },
+  // Paid plans are a future idea, so this answer is switched off for now:
+  // {
+  //   id: "cancel",
+  //   question: "Can I cancel anytime?",
+  //   answer:
+  //     "Yes, you can downgrade or cancel your plan at any time from Account settings — no long-term commitment.",
+  // },
   {
     id: "free-tier-why",
     question: "Why does it run on free-tier services?",

@@ -47,12 +47,16 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Chips and badges: a theme with sharp corners gets square chips */
+  --radius-pill: calc(var(--radius) * 8);
 
   /* EXTRA ADDED  */
   --color-sub: var(--sub);
   --color-surface: var(--surface);
   --color-panel: var(--panel);
   --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-signal-soft: var(--signal-soft);
 }
 
 /* The "default" theme. Other themes live in src/themes (see GUIDE.md there). */
@@ -96,7 +100,9 @@
   --surface: oklch(1 0 0);
   --panel: oklch(0.97 0 0);
   /* The one accent colour: focus rings, links and the dot at the end of the traced line */
-  --signal: oklch(0.48 0.17 272);
+  --signal: var(--ring);
+  --signal-foreground: var(--primary-foreground);
+  --signal-soft: color-mix(in oklab, var(--signal) 11%, transparent);
 }
 
 .dark,
@@ -118,7 +124,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.78 0.12 275);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -137,7 +143,7 @@
   --sub: oklch(0.65 0 0);
   --surface: oklch(0.16 0 0);
   --panel: oklch(0.14 0 0);
-  --signal: oklch(0.78 0.12 275);
+  --signal-soft: color-mix(in oklab, var(--signal) 14%, transparent);
 }
 
 @layer base {
@@ -147,10 +153,12 @@
 
   body {
     @apply bg-background text-foreground;
+    letter-spacing: var(--tracking-normal);
   }
 
   html {
     @apply font-sans;
+    scroll-padding-top: 6.5rem;
   }
 
   /* ---- Scrollbars everywhere: 5px, invisible until you hover, then a soft grey pill ---- */
@@ -224,6 +232,7 @@
 }
 
 @layer utilities {
+
   /* Hides the browser's default scrollbar (which shows up as a pale line
      against this dark theme) while keeping the element scrollable. */
   .scrollbar-hide {
@@ -239,7 +248,7 @@
 /* ---- Markdown replies (MarkdownMessage.tsx) ---- */
 
 /* Inline code like `useState` */
-.markdown :not(pre) > code {
+.markdown :not(pre)>code {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 12.5px;
   background: var(--muted);
@@ -436,6 +445,7 @@
 
 /* People who prefer less motion get a still mark */
 @media (prefers-reduced-motion: reduce) {
+
   .mk-comet,
   .mk-draw,
   .mk-seg {
@@ -444,7 +454,7 @@
 }
 
 /* Blinking cursor at the end of a reply that is still streaming */
-.markdown.streaming > :last-child::after {
+.markdown.streaming> :last-child::after {
   content: "";
   display: inline-block;
   width: 7px;
@@ -463,15 +473,15 @@
 
 /* A code block inside a list step lines up with the text column,
    not with the list item. (1.75rem = list padding + item padding) */
-.markdown li > .code-block {
+.markdown li>.code-block {
   margin-left: -1.75rem;
 }
 
-.markdown li li > .code-block {
+.markdown li li>.code-block {
   margin-left: -3.5rem;
 }
 
-.markdown li li li > .code-block {
+.markdown li li li>.code-block {
   margin-left: -5.25rem;
 }
 
@@ -496,12 +506,10 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 34% 30%,
-    color-mix(in srgb, var(--voice-accent) 20%, white) 0%,
-    color-mix(in srgb, var(--voice-accent) 55%, white) 38%,
-    color-mix(in srgb, var(--voice-accent) 85%, black) 100%
-  );
+  background: radial-gradient(circle at 34% 30%,
+      color-mix(in srgb, var(--voice-accent) 20%, white) 0%,
+      color-mix(in srgb, var(--voice-accent) 55%, white) 38%,
+      color-mix(in srgb, var(--voice-accent) 85%, black) 100%);
   box-shadow: 0 0 18px 4px color-mix(in srgb, var(--voice-accent) 45%, transparent);
   animation: vi-glow 2.2s ease-in-out infinite;
 }
@@ -511,6 +519,7 @@
 }
 
 @keyframes vi-glow {
+
   0%,
   100% {
     box-shadow: 0 0 14px 3px color-mix(in srgb, var(--voice-accent) 40%, transparent);
@@ -581,6 +590,7 @@
 }
 
 @keyframes vi-coreshrink {
+
   0%,
   100% {
     transform: scale(1);
@@ -608,6 +618,7 @@
 }
 
 @keyframes vi-breathe {
+
   0%,
   100% {
     transform: scale(1);
@@ -731,6 +742,7 @@
 
 /* People who asked their system for less motion get a still shape */
 @media (prefers-reduced-motion: reduce) {
+
   .vi-orb,
   .vi-rings .ring,
   .vi-rings .core,
@@ -797,4 +809,222 @@
 
 [data-slot="sidebar-wrapper"][data-resizing] * {
   cursor: col-resize !important;
+}
+
+
+/* ---------- Public pages (landing, docs): small looping animations ----------
+   Everything here is decoration, so it all stops for people who prefer less motion. */
+@keyframes lp-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes lp-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes lp-dot {
+
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes lp-row {
+
+  0%,
+  100% {
+    background: transparent;
+  }
+
+  12% {
+    background: var(--signal-soft);
+  }
+
+  26% {
+    background: transparent;
+  }
+}
+
+@keyframes lp-ring {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.55;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes lp-breathe {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes lp-state {
+
+  0%,
+  27% {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: var(--signal-foreground);
+  }
+
+  33%,
+  100% {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted-foreground);
+  }
+}
+
+@keyframes lp-text {
+
+  0%,
+  27% {
+    color: var(--foreground);
+  }
+
+  33%,
+  100% {
+    color: var(--muted-foreground);
+  }
+}
+
+@keyframes lp-wave {
+
+  0%,
+  100% {
+    height: 25%;
+  }
+
+  50% {
+    height: 100%;
+  }
+}
+
+@keyframes lp-cue {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@layer components {
+  .lp-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lp-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg,
+        transparent,
+        color-mix(in srgb, var(--foreground) 10%, transparent),
+        transparent);
+    animation: lp-shimmer 1.8s infinite;
+  }
+
+  .lp-shimmer-bar::after {
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+    animation-duration: 1.6s;
+  }
+
+  .lp-pulse {
+    animation: lp-pulse 1s infinite;
+  }
+
+  .lp-dot {
+    animation: lp-dot 1.3s ease-in-out infinite;
+  }
+
+  .lp-row {
+    animation: lp-row 4.5s ease-in-out infinite;
+  }
+
+  .lp-ring {
+    animation: lp-ring 2.4s ease-out infinite;
+  }
+
+  .lp-orb {
+    background: radial-gradient(circle at 34% 30%,
+        color-mix(in srgb, var(--signal) 25%, white) 0%,
+        color-mix(in srgb, var(--signal) 60%, white) 40%,
+        color-mix(in srgb, var(--signal) 90%, black) 100%);
+    box-shadow: 0 0 40px 10px var(--signal-soft);
+    animation: lp-breathe 2.4s ease-in-out infinite;
+  }
+
+  .lp-state {
+    animation: lp-state 4.5s infinite;
+  }
+
+  .lp-step {
+    animation: lp-text 5.4s ease-in-out infinite;
+  }
+
+  .lp-wave {
+    animation: lp-wave 1.1s ease-in-out infinite;
+  }
+
+  .lp-cue {
+    animation: lp-cue 1.8s ease-in-out infinite;
+  }
+
+  .lp-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: -2px;
+    background: var(--signal);
+    animation: mk-blink 1s steps(2) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+
+    .lp-shimmer::after,
+    .lp-pulse,
+    .lp-dot,
+    .lp-row,
+    .lp-ring,
+    .lp-orb,
+    .lp-state,
+    .lp-step,
+    .lp-wave,
+    .lp-cue,
+    .lp-cursor {
+      animation: none !important;
+    }
+  }
 }

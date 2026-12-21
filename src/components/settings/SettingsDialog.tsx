@@ -47,6 +47,8 @@ function TabPane({
       <PreferencesTab
         theme={settings.theme}
         onThemeChange={settings.setTheme}
+        colorTheme={settings.colorTheme}
+        onColorThemeChange={settings.setColorTheme}
         density={settings.density}
         onDensityChange={settings.setDensity}
         accent={settings.accent}

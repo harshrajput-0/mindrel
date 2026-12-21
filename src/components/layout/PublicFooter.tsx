@@ -1,22 +1,26 @@
 import Link from "next/link";
 import { Logo } from "@/components/icons/Logo";
 import { GithubIcon } from "@/components/icons/BrandIcons";
+import { Wrap } from "@/components/public/Wrap";
 
 const columns = [
   {
     title: "Product",
     links: [
-      { label: "Features", href: "#features" },
-      { label: "Pricing", href: "#pricing" },
-      { label: "Changelog", href: "/changelog" },
+      { label: "Features", href: "/#features" },
+      { label: "How it works", href: "/#how-it-works" },
+      // Paid plans are a future idea. Bring the link back when there is a pricing section:
+      // { label: "Pricing", href: "/#pricing" },
+      { label: "Docs", href: "/docs" },
+      { label: "FAQ", href: "/faq" },
     ],
   },
   {
     title: "Company",
     links: [
       { label: "About", href: "/about" },
-      { label: "Blog", href: "/blog" },
-      { label: "Careers", href: "/careers" },
+      { label: "Developer", href: "/developer" },
+      { label: "Contact", href: "/contact" },
     ],
   },
   {
@@ -30,25 +34,25 @@ const columns = [
 
 export function PublicFooter() {
   return (
-    <footer className="border-border bg-background my-auto border-t">
-      <div className="mx-auto max-w-full px-4 py-10 sm:px-6">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 sm:grid-cols-4">
-          <div className="col-span-2 sm:col-span-1">
-            <Logo />
-            <p className="text-muted-foreground mt-2 max-w-[20ch] text-sm">
+    <footer className="border-border bg-background border-t pt-16 pb-10">
+      <Wrap>
+        <div className="grid grid-cols-2 gap-10 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
+          <div className="col-span-2 lg:col-span-1">
+            <Logo textClassName="text-lg" />
+            <p className="text-muted-foreground mt-2.5 max-w-[26ch] text-sm">
               Learn and build together.
             </p>
           </div>
 
           {columns.map((col) => (
             <div key={col.title}>
-              <h3 className="text-foreground text-sm font-medium">{col.title}</h3>
-              <ul className="mt-3 flex flex-col gap-2">
+              <h3 className="text-foreground mb-3.5 text-[13.5px] font-semibold">{col.title}</h3>
+              <ul className="flex flex-col">
                 {col.links.map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-muted-foreground hover:text-foreground text-sm"
+                      className="text-muted-foreground hover:text-foreground block py-1.5 text-sm"
                     >
                       {link.label}
                     </Link>
@@ -59,19 +63,19 @@ export function PublicFooter() {
           ))}
         </div>
 
-        <div className="border-border mt-10 flex flex-col-reverse items-center justify-between gap-4 border-t pt-6 sm:flex-row">
-          <p className="text-muted-foreground text-xs">© 2026 Mindrel. All rights reserved.</p>
+        <div className="border-border text-muted-foreground mt-14 flex flex-wrap items-center justify-between gap-3.5 border-t pt-7 text-[13px]">
+          <p>© 2026 Mindrel. All rights reserved.</p>
           <Link
-            href="https://github.com"
+            href="https://github.com/harshrajput-0"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub"
-            className="text-muted-foreground hover:text-foreground"
+            className="hover:text-foreground"
           >
             <GithubIcon className="h-5 w-5" />
           </Link>
         </div>
-      </div>
+      </Wrap>
     </footer>
   );
 }
