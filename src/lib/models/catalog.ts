@@ -35,7 +35,8 @@ export const MODELS = {
     label: "Gemini Flash Lite",
     provider: "gemini",
     model: "gemini-flash-lite-latest",
-    tasks: ["chat", "coding"],
+    // Chat only: it is small and fast, so it is not offered as a coding model
+    tasks: ["chat"],
     inputs: MEDIA_FILES,
   },
   // Gemini free models for chat (text, image, video, audio, PDF) and coding.
@@ -102,7 +103,7 @@ export type ModelId = keyof typeof MODELS;
 // Select default models for chat and coding
 export const DEFAULT_MODEL_ID: ModelId = "gemini-flash-lite";
 export const DEFAULT_CHAT_MODEL_ID: ModelId = DEFAULT_MODEL_ID;
-export const DEFAULT_CODING_MODEL_ID: ModelId = DEFAULT_MODEL_ID;
+export const DEFAULT_CODING_MODEL_ID: ModelId = "gpt-oss-120b";
 
 export const MODEL_OPTIONS = Object.entries(MODELS).map(([id, m]) => ({
   id: id as ModelId,

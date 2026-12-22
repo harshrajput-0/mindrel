@@ -1,0 +1,82 @@
+/* Mulberry: light + dark. Selector: [data-theme="mulberry"] */
+[data-theme="mulberry"] {
+  --background: oklch(0.99 0.003 265);
+  --foreground: oklch(0.21 0.03 265);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.03 265);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.03 265);
+  --primary: #891c5a;
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.955 0.012 265);
+  --secondary-foreground: oklch(0.28 0.05 270);
+  --muted: oklch(0.965 0.008 265);
+  --muted-foreground: oklch(0.51 0.03 265);
+  --accent: oklch(0.945 0.02 340);
+  --accent-foreground: #24131f;
+  --border: oklch(0.91 0.012 265);
+  --input: oklch(0.91 0.012 265);
+  --ring: #891c5a;
+  --sidebar: oklch(0.975 0.007 265);
+  --sidebar-foreground: oklch(0.21 0.03 265);
+  --sidebar-primary: #891c5a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: oklch(0.945 0.02 340);
+  --sidebar-accent-foreground: #24131f;
+  --sidebar-border: oklch(0.91 0.012 265);
+  --sidebar-ring: #891c5a;
+  --destructive: #b42318;
+  --chart-1: color-mix(in oklab, #891c5a 100%, #5d4556);
+  --chart-2: color-mix(in oklab, #891c5a 82%, #5d4556);
+  --chart-3: color-mix(in oklab, #891c5a 64%, #5d4556);
+  --chart-4: color-mix(in oklab, #891c5a 46%, #5d4556);
+  --chart-5: color-mix(in oklab, #891c5a 28%, #5d4556);
+  --radius: 0.5rem;
+
+  /* Mindrel extras */
+  --sub: var(--muted-foreground);
+  --surface: var(--card);
+  --panel: var(--muted);
+  --signal: var(--primary);
+}
+
+[data-theme="mulberry"].dark {
+  --background: #160f14;
+  --foreground: #f3e8ef;
+  --card: #21171e;
+  --card-foreground: #f3e8ef;
+  --popover: #21171e;
+  --popover-foreground: #f3e8ef;
+  --primary: #f08cc0;
+  --primary-foreground: #330a20;
+  --secondary: #2d2029;
+  --secondary-foreground: #f3e8ef;
+  --muted: #2d2029;
+  --muted-foreground: #bfa5b7;
+  --accent: #43253a;
+  --accent-foreground: #f3e8ef;
+  --border: #3e2d39;
+  --input: #533c4c;
+  --ring: #f08cc0;
+  --sidebar: #1b1318;
+  --sidebar-foreground: #f3e8ef;
+  --sidebar-primary: #f08cc0;
+  --sidebar-primary-foreground: #330a20;
+  --sidebar-accent: #43253a;
+  --sidebar-accent-foreground: #f3e8ef;
+  --sidebar-border: #3e2d39;
+  --sidebar-ring: #f08cc0;
+  --destructive: #ff7b72;
+  --chart-1: color-mix(in oklab, #f08cc0 100%, #bfa5b7);
+  --chart-2: color-mix(in oklab, #f08cc0 82%, #bfa5b7);
+  --chart-3: color-mix(in oklab, #f08cc0 64%, #bfa5b7);
+  --chart-4: color-mix(in oklab, #f08cc0 46%, #bfa5b7);
+  --chart-5: color-mix(in oklab, #f08cc0 28%, #bfa5b7);
+  --radius: 0.5rem;
+
+  /* Mindrel extras */
+  --sub: var(--muted-foreground);
+  --surface: var(--card);
+  --panel: var(--muted);
+  --signal: var(--primary);
+}

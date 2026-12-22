@@ -14,7 +14,7 @@ export function VoiceSettings() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="text-sub mb-2 text-[12.5px]">Voice indicator (live conversation)</p>
+        {/* <p className="text-sub mb-2 text-[12.5px]">Voice indicator (live conversation)</p> */}
         <div className="grid grid-cols-4 gap-2">
           {VOICE_INDICATORS.map((item) => (
             <button
@@ -29,7 +29,7 @@ export function VoiceSettings() {
                   : "border-input hover:bg-muted/50",
               )}
             >
-              <span className="flex h-[68px] w-full items-center justify-center overflow-hidden">
+              <span className="flex h-17 w-full items-center justify-center overflow-hidden">
                 <span className="vi-preview inline-block scale-[0.7]">
                   <VoiceIndicator kind={item.id} state="listening" />
                 </span>
@@ -42,8 +42,8 @@ export function VoiceSettings() {
       </div>
 
       <div>
-        <p className="text-sub mb-2 text-[12.5px]">Voice input (mic button)</p>
-        <div className="flex items-center justify-between gap-4">
+        {/* <p className="text-sub mb-2 text-[12.5px]">Voice input (mic button)</p> */}
+        <div className="mt-3 flex items-center justify-between gap-4">
           <div>
             <p className="text-foreground text-sm">Send dictation as audio</p>
             <p className="text-sub text-xs">

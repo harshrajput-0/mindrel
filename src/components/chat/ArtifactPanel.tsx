@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { X, Download, TriangleAlert } from "lucide-react";
+import { useRef, useState } from "react";
+import { X, Download, TriangleAlert, MessageSquare, Maximize2, Eye, Code } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ChatArtifact } from "@/lib/types";
 import { HybridPreview } from "./HybridPreview";
 import { InstantPreview } from "./InstantPreview";
 import { BackendCard } from "./BackendCard";
+import { CodeView } from "./CodeView";
+import { PANEL_MIN_PX, CHAT_MIN_PX, PANEL_SNAP_PX } from "@/lib/constants";
 
 interface ArtifactPanelProps {
   artifact: ChatArtifact;
@@ -33,16 +35,73 @@ export function ArtifactPanel({
     initialFile && filePaths.includes(initialFile) ? initialFile : (filePaths[0] ?? ""),
   );
 
+  // To extend the artifact
+  const asideRef = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  const showChat = () => {
+    setExpanded(false);
+    setWidth(null); // 50/50
+  };
+
+  const onDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const row = asideRef.current?.parentElement; // chat + panel row (the sidebar is outside it)
+    if (!row) return;
+
+    const rect = row.getBoundingClientRect();
+    const chatWidth = e.clientX - rect.left; // how wide the chat would be at the mouse position
+    const panelWidth = rect.right - e.clientX;
+
+    if (chatWidth < CHAT_MIN_PX - PANEL_SNAP_PX) {
+      setExpanded(true); // pushed past the minimum: snap to full width
+      return;
+    }
+    setExpanded(false);
+    // Between the snap point and the minimum, the chat stays at its minimum width
+    setWidth(Math.max(Math.min(panelWidth, rect.width - CHAT_MIN_PX), PANEL_MIN_PX));
+  };
+
+  const panelWidth = expanded ? "100%" : width ? `${width}px` : "50%";
+
   return (
-    <aside className="bg-background md:border-border fixed inset-0 z-50 flex flex-col md:sticky md:top-13 md:z-auto md:h-[calc(100svh-3.25rem)] md:w-1/2 md:max-w-3xl md:self-start md:border-l">
+    <aside
+      ref={asideRef}
+      style={
+        {
+          "--panel-w": panelWidth,
+          "--panel-max": expanded ? "100%" : `calc(100% - ${CHAT_MIN_PX}px)`,
+        } as React.CSSProperties
+      }
+      className="bg-background md:border-border fixed inset-0 z-50 flex flex-col md:relative md:inset-auto md:z-auto md:h-full md:w-(--panel-w) md:max-w-(--panel-max) md:shrink-0 md:border-l"
+    >
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize panel"
+        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerMove={onDrag}
+        onDoubleClick={showChat}
+        className="hover:bg-primary/30 active:bg-primary/40 absolute inset-y-0 left-0 z-10 hidden w-1.5 cursor-col-resize touch-none transition-colors md:block"
+      />
       <Tabs defaultValue={initialFile ? "code" : "preview"} className="min-h-0 flex-1 gap-0">
-        {/* Top bar */}Tabs
+        {/* Top bar */}
         <div className="border-border flex h-13 shrink-0 items-center gap-2 border-b px-3">
           <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close panel">
             <X />
           </Button>
           <p className="min-w-0 flex-1 truncate text-sm font-medium">{artifact.title}</p>
           {/* The server only allows the zip for runs you own, old runs have no owner */}
+          <TabsList>
+            <TabsTrigger value="preview" aria-label="Preview" title="Preview">
+              <Eye />
+            </TabsTrigger>
+            <TabsTrigger value="code" aria-label="Code" title="Code">
+              <Code />
+            </TabsTrigger>
+          </TabsList>
+
           {artifact.canManage && filePaths.length > 0 && (
             <Button variant="outline" size="sm" asChild>
               <a href={`/api/runs/${artifact.runId}/zip`} download>
@@ -51,10 +110,16 @@ export function ArtifactPanel({
               </a>
             </Button>
           )}
-          <TabsList>
-            <TabsTrigger value="preview">Preview</TabsTrigger>
-            <TabsTrigger value="code">Code</TabsTrigger>
-          </TabsList>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={expanded ? showChat : () => setExpanded(true)}
+            className="hidden md:inline-flex"
+          >
+            {expanded ? <MessageSquare className="mr-2" /> : <Maximize2 className="mr-2" />}
+            {expanded ? "Show chat" : "Expand"}
+          </Button>
         </div>
         {/* A build that stopped early: the files so far are here, the preview may not work yet */}
         {artifact.incomplete && (
@@ -107,9 +172,7 @@ export function ArtifactPanel({
                   </button>
                 ))}
               </div>
-              <pre className="min-w-0 flex-1 overflow-auto p-3 font-mono text-xs leading-6">
-                {artifact.files[selectedFile]}
-              </pre>
+              <CodeView code={artifact.files[selectedFile]} path={selectedFile} />
             </>
           )}
         </TabsContent>

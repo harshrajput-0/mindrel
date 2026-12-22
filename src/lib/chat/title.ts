@@ -1,6 +1,6 @@
 export function makeTitle(text: string): string {
   const clean = text
-    .replace(/^\/(build|research)\s+/i, "")
+    .replace(/^\s*\/(build|research)\b\s*/i, "")
     .replace(/\s+/g, " ")
     .trim();
   if (!clean) return "New chat";

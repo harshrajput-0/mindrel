@@ -1,11 +1,11 @@
 // src/app/api/account/avatar/route.ts
-import { getOrCreateOwner } from "@/lib/db/owner";
+import { getOwnerId } from "@/lib/db/owner";
 import { uploadToCloudinary, cloudinaryUrl } from "@/lib/storage";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // keep in sync with useSettings.ts
 
 export async function POST(req: Request) {
-  const { ownerId } = await getOrCreateOwner();
+  const ownerId = await getOwnerId();
   if (!ownerId) return Response.json({ error: "Not signed in" }, { status: 401 });
 
   const form = await req.formData();

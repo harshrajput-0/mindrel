@@ -1,31 +1,73 @@
+import type { Metadata } from "next";
 import { PageHero } from "@/components/landing/Hero";
+import { HeroPreview } from "@/components/landing/HeroPreview";
 import { FeatureGrid } from "@/components/landing/FeatureGrid";
+import { FeatureCards } from "@/components/landing/FeatureCards";
 import { FaqAccordion } from "@/components/landing/FaqAccordion";
-// import { FaqAccordion } from "@/components/faq-accordion";
-import { landingFeatures, landingHero, landingFaqPreview } from "@/lib/data";
+import { CtaBanner } from "@/components/about/Banner";
+import { Wrap } from "@/components/public/Wrap";
+import {
+  landingHero,
+  landingFeaturesHead,
+  landingFeatures,
+  landingFaqHead,
+  landingFaqPreview,
+  landingCta,
+} from "@/lib/data";
+
+export const metadata: Metadata = {
+  title: { absolute: "Mindrel · Chat, build, research and talk" },
+  description:
+    "A free AI assistant that chats, researches the web, talks with you out loud and builds real apps.",
+};
 
 export default function LandingPage() {
   return (
     <>
       <PageHero
         size="lg"
+        eyebrow={landingHero.eyebrow}
         title={landingHero.title}
         description={landingHero.description}
         actions={landingHero.actions}
+        note={landingHero.note}
       />
 
-      <FeatureGrid features={landingFeatures} />
+      <HeroPreview />
 
-      {/* <FeatureGrid features={landingFeatures} /> */}
+      <FeatureGrid
+        eyebrow={landingFeaturesHead.eyebrow}
+        title={landingFeaturesHead.title}
+        description={landingFeaturesHead.description}
+        features={landingFeatures}
+      />
 
-      <section className="px-6 py-16">
-        <h2 className="mb-2.5 text-center text-2xl font-semibold tracking-tight">
-          Frequently asked questions
-        </h2>
-        <div className="mt-8">
-          <FaqAccordion items={landingFaqPreview} defaultOpenId="free-plan" seeAllHref="/faq" />
-        </div>
+      <FeatureCards />
+
+      <section className="pt-28 lg:pt-36">
+        <Wrap>
+          <div className="grid items-start gap-10 lg:grid-cols-[5fr_7fr] lg:gap-20">
+            <div>
+              <p className="text-signal mb-3.5 text-[13px] font-semibold tracking-[0.08em] uppercase">
+                {landingFaqHead.eyebrow}
+              </p>
+              <h2 className="font-heading text-[clamp(1.75rem,2.6vw,2.5rem)] font-semibold">
+                {landingFaqHead.title}
+              </h2>
+            </div>
+            <FaqAccordion items={landingFaqPreview} defaultOpenId="free" seeAllHref="/faq" />
+          </div>
+        </Wrap>
       </section>
+
+      <CtaBanner
+        title={landingCta.title}
+        description={landingCta.description}
+        actionLabel={landingCta.actionLabel}
+        actionHref={landingCta.actionHref}
+        secondaryLabel={landingCta.secondaryLabel}
+        secondaryHref={landingCta.secondaryHref}
+      />
     </>
   );
 }

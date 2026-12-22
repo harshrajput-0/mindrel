@@ -4,16 +4,18 @@ import type { ChangeEvent, ReactNode } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { authInputClass } from "@/components/auth/styles";
 
 interface PasswordFieldProps {
   id: string;
   label: string;
   placeholder?: string;
+  autoComplete?: "current-password" | "new-password";
   value: string;
   visible: boolean;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onToggleVisibility: () => void;
-  /** Optional element rendered to the right of the label, e.g. "Forgot password?" */
+  /** Optional element on the right of the label, e.g. "Forgot password?" */
   trailingSlot?: ReactNode;
 }
 
@@ -21,6 +23,7 @@ export function PasswordField({
   id,
   label,
   placeholder = "••••••••",
+  autoComplete,
   value,
   visible,
   onChange,
@@ -29,8 +32,8 @@ export function PasswordField({
 }: PasswordFieldProps) {
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between">
-        <Label htmlFor={id} className="text-sub text-[12.5px] font-normal">
+      <div className="mb-1.5 flex items-baseline justify-between">
+        <Label htmlFor={id} className="text-[13.5px] font-medium">
           {label}
         </Label>
         {trailingSlot}
@@ -40,17 +43,22 @@ export function PasswordField({
           id={id}
           type={visible ? "text" : "password"}
           placeholder={placeholder}
+          autoComplete={autoComplete}
           value={value}
           onChange={onChange}
-          className="h-auto rounded-lg py-2.5 pr-9 text-sm"
+          className={`${authInputClass} pr-12`}
         />
         <button
           type="button"
           onClick={onToggleVisibility}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="text-sub absolute top-1/2 right-2 -translate-y-1/2 p-1"
+          className="text-sub hover:text-foreground absolute top-1 right-1 flex h-9 w-9 items-center justify-center rounded-lg"
         >
-          {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          {visible ? (
+            <EyeOff className="h-[18px] w-[18px]" />
+          ) : (
+            <Eye className="h-[18px] w-[18px]" />
+          )}
         </button>
       </div>
     </div>

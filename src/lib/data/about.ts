@@ -32,5 +32,5 @@ export const aboutCta = {
   title: "Want to try it?",
   description: "It's free to use — jump in and start a conversation, no setup required.",
   actionLabel: "Open the app",
-  actionHref: "/app",
+  actionHref: "/chat",
 };

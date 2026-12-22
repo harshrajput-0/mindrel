@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Chat", robots: { index: false } };
 
 export default function Page() {
   // cacheComponents: connection() makes this dynamic, so it must be behind

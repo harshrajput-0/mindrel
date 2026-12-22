@@ -5,6 +5,7 @@ import { MobileSidebarTrigger } from "../layout/MobileSidebarTrigger";
 import { useTRPC } from "@/trpc/client";
 import { FilesPopover } from "./FilesPopover";
 import { ShareDialog } from "./ShareDialog";
+import { ThemeToggle } from "../layout/ThemeToggle";
 
 export function AppHeader({
   chatId,
@@ -27,6 +28,7 @@ export function AppHeader({
         </h1>
       </div>
       <div className="flex gap-2">
+        <ThemeToggle className="md:hidden" />
         <FilesPopover chatId={chatId} disabled={!saved} onOpenFile={onOpenFile} />
         <ShareDialog chatId={chatId} shareToken={meta?.shareToken ?? null} disabled={!saved} />
       </div>

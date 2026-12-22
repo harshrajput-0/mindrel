@@ -3,6 +3,8 @@ export * from "./about";
 export * from "./auth";
 export * from "./contact";
 export * from "./developer";
+export * from "./errors";
 export * from "./faq";
 export * from "./landing";
 export * from "./settings";
+export * from "./legal";

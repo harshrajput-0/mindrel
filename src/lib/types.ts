@@ -39,6 +39,14 @@ export interface InfoCard {
   body: string;
 }
 
+export interface DeveloperProfile {
+  initial: string;
+  name: string;
+  role: string;
+  chips: string[];
+  links: { label: string; href: string }[];
+}
+
 export interface ContactChannel {
   label: string;
   value: string;
@@ -55,7 +63,7 @@ export interface NotifPrefs {
 }
 
 export interface SettingsTabDef {
-  id: "general" | "notifications" | "preferences" | "account";
+  id: "account" | "appearance";
   label: string;
 }
 

@@ -38,9 +38,9 @@ export function GeneralTab({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="flex flex-col gap-4 py-4">
+    <div className="flex flex-col gap-6">
       <div>
-        <Label className="text-sub mb-1.5 block text-[12.5px] font-normal">Avatar</Label>
+        <Label className="text-sub mb-2 block text-[12.5px] font-normal">Avatar</Label>
         <div className="flex items-center gap-3">
           <Avatar size="lg">
             {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
@@ -82,7 +82,7 @@ export function GeneralTab({
       </div>
 
       <div>
-        <Label htmlFor="settings-name" className="text-sub mb-1.5 block text-[12.5px] font-normal">
+        <Label htmlFor="settings-name" className="text-sub mb-2 block text-[12.5px] font-normal">
           Display name
         </Label>
         <Input
@@ -95,14 +95,14 @@ export function GeneralTab({
         {nameError && <p className="text-destructive mt-1 text-[12.5px]">{nameError}</p>}
       </div>
 
-      <div>
-        <Label className="text-sub mb-1.5 block text-[12.5px] font-normal">Language</Label>
+      {/* <div>
+        <Label className="text-sub mb-2 block text-[12.5px] font-normal">Language</Label>
         <div className="border-border bg-card text-foreground rounded-lg border px-3 py-2.5 text-sm">
           English (US)
         </div>
-      </div>
+      </div> */}
 
-      <div className="border-border flex items-center justify-between gap-4 border-t pt-4">
+      <div className="border-border flex items-center justify-between gap-4 border-t pt-6">
         <div>
           <Label htmlFor="settings-live-sandbox" className="text-foreground text-sm font-normal">
             Live sandbox

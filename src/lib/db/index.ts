@@ -8,3 +8,4 @@ export * from "./owner";
 export * from "./continue-run";
 export * from "./chat-save";
 export * from "./chat-messages";
+export * from "./delete-owner-data";

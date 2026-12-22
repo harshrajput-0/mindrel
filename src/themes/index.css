@@ -1,0 +1,11 @@
+/* One @import per theme. See GUIDE.md ("Adding a theme"). */
+@import "./notebook.css";
+@import "./perpetuity.css";
+@import "./clean-slate.css";
+@import "./cosmic-night.css";
+@import "./amber-minimal.css";
+@import "./ocean-breeze.css";
+@import "./graphite.css";
+@import "./blueprint.css";
+@import "./evergreen.css";
+@import "./mulberry.css";

@@ -1,8 +1,20 @@
+import type { Metadata } from "next";
 import { DeveloperHero } from "@/components/developer/DeveloperHero";
 import { ProseSection } from "@/components/developer/ProseSection";
 import { InfoCardGrid } from "@/components/about/InfoCardGrid";
 import { CtaBanner } from "@/components/about/Banner";
-import { developerHero, developerWhy, developerStack, developerCta } from "@/lib/data";
+import {
+  developerHero,
+  developerProfile,
+  developerWhy,
+  developerStack,
+  developerCta,
+} from "@/lib/data";
+
+export const metadata: Metadata = {
+  title: "Developer",
+  description: "Meet Harsh, the developer who builds Mindrel.",
+};
 
 export default function DeveloperPage() {
   return (
@@ -11,13 +23,19 @@ export default function DeveloperPage() {
         eyebrow={developerHero.eyebrow}
         title={developerHero.title}
         description={developerHero.description}
+        profile={developerProfile}
       />
 
-      <ProseSection title={developerWhy.title} paragraphs={developerWhy.paragraphs} />
+      <ProseSection
+        eyebrow="The why"
+        title={developerWhy.title}
+        paragraphs={developerWhy.paragraphs}
+      />
 
-      <InfoCardGrid title="How it's put together" cards={developerStack} />
+      <InfoCardGrid eyebrow="The how" title="How it's put together" cards={developerStack} />
 
       <CtaBanner
+        title="Say hello"
         description={developerCta.description}
         actionLabel={developerCta.actionLabel}
         actionHref={developerCta.actionHref}

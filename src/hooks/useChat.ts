@@ -3,7 +3,13 @@ import type { ChatMessage, ChatAttachment } from "@/lib/types";
 import { useTRPC } from "@/trpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_CHAT_MODEL_ID, DEFAULT_CODING_MODEL_ID, ModelId } from "@/lib/models";
-import { readChatEvents, uploadAttachment, isVoiceMessage, parseResearchCommand } from "@/lib/chat";
+import {
+  readChatEvents,
+  uploadAttachment,
+  isVoiceMessage,
+  parseResearchCommand,
+  makeTitle,
+} from "@/lib/chat";
 import { GIVE_UP_AFTER_MS, LIVE_GIVE_UP_AFTER_MS, POLL_EVERY_MS } from "@/lib/constants";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -565,7 +571,7 @@ export function useChat({
             current.runId = event.runId;
             refreshChatLists(); // Before sending
             updateMessage(replyId, { kind: "build", steps: [], modelId: codingModelId });
-            current.title = text.length > 40 ? `${text.slice(0, 40)}...` : text;
+            current.title = makeTitle(text); // drops the "/build", same as after a reload
             await waitForBuild(current, event.runId, current.title);
             return;
           }

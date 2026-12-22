@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { inngest } from "@/inngest/client";
-import { prisma, getOrCreateOwner, saveExchange } from "@/lib/db";
+import { prisma, getOwnerId, saveExchange } from "@/lib/db";
 import { isModelId, supportsTask, findFileProblem } from "@/lib/models";
 import {
   GEMINI_FILE_PREFIX,
@@ -55,6 +55,9 @@ const bodySchema = z.object({
 // The browser sends the conversation. We answer with a stream of events
 // (Server-Sent Events): first the mode, then thoughts and text as they arrive.
 export async function POST(req: Request) {
+  const ownerId = await getOwnerId();
+  if (!ownerId) return Response.json({ error: "Please log in." }, { status: 401 });
+
   const parsed = bodySchema.safeParse(await req.json());
   if (!parsed.success) {
     return Response.json({ error: "Bad request" }, { status: 400 });
@@ -90,9 +93,6 @@ export async function POST(req: Request) {
       if (problem) return Response.json({ error: problem }, { status: 400 });
     }
   }
-
-  // Who is this? (an anonymous browser id; a new cookie is sent below if there was none)
-  const { ownerId, setCookie } = await getOrCreateOwner();
 
   // The chat id comes from the URL. If that chat already exists it must be yours.
   // (A chat that does not exist yet is fine: it is created when the first reply is saved.)
@@ -319,7 +319,6 @@ export async function POST(req: Request) {
     "Content-Type": "text/event-stream; charset=utf-8",
     "Cache-Control": "no-cache, no-transform",
   });
-  if (setCookie) headers.append("Set-Cookie", setCookie);
 
   return new Response(stream, { headers });
 }

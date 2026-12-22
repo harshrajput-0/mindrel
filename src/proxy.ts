@@ -11,26 +11,20 @@ export function proxy(request: NextRequest) {
   }
 
   const hasSession = Boolean(getSessionCookie(request));
+  const isAuthPage = pathname === "/login" || pathname === "/register";
 
-  if (hasSession && (pathname === "/login" || pathname === "/register")) {
+  // A dead cookie is removed by /api/session-expired, so no exception is needed here
+  if (hasSession && isAuthPage) {
     return NextResponse.redirect(new URL("/chat", request.url));
   }
 
-  // TODO (UNCOMMENT): REDIRECT TO LOGIN IF NOT LOGGED IN
-  // if (!hasSession && pathname.startsWith("/chat")) {
-  //   return NextResponse.redirect(new URL("/login", request.url));
-  // }
+  if (!hasSession && pathname.startsWith("/chat")) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: [
-    "/login",
-    "/register",
-    "/test/:path*",
-    "/api/testing/:path*",
-    // TODO (UNCOMMENT): REDIRECT TO LOGIN IF NOT LOGGED IN
-    // "/chat/:path*",
-  ],
+  matcher: ["/login", "/register", "/chat/:path*", "/test/:path*", "/api/testing/:path*"],
 };

@@ -5,27 +5,26 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useContactForm, type ContactFormValues } from "@/hooks/useContactForm";
-import { contactErrorMessage, contactSuccessMessage } from "@/lib/data";
+import { useContactForm } from "@/hooks/useContactForm";
+import { contactSuccessMessage } from "@/lib/data";
 
-interface ContactFormProps {
-  /** Called with the validated values on successful submit — wire up your API call here. */
-  onSubmit?: (values: ContactFormValues) => void;
-}
-
-export function ContactForm({ onSubmit }: ContactFormProps) {
-  const { values, showError, submitted, updateField, handleSubmit } = useContactForm(onSubmit);
+export function ContactForm() {
+  const { values, error, sending, submitted, updateField, handleSubmit } = useContactForm();
 
   if (submitted) {
     return (
-      <Alert className="basis-90">
+      <Alert className="border-border bg-card rounded-3xl p-8">
         <AlertDescription>{contactSuccessMessage}</AlertDescription>
       </Alert>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-1 basis-90 flex-col gap-3.5" noValidate>
+    <form
+      onSubmit={handleSubmit}
+      className="border-border bg-card flex flex-col gap-5 rounded-3xl border p-8 shadow-sm lg:p-10"
+      noValidate
+    >
       <div>
         <Label htmlFor="name" className="text-muted-foreground mb-1.5 block text-[12.5px]">
           Name
@@ -64,9 +63,15 @@ export function ContactForm({ onSubmit }: ContactFormProps) {
         />
       </div>
 
-      {showError && <p className="text-destructive text-sm">{contactErrorMessage}</p>}
+      {error && (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      )}
 
-      <Button type="submit">Send message</Button>
+      <Button type="submit" disabled={sending} size="lg" className="h-12 rounded-xl text-[15px]">
+        {sending ? "Sending…" : "Send message"}
+      </Button>
     </form>
   );
 }

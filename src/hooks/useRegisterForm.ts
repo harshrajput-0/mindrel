@@ -3,6 +3,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { FormStatus } from "@/lib/types";
 import { authClient } from "@/lib/auth/auth-client";
+import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, VERIFY_EMAIL_PATH } from "@/lib/constants";
 
 export interface RegisterFormValues {
   name: string;
@@ -11,9 +12,6 @@ export interface RegisterFormValues {
 }
 
 const initialValues: RegisterFormValues = { name: "", email: "", password: "" };
-
-// Keep in sync with minPasswordLength in src/lib/auth/auth.ts
-const MIN_PASSWORD_LENGTH = 8;
 
 export function useRegisterForm(onSubmit?: (values: RegisterFormValues) => void) {
   const [values, setValues] = useState<RegisterFormValues>(initialValues);
@@ -55,7 +53,7 @@ export function useRegisterForm(onSubmit?: (values: RegisterFormValues) => void)
       name: values.name.trim(),
       email: values.email.trim(),
       password: values.password,
-      callbackURL: "/chat",
+      callbackURL: VERIFY_EMAIL_PATH, // the verification link lands on /verify-email
     });
 
     if (error) {
@@ -83,11 +81,29 @@ export function useRegisterForm(onSubmit?: (values: RegisterFormValues) => void)
     }
   }
 
+  const passwordLengthOk =
+    values.password.length >= MIN_PASSWORD_LENGTH && values.password.length <= MAX_PASSWORD_LENGTH;
+
+  // The checklist shown under the password field
+  const passwordRules = [
+    { label: `${MIN_PASSWORD_LENGTH} to ${MAX_PASSWORD_LENGTH} characters`, met: passwordLengthOk },
+  ];
+
+  // Sends the verification link again. Returns an error message, or null if it worked.
+  async function resendVerification() {
+    const { error } = await authClient.sendVerificationEmail({
+      email: values.email.trim(),
+      callbackURL: VERIFY_EMAIL_PATH,
+    });
+    return error ? (error.message ?? "Could not send the email") : null;
+  }
+
   const canSubmit =
     values.name.trim() !== "" &&
     values.email.trim() !== "" &&
-    values.password.length >= MIN_PASSWORD_LENGTH &&
-    status !== "submitting";
+    passwordLengthOk &&
+    status !== "submitting" &&
+    status !== "success";
 
   return {
     values,
@@ -95,9 +111,11 @@ export function useRegisterForm(onSubmit?: (values: RegisterFormValues) => void)
     status,
     error,
     canSubmit,
+    passwordRules,
     updateField,
     toggleShowPassword,
     handleSubmit,
     signUpWithGoogle,
+    resendVerification,
   };
 }

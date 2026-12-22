@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { getOwnerId } from "@/lib/db/owner";
 
 // A live conversation connects from the BROWSER straight to Gemini (a WebSocket cannot
 // run through this kind of server). The browser must not get your API key, so it gets
@@ -17,6 +18,10 @@ function tooMany(address: string): boolean {
 }
 
 export async function POST(req: Request) {
+  if (!(await getOwnerId())) {
+    return Response.json({ error: "Please log in." }, { status: 401 });
+  }
+
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
     return Response.json({ error: "GEMINI_API_KEY is missing on the server." }, { status: 500 });

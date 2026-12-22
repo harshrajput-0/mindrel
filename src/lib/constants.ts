@@ -3,10 +3,37 @@
 
 const MINUTE = 60_000; // milliseconds
 
+// ---------- Contact and social links ----------
+export const CONTACT_EMAIL = "harshrajput.dev@proton.me";
+export const GITHUB_URL = "https://github.com/harshrajput-0";
+export const LINKEDIN_URL = "https://www.linkedin.com/in/harshrajput0426/";
+export const X_URL = "https://x.com/HarshRajpu0426";
+export const PORTFOLIO_URL = "https://harshrajput-0.vercel.app";
+
+// ---------- Layout: sidebar and artifact panel ----------
+export const SIDEBAR_MIN_PX = 240;
+export const SIDEBAR_MAX_PX = 480;
+export const SIDEBAR_DEFAULT_PX = 320; // keep equal to the --sidebar-width set in (chat)/layout.tsx
+export const SIDEBAR_WIDTH_KEY = "mindrel:sidebar-width"; // localStorage key
+
+export const PANEL_MIN_PX = 360; // smallest the artifact panel can be
+export const CHAT_MIN_PX = 430; // chat never gets narrower than this while dragging
+export const PANEL_SNAP_PX = 60; // drag this far past the chat minimum and the panel snaps to expanded
+
 // ---------- Better Auth ----------
 export const EXPIRES_IN = 60 * 60 * 24 * 7;
 export const UPDATE_AGE = 60 * 60 * 24;
 export const COOKIE_MAX_AGE = 60 * 60 * 24;
+
+// Password rules. Better Auth (src/lib/auth/auth.ts) and auth forms
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 40;
+
+// Where the verification link sends people (Better Auth adds ?error=... if the link is bad)
+export const VERIFY_EMAIL_PATH = "/verify-email";
+
+// How long the "resend email" button waits before it works again (seconds)
+export const RESEND_COOLDOWN_SECONDS = 30;
 
 // ---------- Sandbox (E2B) ----------
 export const SANDBOX_TEMPLATE = "nextjs-docker";
@@ -59,3 +86,10 @@ export const PREVIEW_HOST_SUFFIX = ".e2b.app"; // Only sandbox addresses are sho
 
 // ---------- Cloudinary----------
 export const ORPHAN_AGE_MS = 24 * 60 * 60 * 1000; // grace period: don't touch an upload until it's a day old
+
+// When someone deletes their account, we stop any sandbox started in the last 2 hours
+// (sandboxes live 12 minutes, and longer only when a run reuses them)
+export const SANDBOX_CLEANUP_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+// The Inngest event sent after an account is deleted. It carries the leftovers to clean up.
+export const ACCOUNT_DELETED_EVENT = "account/deleted";
