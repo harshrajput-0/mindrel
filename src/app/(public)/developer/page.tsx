@@ -11,7 +11,10 @@ import {
   developerCta,
 } from "@/lib/data";
 
-export const metadata: Metadata = { title: "Developer · Mindrel" };
+export const metadata: Metadata = {
+  title: "Developer",
+  description: "Meet Harsh, the developer who builds Mindrel.",
+};
 
 export default function DeveloperPage() {
   return (

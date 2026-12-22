@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, User, SlidersHorizontal, CreditCard } from "lucide-react";
+import { ChevronLeft, ChevronRight, User, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import type { useSettings } from "@/hooks/useSettings";
 import type { SettingsTabDef } from "@/lib/types";
 import { AccountPage } from "./AccountPage";
 import { PreferencesTab } from "./PreferencesTab";
-import { BillingTab } from "./BillingTab";
+// import { BillingTab } from "./BillingTab"; // billing is not built yet
 
 interface SettingsDialogProps {
   /**
@@ -31,7 +31,7 @@ const scrollableTab = "flex-1 overflow-y-auto scrollbar-hide";
 const tabIcons: Record<SettingsTabDef["id"], typeof User> = {
   account: User,
   appearance: SlidersHorizontal,
-  billing: CreditCard,
+  // billing: CreditCard,
 };
 
 function TabPane({
@@ -47,6 +47,8 @@ function TabPane({
       <PreferencesTab
         theme={settings.theme}
         onThemeChange={settings.setTheme}
+        font={settings.font}
+        onFontChange={settings.setFont}
         colorTheme={settings.colorTheme}
         onColorThemeChange={settings.setColorTheme}
         density={settings.density}
@@ -56,7 +58,8 @@ function TabPane({
       />
     );
   }
-  return <BillingTab />;
+  // return <BillingTab />;
+  return null;
 }
 
 // The vertical nav that replaces the old horizontal, overflow-scrolling tab
@@ -76,9 +79,7 @@ function NavList({
   return (
     <nav
       className={
-        variant === "rail"
-          ? "border-border w-46 shrink-0 space-y-1 border-r p-4"
-          : "space-y-1 p-3"
+        variant === "rail" ? "border-border w-46 shrink-0 space-y-1 border-r p-4" : "space-y-1 p-3"
       }
     >
       {settingsTabs.map((tab) => {

@@ -10,6 +10,9 @@ import {
 } from "@/lib/data/docs";
 import { cn } from "@/lib/utils";
 import { Rich } from "./Rich";
+import { accentSwatches } from "@/lib/data";
+import { THEMES } from "@/themes";
+import { FONTS } from "@/themes/fonts";
 import { Panel, PageHead } from "./DocsParts";
 
 function Demo({ kind }: { kind: GuideDemo }) {
@@ -162,42 +165,103 @@ function Demo({ kind }: { kind: GuideDemo }) {
         </Panel>
       );
     case "settings":
-      return (
-        <Panel>
-          <p className={cap}>Example</p>
-          <div className="mb-4 flex flex-wrap gap-1.5 text-[12.5px]">
-            {c.settingsTabs.map((t) => (
-              <span
-                key={t}
-                className={cn(
-                  "rounded-md px-3 py-1",
-                  t === "Account" ? "bg-muted font-medium" : "text-muted-foreground",
-                )}
-              >
-                {t}
-              </span>
-            ))}
-          </div>
-          <p className="text-muted-foreground pb-3 text-[11px] font-semibold tracking-wider uppercase">
-            {c.settingsGroups[0]}
-          </p>
-          <div className="border-border flex items-center justify-between pb-3 text-[14px]">
-            Live sandbox
-            <span className="bg-muted flex h-5 w-9 items-center rounded-full p-0.5">
-              <span className="bg-background size-4 rounded-full" />
-            </span>
-          </div>
-          {c.settingsGroups.slice(1).map((g) => (
-            <p
-              key={g}
-              className="text-muted-foreground border-border border-t py-3 text-[11px] font-semibold tracking-wider uppercase"
-            >
-              {g}
-            </p>
-          ))}
-        </Panel>
-      );
+      return <SettingsDemo />;
   }
+}
+
+// A small picture of Settings > Appearance, built from the real theme and font lists
+function SettingsDemo() {
+  const label = "text-muted-foreground mb-1.5 text-[11.5px]";
+  const chip = "border-border rounded-lg border px-2 py-1.5 text-center text-[12px]";
+  const picked = "bg-secondary border-foreground/30 font-medium";
+  return (
+    <Panel className="overflow-hidden p-0">
+      <p className="border-border border-b px-4 py-3 text-sm font-medium">Settings</p>
+      <div className="flex">
+        <div className="border-border flex w-28 shrink-0 flex-col gap-1 border-r p-2 text-[12px]">
+          {guideDemoCopy.settingsTabs.map((t) => (
+            <span
+              key={t}
+              className={cn(
+                "rounded-md px-2 py-1.5",
+                t === "Appearance" ? "bg-accent font-medium" : "text-muted-foreground",
+              )}
+            >
+              {t}
+            </span>
+          ))}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-4 p-3">
+          <div>
+            <p className={label}>Mode</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              <span className={cn(chip, picked)}>Light</span>
+              <span className={chip}>Dark</span>
+            </div>
+          </div>
+          <div>
+            <p className={label}>Color theme</p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {THEMES.map((t, i) => (
+                // data-theme gives each swatch that theme's own colours
+                <span
+                  key={t.id}
+                  data-theme={t.id}
+                  className={cn(
+                    chip,
+                    "bg-background text-foreground",
+                    i === 0 && "border-foreground",
+                  )}
+                >
+                  <span className="bg-primary mx-auto mb-1 block size-3 rounded-full" />
+                  <span className="block truncate text-[10.5px]">{t.name}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className={label}>Font</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {FONTS.map((f, i) => (
+                <span
+                  key={f.id}
+                  className={cn(chip, i === 0 && picked)}
+                  style={{ fontFamily: f.family }}
+                >
+                  {f.name}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className={label}>Message spacing</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              <span className={cn(chip, picked)}>Comfortable</span>
+              <span className={chip}>Compact</span>
+            </div>
+          </div>
+          <div>
+            <p className={label}>Accent color</p>
+            <div className="flex gap-2">
+              {accentSwatches.map((color, i) => (
+                <span
+                  key={color}
+                  className={cn(
+                    "size-5 rounded-full border-2",
+                    i === 1 ? "border-foreground" : "border-transparent",
+                  )}
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
+          </div>
+          <p className="text-muted-foreground text-[11.5px]">
+            Voice and read aloud settings follow.
+          </p>
+        </div>
+      </div>
+    </Panel>
+  );
 }
 
 function Block({ block }: { block: GuideBlock }) {
@@ -224,7 +288,7 @@ function Block({ block }: { block: GuideBlock }) {
             </li>
           ))}
         </ul>
-        <Demo kind={block.demo} />
+        {block.demo && <Demo kind={block.demo} />}
       </div>
     </div>
   );

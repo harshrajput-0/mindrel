@@ -19,6 +19,8 @@ const navLinks = [
   // { label: "Pricing", href: "/#pricing" },
   { label: "Docs", href: "/docs" },
   { label: "FAQ", href: "/faq" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export function PublicHeader() {
@@ -33,7 +35,7 @@ export function PublicHeader() {
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-9 md:flex">
+        <nav className="hidden items-center gap-7 lg:flex">
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -50,7 +52,7 @@ export function PublicHeader() {
         </nav>
 
         {/* Desktop actions */}
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden items-center gap-2.5 lg:flex">
           <ThemeToggle />
           <Button variant="ghost" className="h-10.5 px-5 text-[14.5px]" asChild>
             <Link href="/login">Log in</Link>
@@ -61,7 +63,7 @@ export function PublicHeader() {
         </div>
 
         {/* Mobile trigger */}
-        <div className="flex items-center gap-1 md:hidden">
+        <div className="flex items-center gap-1 lg:hidden">
           <ThemeToggle />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>

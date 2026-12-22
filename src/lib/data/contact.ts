@@ -1,4 +1,5 @@
 import type { ContactChannel } from "@/lib/types";
+import { CONTACT_EMAIL } from "@/lib/constants";
 
 export const contactHero = {
   title: "Get in touch",
@@ -10,8 +11,7 @@ export const contactHero = {
 };
 
 export const contactChannels: ContactChannel[] = [
-  { label: "Email", value: "hello@mindrel.app", href: "mailto:hello@mindrel.app" },
-  { label: "Support", value: "support@mindrel.app", href: "mailto:support@mindrel.app" },
+  { label: "Email", value: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
 ];
 
 export const contactSuccessMessage =

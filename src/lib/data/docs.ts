@@ -1,3 +1,5 @@
+import { THEMES } from "@/themes";
+import { FONTS } from "@/themes/fonts";
 // Copy for the /docs page. Text in **double stars** is bold, `backticks` become a code chip,
 // and [[models|label]] links to another docs page or a section of the guide.
 // The model tables are NOT written here: they are built from lib/models so they never go out of date.
@@ -20,7 +22,7 @@ export const docsNav: {
       { id: "chat", label: "Chat" },
       { id: "commands", label: "Slash commands" },
       { id: "voice-files-models", label: "Voice, files & models" },
-      // { id: "settings", label: "Settings" },
+      { id: "settings", label: "Settings" },
       { id: "limits", label: "Limits & privacy" },
     ],
   },
@@ -69,7 +71,7 @@ export interface GuideBlock {
   /** "steps" are numbered, "points" are bullets */
   list: "steps" | "points";
   items: string[];
-  demo: GuideDemo;
+  demo?: GuideDemo;
 }
 
 export interface GuideSection {
@@ -92,10 +94,10 @@ export const guideSections: GuideSection[] = [
     title: "Start a conversation",
     blocks: [
       {
-        lead: "Mindrel is completely free. Create an account, open the chat and type. There is nothing to install or configure.",
+        lead: "Mindrel is completely free. Open the chat and type. There is nothing to install or configure.",
         list: "steps",
         items: [
-          "**Sign up or log in.** Use **Get Started** in the header to create an account.",
+          "**Sign up or log in.** Use **Get Started** in the header. Chats you started as a guest move to your account when you sign in.",
           "**Open the chat.** Write a message like you would to anyone. A plain message gets a normal reply.",
           "**Switch what it does with a slash command.** Start a message with `/build` or `/research` and the same thread builds an app or searches the web.",
         ],
@@ -132,8 +134,8 @@ export const guideSections: GuideSection[] = [
         list: "points",
         items: [
           "**What it can make.** A website, a React app, a Next.js app or an Express backend.",
-          "**Preview.** Websites and React apps preview in your browser as each file lands. Switch between the **Preview** and **Code** tabs at any time.",
-          "**Go live.** Turn on **Go live** and a React or Next.js build runs in a real sandbox with its own URL.",
+          "**Preview.** Websites, React and Next.js apps preview in your browser. For Next.js this quick preview covers pages and client features only. Switch between the **Preview** and **Code** tabs at any time.",
+          "**Go live.** With **Go live** on, a finished Next.js build starts in a real sandbox with its own URL. For React apps, choose **Build as real project**.",
           "**Express backends.** An Express build is not run inside Mindrel. Download the .zip, then follow the steps shown with it: `npm install`, `npm start`, then open `http://localhost:PORT`.",
           "**Run it yourself.** Download the files as a .zip. The exact install and start steps for what was generated are shown with it.",
           "**Stopped early?** If a build stops before it finishes, the files so far are saved and the build can be continued.",
@@ -166,7 +168,7 @@ export const guideSections: GuideSection[] = [
         list: "points",
         items: [
           "**Live voice.** Start a voice session and the indicator moves through **Listening**, **Thinking** and **Speaking**.",
-          "**Dictation.** Use the mic in any text box and watch the words land as you speak.",
+          "**Dictation.** Use the mic in the chat box and watch the words land as you speak.",
           "**Voice messages.** A message you record with the mic button is kept in the chat, so you can play it back. See [[voice-models|Voice]] for which models handle it.",
         ],
         demo: "voice",
@@ -177,7 +179,7 @@ export const guideSections: GuideSection[] = [
         lead: "Attach what you are working with, and pick the model that suits the job.",
         list: "points",
         items: [
-          "**Attach files.** Images, audio, video, PDFs, Office documents, and text or code files. Each shows whether it is uploading, ready or failed.",
+          "**Attach files.** Images, audio, video, PDFs, Office documents, and text or code files, up to 5 per message and 10 MB each. Media and Office files need a Gemini model that supports them. Each shows whether it is uploading, ready or failed.",
           "**Per conversation.** Attached files are used for that chat.",
           "**Two models.** Pick one model for chat and a different one for coding, from providers like Gemini, Groq and OpenRouter. See [[conversation|Conversation]] for the full list.",
         ],
@@ -185,24 +187,38 @@ export const guideSections: GuideSection[] = [
       },
     ],
   },
-  // {
-  //   id: "settings",
-  //   title: "Settings",
-  //   blocks: [
-  //     {
-  //       lead: "Settings has three tabs: Account, Appearance and Billing. Account is one scrollable page with three groups.",
-  //       list: "points",
-  //       items: [
-  //         "**General.** Your avatar (PNG or JPG, up to 5MB), your display name, and **Live sandbox**. With Live sandbox on, a build runs in a sandbox so you can preview it and the AI can fix build errors. It is slower.",
-  //         "**Security.** See how you sign in (email and password, Google) and change your password.",
-  //         "**Account.** See which email you are signed in as, log out, or delete your account.",
-  //         "**Appearance.** Choose light or dark, a comfortable or compact layout, and an accent colour.",
-  //         "**Billing.** Has its own tab. Mindrel is free, so there are no plans to pay for.",
-  //       ],
-  //       demo: "settings",
-  //     },
-  //   ],
-  // },
+  {
+    id: "settings",
+    title: "Settings",
+    lead: "Open the menu under your name and choose **Settings**. It has two tabs: **Account** and **Appearance**.",
+    blocks: [
+      {
+        id: "themes",
+        title: "Themes & appearance",
+        lead: "Changes apply straight away and are remembered in this browser.",
+        list: "points",
+        items: [
+          "**Mode.** Light or dark. There is also a sun or moon button for switching quickly.",
+          `**Color theme.** ${THEMES.length} themes, each with a light and a dark version: ${THEMES.map((t) => t.name).join(", ")}.`,
+          `**Font.** ${FONTS.map((f) => f.name).join(", ")}. **Theme default** uses Inter with Space Grotesk headings, except Notebook, which uses Story Script. Code always uses Geist Mono.`,
+          "**Accent color.** Sets the colour of the voice indicator.",
+          "**Voice.** Choose the voice indicator, how dictation is sent, and the voice and speed for read aloud.",
+        ],
+        demo: "settings",
+      },
+      {
+        id: "account",
+        title: "Account",
+        lead: "One scrollable page with three groups.",
+        list: "points",
+        items: [
+          "**General.** Your avatar (PNG or JPG, up to 5MB), your display name, and **Live sandbox**. With it on, a build runs in a sandbox so you can preview it and the AI can fix build errors. It is slower.",
+          "**Security.** See how you sign in (email and password, or Google) and set or change your password.",
+          "**Account.** See which email you are signed in as, log out, or delete your account.",
+        ],
+      },
+    ],
+  },
 ];
 
 export const guideLimits = {
@@ -222,7 +238,10 @@ export const guideLimits = {
       title: "Privacy",
       body: "Conversations are private to your account unless you share a chat with a share link.",
     },
-    { title: "Your files", body: "Files you attach are used for that conversation." },
+    {
+      title: "Your files",
+      body: "Files you attach are used for that conversation. Google deletes the copy sent to Gemini after 48 hours.",
+    },
   ],
 };
 
@@ -251,8 +270,7 @@ export const guideDemoCopy = {
     ["MP3", "voice-note.mp3", "Failed"],
     ["TS", "storage.ts", "Ready"],
   ],
-  settingsTabs: ["Account", "Appearance", "Billing"],
-  settingsGroups: ["General", "Security", "Account"],
+  settingsTabs: ["Account", "Appearance"],
 };
 
 // ---------- Router page ----------
@@ -262,20 +280,11 @@ export const routersCopy = {
   lead: "Mindrel uses three kinds of routing: one that decides what to do with a message, one that moves to a backup model when a model fails, and the API routers that handle requests.",
   chatTitle: "Chat router",
   chatLead:
-    "Decides whether a message is a normal `chat` or a `build` (make or change an app). Most messages are decided in step 1, so no AI call is needed.",
+    "Decides what a message does. The slash command at the start picks it, so no AI call is needed.",
   chatSteps: [
-    [
-      "Quick check",
-      "Pattern rules on the message text. Instant, free. Returns chat or build when sure.",
-    ],
-    [
-      "Ask a small model",
-      "Only if step 1 is unsure. Reads the last 6 messages and answers one word.",
-    ],
-    [
-      "Keyword backup",
-      "Used if the AI call fails. Looks for words like “build” plus “app” or “page”.",
-    ],
+    ["Build", "A message that starts with `/build` makes or changes an app."],
+    ["Research", "A message that starts with `/research` returns web search results."],
+    ["Chat", "Every other message gets a normal reply."],
   ],
   fallbackTitle: "Model fallback router",
   fallbackHead: "Try the next model if one fails",
@@ -283,8 +292,7 @@ export const routersCopy = {
     "Used for voice models, which people don't pick. It tries them in order and moves on after these errors: `429` `500` `502` `503` `504` `404`, quota, rate limit, overloaded, unavailable, not found. Any other error stops right away, because another model would fail the same way. See [[voice-models|Voice]] for the lists.",
   trpcTitle: "tRPC routers",
   trpc: [
-    ["chat", ""],
-    ["conversation", ""],
+    ["chat", "chat list, history, runs, files and sharing"],
     ["testModel", "dev only · calls Groq, OpenRouter or Gemini directly"],
     ["checkModels", "dev only · asks Google if each Gemini model name exists"],
     ["runPrompt", "dev only · sends a test prompt through Inngest"],
@@ -300,12 +308,12 @@ export const routersCopy = {
     ["/api/transcribe", "Turns an audio file into text"],
     ["/api/voice/token", "Creates the one-time token for a live voice call"],
     ["/api/runs/[runId]/continue", "Continues a build that stopped"],
-    ["/api/runs/[runId]/go-live", "Publishes a finished build"],
+    ["/api/runs/[runId]/go-live", "Runs a finished Next.js or React build in a sandbox"],
     ["/api/runs/[runId]/zip", "Downloads a build as a zip file"],
     ["/api/settings/live-sandbox", "Sandbox setting for live previews"],
     ["/api/account/avatar", "Uploads a profile picture"],
     ["/api/auth/[...all]", "Login, sign-up and session endpoints"],
-    ["/api/owner/claim", "Claims the owner account"],
+    ["/api/owner/claim", "Moves guest chats to your account after you sign in"],
     ["/api/trpc/[trpc]", "Entry point for the tRPC routers above"],
     ["/api/inngest", "Receives background jobs (builds, retries)"],
   ],

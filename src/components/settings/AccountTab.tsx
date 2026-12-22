@@ -23,6 +23,7 @@ export function AccountTab() {
         <p className="text-foreground text-sm">{session?.user.email ?? accountCopy.signedInAs}</p>
       </div>
 
+      {/* Billing is not built yet
       <Button
         type="button"
         variant="outline"
@@ -30,6 +31,7 @@ export function AccountTab() {
       >
         {accountCopy.upgradeLabel}
       </Button>
+      */}
 
       <Button
         type="button"

@@ -3,6 +3,13 @@
 
 const MINUTE = 60_000; // milliseconds
 
+// ---------- Contact and social links ----------
+export const CONTACT_EMAIL = "harshrajput.dev@proton.me";
+export const GITHUB_URL = "https://github.com/harshrajput-0";
+export const LINKEDIN_URL = "https://www.linkedin.com/in/harshrajput0426/";
+export const X_URL = "https://x.com/HarshRajpu0426";
+export const PORTFOLIO_URL = "https://harshrajput-0.vercel.app";
+
 // ---------- Layout: sidebar and artifact panel ----------
 export const SIDEBAR_MIN_PX = 240;
 export const SIDEBAR_MAX_PX = 480;

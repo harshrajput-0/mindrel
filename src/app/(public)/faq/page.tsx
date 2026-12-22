@@ -5,7 +5,10 @@ import { FaqAccordion } from "@/components/landing/FaqAccordion";
 import { Wrap } from "@/components/public/Wrap";
 import { faqHero, faqItems, faqCta } from "@/lib/data";
 
-export const metadata: Metadata = { title: "FAQ · Mindrel" };
+export const metadata: Metadata = {
+  title: "FAQ",
+  description: "Answers to common questions about using Mindrel.",
+};
 
 // The FAQ is its own page. How-to material lives in /docs.
 export default function FaqPage() {

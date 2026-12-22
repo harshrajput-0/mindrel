@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/icons/Logo";
 import { GithubIcon } from "@/components/icons/BrandIcons";
 import { Wrap } from "@/components/public/Wrap";
+import { GITHUB_URL } from "@/lib/constants";
 
 const columns = [
   {
@@ -28,6 +29,7 @@ const columns = [
     links: [
       { label: "Privacy", href: "/privacy" },
       { label: "Terms", href: "/terms" },
+      { label: "Cookies", href: "/cookies" },
     ],
   },
 ];
@@ -66,7 +68,7 @@ export function PublicFooter() {
         <div className="border-border text-muted-foreground mt-14 flex flex-wrap items-center justify-between gap-3.5 border-t pt-7 text-[13px]">
           <p>© 2026 Mindrel. All rights reserved.</p>
           <Link
-            href="https://github.com/harshrajput-0"
+            href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub"

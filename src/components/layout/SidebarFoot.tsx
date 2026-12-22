@@ -79,7 +79,11 @@ export const SidebarFoot = () => {
 
               <div className="bg-border my-0.5 h-px" />
 
-              <button type="button" onClick={settings.toggleTheme} className={menuRow}>
+              <button
+                type="button"
+                onClick={settings.toggleTheme}
+                className={`${menuRow} max-md:hidden`}
+              >
                 {settings.theme === "dark" ? (
                   <Sun className="h-4 w-4" />
                 ) : (

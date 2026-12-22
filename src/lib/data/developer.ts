@@ -1,21 +1,23 @@
 import type { DeveloperProfile, InfoCard } from "@/lib/types";
+import { GITHUB_URL, LINKEDIN_URL, PORTFOLIO_URL, X_URL } from "@/lib/constants";
 
 export const developerHero = {
   eyebrow: "The developer",
   title: "Hi, I'm Harsh — I build this alone",
   description:
-    'Full-stack developer based in Lucknow, India, working mostly across the MERN stack and Next.js. Online I go by "Inquisitive Mind." I build independently rather than as part of a team, and this assistant is one of the ongoing projects that comes out of that.',
+    "Full-stack developer based in Lucknow, India, working mostly across the MERN stack and Next.js. I build independently rather than as part of a team, and this assistant is one of the ongoing projects that comes out of that.",
 };
 
 export const developerProfile: DeveloperProfile = {
   initial: "H",
   name: "Harsh",
   role: "Full-stack developer",
-  chips: ["Lucknow, India", "Inquisitive Mind", "MERN & Next.js"],
+  chips: ["Lucknow, India", "MERN & Next.js"],
   links: [
-    { label: "GitHub", href: "https://github.com/harshrajput-0" },
-    { label: "LinkedIn", href: "https://linkedin.com/in/harshrajput0426" },
-    { label: "Portfolio", href: "https://harshrajput-0.vercel.app" },
+    { label: "GitHub", href: GITHUB_URL },
+    { label: "LinkedIn", href: LINKEDIN_URL },
+    { label: "X", href: X_URL },
+    { label: "Portfolio", href: PORTFOLIO_URL },
   ],
 };
 

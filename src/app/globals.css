@@ -8,9 +8,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-space-grotesk);
+  --font-sans:
+    var(--theme-font, var(--font-inter, ui-sans-serif)), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono, ui-monospace), ui-monospace, monospace;
+  --font-heading:
+    var(--theme-font, var(--font-space-grotesk, ui-sans-serif)), ui-sans-serif, system-ui,
+    sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -62,23 +65,23 @@
 /* The "default" theme. Other themes live in src/themes (see GUIDE.md there). */
 :root,
 [data-theme="default"] {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.99 0.003 265);
+  --foreground: oklch(0.21 0.03 265);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.21 0.03 265);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.21 0.03 265);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.955 0.012 265);
+  --secondary-foreground: oklch(0.28 0.05 270);
+  --muted: oklch(0.965 0.008 265);
+  --muted-foreground: oklch(0.51 0.03 265);
+  --accent: oklch(0.945 0.012 265);
+  --accent-foreground: oklch(0.21 0.03 265);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: oklch(0.91 0.012 265);
+  --input: oklch(0.91 0.012 265);
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -86,19 +89,19 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.5rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar: oklch(0.975 0.007 265);
+  --sidebar-foreground: oklch(0.21 0.03 265);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-accent: oklch(0.945 0.012 265);
+  --sidebar-accent-foreground: oklch(0.21 0.03 265);
+  --sidebar-border: oklch(0.91 0.012 265);
   --sidebar-ring: oklch(0.708 0 0);
 
   /* EXTRA ADDED  */
-  --sub: oklch(0.5 0 0);
+  --sub: var(--muted-foreground);
   --surface: oklch(1 0 0);
-  --panel: oklch(0.97 0 0);
+  --panel: var(--muted);
   /* The one accent colour: focus rings, links and the dot at the end of the traced line */
   --signal: var(--ring);
   --signal-foreground: var(--primary-foreground);
@@ -122,8 +125,8 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 20%);
   --ring: oklch(0.78 0.12 275);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -136,11 +139,11 @@
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-border: oklch(1 0 0 / 14%);
   --sidebar-ring: oklch(0.556 0 0);
 
   /* EXTRA ADDED  */
-  --sub: oklch(0.65 0 0);
+  --sub: oklch(0.72 0 0);
   --surface: oklch(0.16 0 0);
   --panel: oklch(0.14 0 0);
   --signal-soft: color-mix(in oklab, var(--signal) 14%, transparent);
@@ -232,7 +235,6 @@
 }
 
 @layer utilities {
-
   /* Hides the browser's default scrollbar (which shows up as a pale line
      against this dark theme) while keeping the element scrollable. */
   .scrollbar-hide {
@@ -248,7 +250,7 @@
 /* ---- Markdown replies (MarkdownMessage.tsx) ---- */
 
 /* Inline code like `useState` */
-.markdown :not(pre)>code {
+.markdown :not(pre) > code {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 12.5px;
   background: var(--muted);
@@ -445,7 +447,6 @@
 
 /* People who prefer less motion get a still mark */
 @media (prefers-reduced-motion: reduce) {
-
   .mk-comet,
   .mk-draw,
   .mk-seg {
@@ -454,7 +455,7 @@
 }
 
 /* Blinking cursor at the end of a reply that is still streaming */
-.markdown.streaming> :last-child::after {
+.markdown.streaming > :last-child::after {
   content: "";
   display: inline-block;
   width: 7px;
@@ -473,15 +474,15 @@
 
 /* A code block inside a list step lines up with the text column,
    not with the list item. (1.75rem = list padding + item padding) */
-.markdown li>.code-block {
+.markdown li > .code-block {
   margin-left: -1.75rem;
 }
 
-.markdown li li>.code-block {
+.markdown li li > .code-block {
   margin-left: -3.5rem;
 }
 
-.markdown li li li>.code-block {
+.markdown li li li > .code-block {
   margin-left: -5.25rem;
 }
 
@@ -506,10 +507,12 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 30%,
-      color-mix(in srgb, var(--voice-accent) 20%, white) 0%,
-      color-mix(in srgb, var(--voice-accent) 55%, white) 38%,
-      color-mix(in srgb, var(--voice-accent) 85%, black) 100%);
+  background: radial-gradient(
+    circle at 34% 30%,
+    color-mix(in srgb, var(--voice-accent) 20%, white) 0%,
+    color-mix(in srgb, var(--voice-accent) 55%, white) 38%,
+    color-mix(in srgb, var(--voice-accent) 85%, black) 100%
+  );
   box-shadow: 0 0 18px 4px color-mix(in srgb, var(--voice-accent) 45%, transparent);
   animation: vi-glow 2.2s ease-in-out infinite;
 }
@@ -519,7 +522,6 @@
 }
 
 @keyframes vi-glow {
-
   0%,
   100% {
     box-shadow: 0 0 14px 3px color-mix(in srgb, var(--voice-accent) 40%, transparent);
@@ -590,7 +592,6 @@
 }
 
 @keyframes vi-coreshrink {
-
   0%,
   100% {
     transform: scale(1);
@@ -618,7 +619,6 @@
 }
 
 @keyframes vi-breathe {
-
   0%,
   100% {
     transform: scale(1);
@@ -742,7 +742,6 @@
 
 /* People who asked their system for less motion get a still shape */
 @media (prefers-reduced-motion: reduce) {
-
   .vi-orb,
   .vi-rings .ring,
   .vi-rings .core,
@@ -811,7 +810,6 @@
   cursor: col-resize !important;
 }
 
-
 /* ---------- Public pages (landing, docs): small looping animations ----------
    Everything here is decoration, so it all stops for people who prefer less motion. */
 @keyframes lp-shimmer {
@@ -831,7 +829,6 @@
 }
 
 @keyframes lp-dot {
-
   0%,
   100% {
     opacity: 1;
@@ -845,7 +842,6 @@
 }
 
 @keyframes lp-row {
-
   0%,
   100% {
     background: transparent;
@@ -873,7 +869,6 @@
 }
 
 @keyframes lp-breathe {
-
   0%,
   100% {
     transform: scale(1);
@@ -885,7 +880,6 @@
 }
 
 @keyframes lp-state {
-
   0%,
   27% {
     background: var(--signal);
@@ -902,7 +896,6 @@
 }
 
 @keyframes lp-text {
-
   0%,
   27% {
     color: var(--foreground);
@@ -915,7 +908,6 @@
 }
 
 @keyframes lp-wave {
-
   0%,
   100% {
     height: 25%;
@@ -927,7 +919,6 @@
 }
 
 @keyframes lp-cue {
-
   0%,
   100% {
     transform: translateY(0);
@@ -948,10 +939,12 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg,
-        transparent,
-        color-mix(in srgb, var(--foreground) 10%, transparent),
-        transparent);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--foreground) 10%, transparent),
+      transparent
+    );
     animation: lp-shimmer 1.8s infinite;
   }
 
@@ -977,10 +970,12 @@
   }
 
   .lp-orb {
-    background: radial-gradient(circle at 34% 30%,
-        color-mix(in srgb, var(--signal) 25%, white) 0%,
-        color-mix(in srgb, var(--signal) 60%, white) 40%,
-        color-mix(in srgb, var(--signal) 90%, black) 100%);
+    background: radial-gradient(
+      circle at 34% 30%,
+      color-mix(in srgb, var(--signal) 25%, white) 0%,
+      color-mix(in srgb, var(--signal) 60%, white) 40%,
+      color-mix(in srgb, var(--signal) 90%, black) 100%
+    );
     box-shadow: 0 0 40px 10px var(--signal-soft);
     animation: lp-breathe 2.4s ease-in-out infinite;
   }
@@ -1012,7 +1007,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-
     .lp-shimmer::after,
     .lp-pulse,
     .lp-dot,
@@ -1027,4 +1021,25 @@
       animation: none !important;
     }
   }
+}
+
+/* The font setting (Settings, Appearance). Beats the theme's own font. */
+html[data-font="inter"] {
+  --theme-font: var(--font-inter);
+}
+
+html[data-font="space-grotesk"] {
+  --theme-font: var(--font-space-grotesk);
+}
+
+html[data-font="story-script"] {
+  --theme-font: var(--font-story-script);
+}
+
+html[data-font="vt323"] {
+  --theme-font: var(--font-vt323);
+}
+
+html[data-font="system"] {
+  --theme-font: system-ui;
 }

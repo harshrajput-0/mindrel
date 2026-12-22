@@ -13,6 +13,10 @@ export const THEMES = [
   { id: "cosmic-night", name: "Cosmic Night", description: "Deep violet and lavender" },
   { id: "amber-minimal", name: "Amber Minimal", description: "Clean white, warm amber" },
   { id: "ocean-breeze", name: "Ocean Breeze", description: "Fresh greens over sky blue" },
+  { id: "graphite", name: "Graphite", description: "Crisp greys, strong contrast" },
+  { id: "blueprint", name: "Blueprint", description: "Cobalt blue on cool white" },
+  { id: "evergreen", name: "Evergreen", description: "Deep pine and sage" },
+  { id: "mulberry", name: "Mulberry", description: "Plum berry on soft rose grey" },
 ] as const;
 
 export type ColorThemeId = (typeof THEMES)[number]["id"];
@@ -34,5 +38,5 @@ export function isColorThemeId(value: unknown): value is ColorThemeId {
  */
 export function themeInitScript(): string {
   const ids = JSON.stringify(THEMES.map((t) => t.id));
-  return `try{var d=document.documentElement,ids=${ids},c=localStorage.getItem("${COLOR_THEME_STORAGE_KEY}");d.setAttribute("data-theme",ids.indexOf(c)>-1?c:"${DEFAULT_COLOR_THEME}");var t=localStorage.getItem("${MODE_STORAGE_KEY}");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))d.classList.add("dark")}catch(e){}`;
+  return `try{var d=document.documentElement,ids=${ids},c=localStorage.getItem("${COLOR_THEME_STORAGE_KEY}");d.setAttribute("data-theme",ids.indexOf(c)>-1?c:"${DEFAULT_COLOR_THEME}");var f=localStorage.getItem("font");if(f)d.setAttribute("data-font",f);var t=localStorage.getItem("${MODE_STORAGE_KEY}");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))d.classList.add("dark")}catch(e){}`;
 }

@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { EmailVerifiedScreen } from "@/components/auth/EmailVerifiedScreen";
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 import { getSession } from "@/lib/auth/session";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Verify email", robots: { index: false } };
 
 type SearchParams = Promise<{ error?: string }>;
 

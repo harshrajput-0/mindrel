@@ -63,7 +63,7 @@ export interface NotifPrefs {
 }
 
 export interface SettingsTabDef {
-  id: "account" | "appearance" | "billing";
+  id: "account" | "appearance";
   label: string;
 }
 

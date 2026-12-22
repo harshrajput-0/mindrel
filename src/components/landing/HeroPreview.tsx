@@ -1,14 +1,14 @@
 import { Wrap } from "@/components/public/Wrap";
 import { MODEL_OPTIONS } from "@/lib/models";
 import { landingModelsLabel } from "@/lib/data";
-import { ChatDemo } from "./ChatDemo";
+import { RouteShowcase } from "./RouteShowcase";
 
-/** The animated chat under the hero, plus the list of real models. */
+/** Screens of the app under the hero, plus the list of real models. */
 export function HeroPreview() {
   return (
     <section id="how-it-works" className="pt-16 pb-4 lg:pt-24">
       <Wrap>
-        <ChatDemo />
+        <RouteShowcase />
 
         <div className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2.5">
           <span className="text-muted-foreground mr-2 text-[13.5px]">{landingModelsLabel}:</span>

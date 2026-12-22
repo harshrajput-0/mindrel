@@ -1,0 +1,82 @@
+/* Graphite: light + dark. Selector: [data-theme="graphite"] */
+[data-theme="graphite"] {
+  --background: oklch(0.99 0.003 265);
+  --foreground: oklch(0.21 0.03 265);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.03 265);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.03 265);
+  --primary: #191c22;
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.955 0.012 265);
+  --secondary-foreground: oklch(0.28 0.05 270);
+  --muted: oklch(0.965 0.008 265);
+  --muted-foreground: oklch(0.51 0.03 265);
+  --accent: oklch(0.945 0.0075 260);
+  --accent-foreground: #14161a;
+  --border: oklch(0.91 0.012 265);
+  --input: oklch(0.91 0.012 265);
+  --ring: #191c22;
+  --sidebar: oklch(0.975 0.007 265);
+  --sidebar-foreground: oklch(0.21 0.03 265);
+  --sidebar-primary: #191c22;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: oklch(0.945 0.0075 260);
+  --sidebar-accent-foreground: #14161a;
+  --sidebar-border: oklch(0.91 0.012 265);
+  --sidebar-ring: #191c22;
+  --destructive: #b42318;
+  --chart-1: color-mix(in oklab, #191c22 100%, #474d57);
+  --chart-2: color-mix(in oklab, #191c22 82%, #474d57);
+  --chart-3: color-mix(in oklab, #191c22 64%, #474d57);
+  --chart-4: color-mix(in oklab, #191c22 46%, #474d57);
+  --chart-5: color-mix(in oklab, #191c22 28%, #474d57);
+  --radius: 0.5rem;
+
+  /* Mindrel extras */
+  --sub: var(--muted-foreground);
+  --surface: var(--card);
+  --panel: var(--muted);
+  --signal: var(--primary);
+}
+
+[data-theme="graphite"].dark {
+  --background: #111317;
+  --foreground: #eceef2;
+  --card: #1b1e24;
+  --card-foreground: #eceef2;
+  --popover: #1b1e24;
+  --popover-foreground: #eceef2;
+  --primary: #eceef2;
+  --primary-foreground: #15171c;
+  --secondary: #262a32;
+  --secondary-foreground: #eceef2;
+  --muted: #262a32;
+  --muted-foreground: #a9b0bc;
+  --accent: #2e333d;
+  --accent-foreground: #eceef2;
+  --border: #343944;
+  --input: #454b58;
+  --ring: #eceef2;
+  --sidebar: #171a1f;
+  --sidebar-foreground: #eceef2;
+  --sidebar-primary: #eceef2;
+  --sidebar-primary-foreground: #15171c;
+  --sidebar-accent: #2e333d;
+  --sidebar-accent-foreground: #eceef2;
+  --sidebar-border: #343944;
+  --sidebar-ring: #eceef2;
+  --destructive: #ff7b72;
+  --chart-1: color-mix(in oklab, #eceef2 100%, #a9b0bc);
+  --chart-2: color-mix(in oklab, #eceef2 82%, #a9b0bc);
+  --chart-3: color-mix(in oklab, #eceef2 64%, #a9b0bc);
+  --chart-4: color-mix(in oklab, #eceef2 46%, #a9b0bc);
+  --chart-5: color-mix(in oklab, #eceef2 28%, #a9b0bc);
+  --radius: 0.5rem;
+
+  /* Mindrel extras */
+  --sub: var(--muted-foreground);
+  --surface: var(--card);
+  --panel: var(--muted);
+  --signal: var(--primary);
+}

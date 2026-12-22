@@ -5,7 +5,10 @@ import { ContactForm } from "@/components/contact/ContactForm";
 import { Wrap } from "@/components/public/Wrap";
 import { contactHero, contactChannels } from "@/lib/data";
 
-export const metadata: Metadata = { title: "Contact · Mindrel" };
+export const metadata: Metadata = {
+  title: "Contact",
+  description: "Send a question or feedback to the developer of Mindrel.",
+};
 
 export default function ContactPage() {
   return (
@@ -18,10 +21,6 @@ export default function ContactPage() {
           <div className="grid items-start gap-12 lg:grid-cols-[5fr_7fr] lg:gap-20">
             <ContactInfo channels={contactChannels} />
 
-            {/*
-              Pass a real submit handler here to send the message to your API,
-              e.g. onSubmit={(values) => fetch("/api/contact", { method: "POST", body: JSON.stringify(values) })}
-            */}
             <ContactForm />
           </div>
         </Wrap>

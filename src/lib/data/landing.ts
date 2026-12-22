@@ -28,7 +28,7 @@ export const landingFeaturesHead = {
 export const landingFeatures: Feature[] = [
   {
     title: "Build an app — `/build`",
-    body: "Generates a React, Next.js or Express app file by file, with a live checklist and a downloadable zip. Websites and React apps preview instantly in your browser, and a “Go live” sandbox runs React or Next.js builds for real.",
+    body: "Generates a React, Next.js or Express app file by file, with a live checklist and a downloadable zip. Websites, React and Next.js apps preview in your browser, and a “Go live” sandbox runs React or Next.js builds for real.",
     icon: Hammer,
   },
   {
@@ -38,7 +38,7 @@ export const landingFeatures: Feature[] = [
   },
   {
     title: "Talk it through, out loud",
-    body: "A live voice conversation with a responsive indicator, plus dictation anywhere you'd normally type — see the words land as you speak.",
+    body: "A live voice conversation with a responsive indicator, plus dictation in the chat box — see the words land as you speak.",
     icon: Mic,
   },
   {

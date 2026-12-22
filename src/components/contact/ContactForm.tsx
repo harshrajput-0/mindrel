@@ -5,16 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useContactForm, type ContactFormValues } from "@/hooks/useContactForm";
-import { contactErrorMessage, contactSuccessMessage } from "@/lib/data";
+import { useContactForm } from "@/hooks/useContactForm";
+import { contactSuccessMessage } from "@/lib/data";
 
-interface ContactFormProps {
-  /** Called with the validated values on successful submit — wire up your API call here. */
-  onSubmit?: (values: ContactFormValues) => void;
-}
-
-export function ContactForm({ onSubmit }: ContactFormProps) {
-  const { values, showError, submitted, updateField, handleSubmit } = useContactForm(onSubmit);
+export function ContactForm() {
+  const { values, error, sending, submitted, updateField, handleSubmit } = useContactForm();
 
   if (submitted) {
     return (
@@ -68,10 +63,14 @@ export function ContactForm({ onSubmit }: ContactFormProps) {
         />
       </div>
 
-      {showError && <p className="text-destructive text-sm">{contactErrorMessage}</p>}
+      {error && (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      )}
 
-      <Button type="submit" size="lg" className="h-12 rounded-xl text-[15px]">
-        Send message
+      <Button type="submit" disabled={sending} size="lg" className="h-12 rounded-xl text-[15px]">
+        {sending ? "Sending…" : "Send message"}
       </Button>
     </form>
   );

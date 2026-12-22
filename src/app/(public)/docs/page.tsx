@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DocsShell } from "@/components/docs/DocsShell";
 
 export const metadata: Metadata = {
-  title: "Docs · Mindrel",
+  title: "Docs",
   description: "How Mindrel works: the guide, router and models.",
 };
 

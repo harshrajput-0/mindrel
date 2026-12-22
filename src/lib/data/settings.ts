@@ -3,7 +3,8 @@ import type { NotifPrefs, SettingsTabDef } from "@/lib/types";
 export const settingsTabs: SettingsTabDef[] = [
   { id: "account", label: "Account" },
   { id: "appearance", label: "Appearance" },
-  { id: "billing", label: "Billing" },
+  // Billing is not built yet
+  // { id: "billing", label: "Billing" },
 ];
 
 export const notifRows: {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/landing/Hero";
-// import { HeroPreview } from "@/components/landing/HeroPreview";
+import { HeroPreview } from "@/components/landing/HeroPreview";
 import { FeatureGrid } from "@/components/landing/FeatureGrid";
 import { FeatureCards } from "@/components/landing/FeatureCards";
 import { FaqAccordion } from "@/components/landing/FaqAccordion";
@@ -16,7 +16,7 @@ import {
 } from "@/lib/data";
 
 export const metadata: Metadata = {
-  title: "Mindrel · Chat, build, research and talk",
+  title: { absolute: "Mindrel · Chat, build, research and talk" },
   description:
     "A free AI assistant that chats, researches the web, talks with you out loud and builds real apps.",
 };
@@ -33,7 +33,7 @@ export default function LandingPage() {
         note={landingHero.note}
       />
 
-      {/* <HeroPreview /> */}
+      <HeroPreview />
 
       <FeatureGrid
         eyebrow={landingFeaturesHead.eyebrow}

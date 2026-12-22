@@ -54,6 +54,7 @@ export function Logo({
       >
         <LogoMark />
       </span>
+      {iconOnly && <span className="sr-only">Mindrel</span>}
       {!iconOnly && (
         <span
           className={cn(

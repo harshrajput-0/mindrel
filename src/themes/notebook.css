@@ -1,43 +1,44 @@
 /* Notebook — light + dark. Selector: [data-theme="notebook"] */
 [data-theme="notebook"] {
-  --background: oklch(0.9821 0 0);
-  --foreground: oklch(0.3485 0 0);
-  --card: oklch(0.9911 0 0);
-  --card-foreground: oklch(0.3485 0 0);
-  --popover: oklch(0.9911 0 0);
-  --popover-foreground: oklch(0.3485 0 0);
-  --primary: oklch(0.4891 0 0);
-  --primary-foreground: oklch(0.9551 0 0);
-  --secondary: oklch(0.9006 0 0);
-  --secondary-foreground: oklch(0.3485 0 0);
-  --muted: oklch(0.9219 0 0);
-  --muted-foreground: oklch(0.5103 0 0);
-  --accent: oklch(0.9674 0 0);
-  --accent-foreground: oklch(0.3485 0 0);
+  --background: oklch(0.99 0.003 265);
+  --foreground: oklch(0.21 0.03 265);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.03 265);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.03 265);
+  --primary: oklch(0.36 0 0);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.955 0.012 265);
+  --secondary-foreground: oklch(0.28 0.05 270);
+  --muted: oklch(0.965 0.008 265);
+  --muted-foreground: oklch(0.51 0.03 265);
+  --accent: oklch(0.945 0 0);
+  --accent-foreground: oklch(0.25 0 90);
   --destructive: oklch(0.5594 0.19 25.8625);
-  --border: oklch(0.72 0.0025 17.232);
-  --input: oklch(0.9219 0 0);
-  --ring: oklch(0.4891 0 0);
-  --chart-1: oklch(0.4891 0 0);
+  --border: oklch(0.91 0.012 265);
+  --input: oklch(0.91 0.012 265);
+  --ring: oklch(0.36 0 0);
+  --chart-1: oklch(0.36 0 0);
   --chart-2: oklch(0.5555 0 0);
   --chart-3: oklch(0.6726 0 0);
   --chart-4: oklch(0.7826 0 0);
   --chart-5: oklch(0.8658 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.9911 0 0);
-  --sidebar-foreground: oklch(0.3485 0 0);
-  --sidebar-primary: oklch(0.4891 0 0);
-  --sidebar-primary-foreground: oklch(0.9551 0 0);
-  --sidebar-accent: oklch(0.9674 0 0);
-  --sidebar-accent-foreground: oklch(0.3485 0 0);
-  --sidebar-border: oklch(0.72 0.0025 17.232);
-  --sidebar-ring: oklch(0.4891 0 0);
+  --sidebar: oklch(0.975 0.007 265);
+  --sidebar-foreground: oklch(0.21 0.03 265);
+  --sidebar-primary: oklch(0.36 0 0);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.945 0 0);
+  --sidebar-accent-foreground: oklch(0.25 0 90);
+  --sidebar-border: oklch(0.91 0.012 265);
+  --sidebar-ring: oklch(0.36 0 0);
 
   /* Mindrel extras (see GUIDE.md) */
   --sub: var(--muted-foreground);
   --surface: var(--card);
   --panel: var(--muted);
   --signal: var(--primary);
+  --theme-font: var(--font-story-script, ui-sans-serif);
 }
 
 [data-theme="notebook"].dark {
@@ -52,19 +53,19 @@
   --secondary: oklch(0.4091 0 0);
   --secondary-foreground: oklch(0.8945 0 0);
   --muted: oklch(0.3866 0 0);
-  --muted-foreground: oklch(0.7 0 0);
+  --muted-foreground: oklch(0.77 0 0);
   --accent: oklch(0.3589 0 0);
   --accent-foreground: oklch(0.8945 0 0);
   --destructive: oklch(0.6591 0.153 22.1703);
   --border: oklch(0.4276 0 0);
-  --input: oklch(0.3211 0 0);
+  --input: oklch(0.48 0 0);
   --ring: oklch(0.7572 0 0);
   --chart-1: oklch(0.7572 0 0);
   --chart-2: oklch(0.6726 0 0);
   --chart-3: oklch(0.5555 0 0);
   --chart-4: oklch(0.4891 0 0);
   --chart-5: oklch(0.4091 0 0);
-  --sidebar: oklch(0.3211 0 0);
+  --sidebar: oklch(0.26 0 0);
   --sidebar-foreground: oklch(0.8945 0 0);
   --sidebar-primary: oklch(0.7572 0 0);
   --sidebar-primary-foreground: oklch(0.2891 0 0);

@@ -18,6 +18,8 @@ export function createCodeNetwork(
   mode: AgentMode = "files",
   kind: ProjectKind = "next",
 ) {
+  const { model, remember } = getModel(modelId);
+
   const codeAgent = createAgent<AgentState>({
     name: "code-agent",
     description:
@@ -33,7 +35,7 @@ export function createCodeNetwork(
     //     apiKey: process.env.GROQ_API_KEY,
     //   }),
 
-    model: getModel(modelId),
+    model,
 
     tools:
       mode === "files"
@@ -48,6 +50,9 @@ export function createCodeNetwork(
 
     lifecycle: {
       onResponse: async ({ result, network }) => {
+        // Runs before the next request, also when Inngest replays earlier steps
+        if (result.raw) remember?.(result.raw);
+
         const last = result.output.at(-1);
         const text = last?.type === "text" && typeof last.content === "string" ? last.content : "";
 

@@ -5,7 +5,10 @@ import { InfoCardGrid } from "@/components/about/InfoCardGrid";
 import { CtaBanner } from "@/components/about/Banner";
 import { aboutHero, aboutStats, aboutValues, aboutCta } from "@/lib/data";
 
-export const metadata: Metadata = { title: "About · Mindrel" };
+export const metadata: Metadata = {
+  title: "About",
+  description: "Why Mindrel was built, and how it runs on free-tier services.",
+};
 
 export default function AboutPage() {
   return (

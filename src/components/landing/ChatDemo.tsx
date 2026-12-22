@@ -1,15 +1,26 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
-import { Code, Download, Eye, File, Maximize2, Plus, RefreshCw, Share, X } from "lucide-react";
+import { useState } from "react";
+import {
+  AudioLines,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Code,
+  Download,
+  Eye,
+  Globe,
+  Maximize2,
+  Plus,
+  RefreshCw,
+  Search,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MessageBubble } from "@/components/chat/MessageBubble";
 import { Logo } from "@/components/icons/Logo";
-import { DEFAULT_CODING_MODEL_ID, MODELS } from "@/lib/models";
 import { demoFiles, demoHabits, demoPlan } from "@/lib/data/chatDemo";
-import { BUILD_ID, useChatDemo } from "@/hooks/useChatDemo";
 import { cn } from "@/lib/utils";
 import { DemoPrompt } from "./DemoPrompt";
 
@@ -17,8 +28,6 @@ import { DemoPrompt } from "./DemoPrompt";
 const CodeView = dynamic(() => import("@/components/chat/CodeView").then((m) => m.CodeView), {
   ssr: false,
 });
-
-const noop = () => {};
 
 // ---- Sidebar (static copy of the app sidebar) ----
 function DemoSidebar({ title, started }: { title: string; started: boolean }) {
@@ -99,7 +108,7 @@ function DemoApp({ checks }: { checks: number }) {
 function DemoPanel({ tab, checks }: { tab: "preview" | "code"; checks: number }) {
   const paths = demoPlan.items.map((item) => item.path);
   return (
-    <aside className="bg-background border-border animate-in fade-in-0 slide-in-from-right-6 hidden w-1/2 shrink-0 flex-col border-l duration-500 md:flex">
+    <aside className="bg-background border-border animate-in fade-in-0 slide-in-from-right-6 flex w-full shrink-0 flex-col duration-500 md:w-1/2 md:border-l">
       <Tabs value={tab} className="min-h-0 flex-1 gap-0">
         <div className="border-border flex h-13 shrink-0 items-center gap-2 border-b px-3">
           <Button variant="ghost" size="icon-sm" tabIndex={-1}>
@@ -155,118 +164,174 @@ function DemoPanel({ tab, checks }: { tab: "preview" | "code"; checks: number })
   );
 }
 
-/**
- * An animated copy of the real chat: a chat reply, then a /build.
- * The messages are drawn by the app's own components (MessageBubble, PlanCard, BuildActivity,
- * ArtifactCard, CommandMenu), so a change to the chat shows up here too.
- */
+// ---- The scenes ----
+const SCENES = [
+  { id: "build", label: "Build", title: "Habit tracker" },
+  { id: "chat", label: "Chat", title: "React Server Components" },
+  { id: "research", label: "Research", title: "Solid-state batteries" },
+  { id: "talk", label: "Talk", title: "Voice" },
+] as const;
+
+const bubble = "bg-muted ml-auto w-fit rounded-2xl px-4 py-2 text-sm";
+const done = "text-muted-foreground flex items-center gap-2 text-sm";
+
+// The finished build. Nothing moves here: this is what you get.
+function BuildScene() {
+  return (
+    <>
+      <p className={bubble}>/build a habit tracker</p>
+      <p className={done}>
+        <Check className="size-4" /> Built your app
+      </p>
+      <p className="text-sm leading-relaxed">
+        Your habit tracker is ready. Tick off habits, keep streaks going and add new ones.
+      </p>
+      <div className="border-border flex items-center gap-3 rounded-xl border p-3">
+        <Code className="size-5" />
+        <div>
+          <p className="text-sm font-medium">{demoPlan.title}</p>
+          <p className="text-muted-foreground text-xs">React app · {demoPlan.items.length} files</p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ChatScene() {
+  return (
+    <>
+      <p className={bubble}>What are the trade-offs of React Server Components?</p>
+      <div className={done}>
+        <Globe className="size-4" /> Searched the web
+      </div>
+      <div className="text-sm leading-relaxed">
+        They send less JavaScript to the browser and can read data right on the server. The cost: no
+        state or event handlers in them, and a clear line to keep between server and client.
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {["react.dev", "nextjs.org"].map((site) => (
+          <span key={site} className="border-border rounded-full border px-3 py-1 text-xs">
+            {site}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function ResearchScene() {
+  const results = [
+    ["How solid-state batteries work", "Overview of the design and materials"],
+    ["What still holds back mass production", "Cost, cracking and manufacturing"],
+    ["Where carmakers say they stand", "Announced plans and timelines"],
+  ];
+  return (
+    <>
+      <p className={bubble}>/research solid-state batteries</p>
+      <div className={done}>
+        <Search className="size-4" /> Found sources on the web
+      </div>
+      {results.map(([title, text]) => (
+        <div key={title} className="border-border rounded-xl border p-3">
+          <p className="text-sm font-medium">{title}</p>
+          <p className="text-muted-foreground text-xs">{text}</p>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function TalkScene() {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
+      <div className="bg-signal/15 flex size-36 items-center justify-center rounded-full">
+        <div className="bg-signal text-signal-foreground flex size-20 items-center justify-center rounded-full">
+          <AudioLines className="size-8" />
+        </div>
+      </div>
+      <div className="text-muted-foreground text-sm">“Help me plan my study week.”</div>
+      <div className="max-w-sm text-lg">“Sure. Which subject is worrying you most?”</div>
+    </div>
+  );
+}
+
+const VIEWS = { build: BuildScene, chat: ChatScene, research: ResearchScene, talk: TalkScene };
+
+/** The preview under the hero: the finished app first, then short scenes of the other modes. */
 export function ChatDemo() {
-  const frameRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  const state = useChatDemo(visible);
-
-  // Only play while it is on screen
-  useEffect(() => {
-    const el = frameRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
-      threshold: 0.25,
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const started = state.messages.length > 0;
-
-  // Keep the newest message in view, like the chat does
-  useEffect(() => {
-    const scroll = scrollRef.current;
-    const content = contentRef.current;
-    if (!scroll || !content) return;
-    const follow = () => scroll.scrollTo({ top: scroll.scrollHeight, behavior: "smooth" });
-    const observer = new ResizeObserver(follow);
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, [started]);
-
-  const last = state.messages[state.messages.length - 1];
-  const responding = last?.role === "assistant" && last.status === "working";
+  const [index, setIndex] = useState(0);
+  // Goes round: after the last screen comes the first
+  const go = (step: number) => setIndex((i) => (i + step + SCENES.length) % SCENES.length);
+  const scene = SCENES[index];
+  const View = VIEWS[scene.id];
+  const build = scene.id === "build";
 
   return (
-    <div
-      ref={frameRef}
-      role="img"
-      aria-label="Animated example of the Mindrel chat: a question gets an answer, then /build writes a small React app file by file and shows it running."
-      className="border-border bg-background pointer-events-none flex h-[700px] w-full overflow-hidden rounded-3xl border shadow-lg select-none"
-    >
-      <DemoSidebar title={state.title} started={started} />
-
-      <div className="flex min-w-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="border-border bg-background flex h-13 shrink-0 items-center justify-between border-b px-3">
-            <h1 className="text-foreground min-w-0 truncate text-sm font-medium">{state.title}</h1>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled={!started} tabIndex={-1}>
-                <File />
-              </Button>
-              <Button variant="outline" size="sm" disabled={!started} tabIndex={-1}>
-                <Share /> Share
-              </Button>
+    <div>
+      {/* A picture of the app: nothing inside can be clicked or focused */}
+      <div
+        inert
+        role="img"
+        aria-label={`Example of Mindrel: ${scene.label}`}
+        className="border-border bg-background flex h-140 w-full overflow-hidden rounded-3xl border shadow-lg select-none md:h-160"
+      >
+        <DemoSidebar title={scene.title} started />
+        <div key={scene.id} className="flex min-w-0 flex-1">
+          <div className={cn("min-w-0 flex-1 flex-col", build ? "hidden md:flex" : "flex")}>
+            <header className="border-border flex h-13 shrink-0 items-center border-b px-3">
+              <p className="truncate text-sm font-medium">{scene.title}</p>
+            </header>
+            <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-5 overflow-hidden px-4 py-6">
+              <View />
             </div>
-          </header>
-
-          {started ? (
-            <>
-              <div
-                ref={scrollRef}
-                className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto"
-              >
-                <div
-                  ref={contentRef}
-                  className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6"
-                >
-                  {state.messages.map((message) => (
-                    <MessageBubble
-                      key={message.id}
-                      message={message}
-                      openId={state.panel ? BUILD_ID : null}
-                      onOpenArtifact={noop}
-                      continueModelLabel={MODELS[DEFAULT_CODING_MODEL_ID].label}
-                    />
-                  ))}
-                </div>
+            {scene.id !== "talk" && (
+              <div className="mx-auto w-full max-w-3xl px-4 pb-4">
+                <DemoPrompt input="" />
               </div>
-              <div className="bg-background shrink-0 px-4 pt-2 pb-4">
-                <div className="mx-auto w-full max-w-3xl">
-                  <DemoPrompt
-                    input={state.input}
-                    menuOpen={state.menuOpen}
-                    menuIndex={state.menuIndex}
-                    responding={responding}
-                  />
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4">
-              <div className="w-full max-w-3xl">
-                <p className="text-foreground mb-4 text-center text-lg font-medium">
-                  What can I help with?
-                </p>
-                <DemoPrompt
-                  input={state.input}
-                  menuOpen={state.menuOpen}
-                  menuIndex={state.menuIndex}
-                  responding={false}
-                />
-              </div>
-            </div>
-          )}
+            )}
+          </div>
+          {build && <DemoPanel tab="preview" checks={2} />}
         </div>
+      </div>
 
-        {state.panel && <DemoPanel tab={state.panel.tab} checks={state.panel.checks} />}
+      <div className="mt-4 flex items-center justify-center gap-2">
+        <Button
+          variant="outline"
+          size="icon"
+          className="rounded-full"
+          aria-label="Previous screen"
+          onClick={() => go(-1)}
+        >
+          <ChevronLeft />
+        </Button>
+        {SCENES.map(({ id, label }, i) => (
+          <button
+            key={id}
+            type="button"
+            aria-label={`Show ${label}`}
+            aria-current={i === index}
+            onClick={() => setIndex(i)}
+            className="group cursor-pointer p-2" // padding makes the dot easy to tap
+          >
+            <span
+              className={cn(
+                "block h-2 rounded-full",
+                i === index
+                  ? "bg-primary w-6"
+                  : "bg-muted-foreground/30 group-hover:bg-muted-foreground/60 w-2",
+              )}
+            />
+          </button>
+        ))}
+        <Button
+          variant="outline"
+          size="icon"
+          className="rounded-full"
+          aria-label="Next screen"
+          onClick={() => go(1)}
+        >
+          <ChevronRight />
+        </Button>
       </div>
     </div>
   );
