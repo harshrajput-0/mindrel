@@ -79,7 +79,7 @@ export function RouteShowcase() {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="border-border bg-background flex h-[720px] flex-col overflow-hidden rounded-3xl border shadow-lg">
+      <div className="border-border bg-background flex h-180 flex-col overflow-hidden rounded-3xl border shadow-lg">
         <div className="border-border bg-muted/50 flex h-10 shrink-0 items-center gap-3 border-b px-4">
           <span className="flex gap-1.5" aria-hidden>
             <span className="size-2.5 rounded-full bg-red-500" />
