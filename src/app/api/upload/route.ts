@@ -1,7 +1,7 @@
 import { getFileKind, mimeTypeFor } from "@/lib/chat";
 import { uploadToGemini } from "@/lib/ai";
 import { uploadToCloudinary } from "@/lib/storage";
-import { getOrCreateOwner, prisma } from "@/lib/db";
+import { getOwnerId, prisma } from "@/lib/db";
 
 import { MAX_ATTACHMENT_MB, MAX_TEXT_FILE_CHARS } from "@/lib/constants";
 
@@ -13,6 +13,9 @@ export const maxDuration = 60;
 //  - everything else (images, PDF, audio, video, Office): we upload it to Google
 //    and send back its address
 export async function POST(req: Request) {
+  const ownerId = await getOwnerId();
+  if (!ownerId) return Response.json({ error: "Please log in." }, { status: 401 });
+
   let file: File;
   try {
     const form = await req.formData();
@@ -53,7 +56,6 @@ export async function POST(req: Request) {
       });
     }
 
-    const { ownerId, setCookie } = await getOrCreateOwner();
     const [uploaded, stored] = await Promise.all([
       uploadToGemini(file, mimeType, req.signal),
       uploadToCloudinary(file, kind),
@@ -80,7 +82,6 @@ export async function POST(req: Request) {
       fileId: chatFile.id,
     });
 
-    if (setCookie) res.headers.set("Set-Cookie", setCookie);
     return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "The upload failed.";

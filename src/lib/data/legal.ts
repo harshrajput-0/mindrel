@@ -84,7 +84,7 @@ export const privacy: LegalDoc = {
         "Account: name, email, a hashed password if you set one, profile picture, and Google account details if you sign in with Google.",
         "Sign-in sessions: including IP address and browser user agent.",
         "Contact form: your name, email and message are emailed to us through Gmail.",
-        "Content: chats, attached files, builds and their code, and settings. Guests are identified by a random ID in a cookie.",
+        "Content: chats, attached files, builds and their code, and settings. Chats made as a guest, before sign-in was required, are linked to a random ID in a cookie.",
       ],
     },
     {
@@ -178,7 +178,7 @@ export const cookiePolicy: LegalDoc = {
       table: {
         head: ["Name", "Purpose", "Lasts"],
         rows: [
-          ["mindrel_owner", "Keeps a guest's chats", "1 year"],
+          ["mindrel_owner", "Links older guest chats to you until you sign in", "Up to 1 year"],
           ["better-auth.session_token", "Keeps you signed in", "7 days, renewed with use"],
           ["better-auth.session_data", "Short cache of your session", "1 day"],
           ["better-auth sign-in cookies", "Protect Google sign-in", "A few minutes"],
@@ -196,7 +196,7 @@ export const cookiePolicy: LegalDoc = {
     {
       title: "Your control",
       text: [
-        "You can clear or block these in your browser. Without them, sign-in and saved guest chats will not work. Google and other sites you visit from Mindrel set their own cookies under their own policies.",
+        "You can clear or block these in your browser. Without them, sign-in will not work. Google and other sites you visit from Mindrel set their own cookies under their own policies.",
       ],
     },
   ],

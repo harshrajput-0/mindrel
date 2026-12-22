@@ -3,14 +3,13 @@ import { cache } from "react";
 
 import superjson from "superjson";
 import { getSession } from "@/lib/auth/session";
-import { getGuestId } from "@/lib/db/owner";
 
 export const createTRPCContext = cache(async () => {
   const session = await getSession();
   const userId = session?.user.id ?? null;
   return {
     userId,
-    ownerId: userId ?? (await getGuestId()),
+    ownerId: userId,
   };
 });
 

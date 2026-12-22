@@ -1,12 +1,17 @@
 import { getFileKind, mimeTypeFor } from "@/lib/chat";
 import { transcribeAudio } from "@/lib/ai";
 import { MAX_ATTACHMENT_MB } from "@/lib/constants";
+import { getOwnerId } from "@/lib/db/owner";
 
 // Long recordings can take a while
 export const maxDuration = 60;
 
 // The browser sends ONE audio file here and gets the words back: { text }
 export async function POST(req: Request) {
+  if (!(await getOwnerId())) {
+    return Response.json({ error: "Please log in." }, { status: 401 });
+  }
+
   let file: File;
   try {
     const form = await req.formData();

@@ -94,10 +94,10 @@ export const guideSections: GuideSection[] = [
     title: "Start a conversation",
     blocks: [
       {
-        lead: "Mindrel is completely free. Open the chat and type. There is nothing to install or configure.",
+        lead: "Mindrel is completely free. Create an account and start typing. There is nothing to install or configure.",
         list: "steps",
         items: [
-          "**Sign up or log in.** Use **Get Started** in the header. Chats you started as a guest move to your account when you sign in.",
+          "**Sign up or log in.** Use **Get Started** in the header. You need an account to use the chat.",
           "**Open the chat.** Write a message like you would to anyone. A plain message gets a normal reply.",
           "**Switch what it does with a slash command.** Start a message with `/build` or `/research` and the same thread builds an app or searches the web.",
         ],
@@ -313,7 +313,7 @@ export const routersCopy = {
     ["/api/settings/live-sandbox", "Sandbox setting for live previews"],
     ["/api/account/avatar", "Uploads a profile picture"],
     ["/api/auth/[...all]", "Login, sign-up and session endpoints"],
-    ["/api/owner/claim", "Moves guest chats to your account after you sign in"],
+    ["/api/owner/claim", "Moves older guest chats to your account after you sign in"],
     ["/api/trpc/[trpc]", "Entry point for the tRPC routers above"],
     ["/api/inngest", "Receives background jobs (builds, retries)"],
   ],
