@@ -1,8 +1,10 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { caller } from "@/trpc/server";
 import { ChatShell } from "@/components/chat/ChatShell";
 import type { Metadata } from "next";
+import { getSession } from "@/lib/auth/session";
+
 
 export const metadata: Metadata = { title: "Chat", robots: { index: false } };
 
@@ -16,6 +18,9 @@ export default function Page({ params }: { params: Promise<{ chatId: string }> }
 }
 
 async function Loader({ params }: { params: Promise<{ chatId: string }> }) {
+  const session = await getSession();
+  if (!session) redirect("/login?expired=1");
+
   const { chatId } = await params;
 
   // The ID will exist only on url until first message was sent
