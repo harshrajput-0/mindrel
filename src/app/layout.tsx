@@ -39,6 +39,7 @@ const vt323 = VT323({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  verification: { google: "9B3li-2sRg_UbuQuD1LNCKVcRPONTLDVUsw_L7WKsJg" },
   // The picture is app/opengraph-image.png. Title and description come from each page.
   openGraph: { type: "website", siteName: "Mindrel" },
   twitter: { card: "summary_large_image" },
