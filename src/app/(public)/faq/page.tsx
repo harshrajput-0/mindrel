@@ -8,6 +8,7 @@ import { faqHero, faqItems, faqCta } from "@/lib/data";
 export const metadata: Metadata = {
   title: "FAQ",
   description: "Answers to common questions about using Mindrel.",
+  alternates: { canonical: "/faq" },
 };
 
 // The FAQ is its own page. How-to material lives in /docs.

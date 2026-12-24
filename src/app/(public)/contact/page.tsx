@@ -8,6 +8,7 @@ import { contactHero, contactChannels } from "@/lib/data";
 export const metadata: Metadata = {
   title: "Contact",
   description: "Send a question or feedback to the developer of Mindrel.",
+  alternates: { canonical: "/contact" },
 };
 
 export default function ContactPage() {

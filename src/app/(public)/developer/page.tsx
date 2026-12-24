@@ -14,6 +14,7 @@ import {
 export const metadata: Metadata = {
   title: "Developer",
   description: "Meet Harsh, the developer who builds Mindrel.",
+  alternates: { canonical: "/developer" },
 };
 
 export default function DeveloperPage() {

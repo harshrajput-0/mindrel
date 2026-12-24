@@ -1,0 +1,26 @@
+# Mindrel
+
+> Mindrel is a free AI assistant that chats, researches the web, talks with you out loud and builds real apps.
+
+- Chat, build, research and talk in the same thread.
+- Type `/build` to generate a React, Next.js or Express app, with a file-by-file plan and downloadable code.
+- Live preview is available for React and Next.js apps.
+- You can attach files to a conversation.
+- Conversations are private to your account unless you share them with a share link.
+- Free to use. It runs on free-tier services, so it can be slow at busy times.
+- Built by one developer.
+
+## Pages
+
+- [Home](/): What Mindrel does
+- [Docs](/docs): How Mindrel works, including the guide, router and models
+- [FAQ](/faq): Common questions
+- [About](/about): Why Mindrel was built
+- [Developer](/developer): Who builds it
+- [Contact](/contact): Questions, bugs and feedback
+
+## Optional
+
+- [Terms](/terms)
+- [Privacy Policy](/privacy)
+- [Cookie Policy](/cookies)

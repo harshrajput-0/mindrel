@@ -4,7 +4,11 @@ import { LoginForm } from "@/components/auth/LoginForm";
 import { sessionExpiredCopy } from "@/lib/data";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = {
+  title: "Log in",
+  description: "Log in to your Mindrel account.",
+  alternates: { canonical: "/login" },
+};
 
 type SearchParams = Promise<{ expired?: string }>;
 

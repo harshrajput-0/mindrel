@@ -14,16 +14,35 @@ import {
   landingFaqPreview,
   landingCta,
 } from "@/lib/data";
+import { siteUrl } from "@/lib/site";
+
+// Structured data: tells search engines what Mindrel is
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Mindrel",
+  url: siteUrl,
+  description:
+    "A free AI assistant that chats, researches the web, talks with you out loud and builds real apps.",
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Web",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+};
 
 export const metadata: Metadata = {
   title: { absolute: "Mindrel · Chat, build, research and talk" },
   description:
     "A free AI assistant that chats, researches the web, talks with you out loud and builds real apps.",
+  alternates: { canonical: "/" },
 };
 
 export default function LandingPage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
       <PageHero
         size="lg"
         eyebrow={landingHero.eyebrow}

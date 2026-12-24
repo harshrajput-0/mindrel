@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Old duplicate of /terms: one address per page
+  async redirects() {
+    return [{ source: "/privacy/terms", destination: "/terms", permanent: true }];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,

@@ -8,6 +8,7 @@ import { aboutHero, aboutStats, aboutValues, aboutCta } from "@/lib/data";
 export const metadata: Metadata = {
   title: "About",
   description: "Why Mindrel was built, and how it runs on free-tier services.",
+  alternates: { canonical: "/about" },
 };
 
 export default function AboutPage() {
